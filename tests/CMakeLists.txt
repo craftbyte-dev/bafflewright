@@ -1,0 +1,18 @@
+include(FetchContent)
+
+FetchContent_Declare(Catch2
+  URL https://github.com/catchorg/Catch2/archive/refs/tags/v3.8.0.tar.gz
+  URL_HASH SHA256=1ab2de20460d4641553addfdfe6acd4109d871d5531f8f519a52ea4926303087
+  SYSTEM)
+FetchContent_MakeAvailable(Catch2)
+
+list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)
+include(Catch)
+
+add_executable(bafflewright_tests
+  text_test.cpp)
+target_link_libraries(bafflewright_tests PRIVATE bafflewright::core Catch2::Catch2WithMain)
+bafflewright_warnings(bafflewright_tests)
+bafflewright_coverage(bafflewright_tests)
+bafflewright_sanitize(bafflewright_tests)
+catch_discover_tests(bafflewright_tests)

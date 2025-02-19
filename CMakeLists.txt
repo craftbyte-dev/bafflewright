@@ -19,7 +19,8 @@ include(cmake/Sanitizers.cmake)
 include(GNUInstallDirs)
 
 add_library(bafflewright_core
-  src/text.cpp)
+  src/text.cpp
+  src/units.cpp)
 add_library(bafflewright::core ALIAS bafflewright_core)
 configure_file(cmake/templates/version.hpp.in
   ${PROJECT_BINARY_DIR}/generated/bafflewright/version.hpp @ONLY)

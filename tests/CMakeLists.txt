@@ -12,6 +12,7 @@ include(Catch)
 add_executable(bafflewright_tests
   csv_test.cpp
   json_test.cpp
+  species_test.cpp
   text_test.cpp
   units_test.cpp)
 target_link_libraries(bafflewright_tests PRIVATE bafflewright::core Catch2::Catch2WithMain)

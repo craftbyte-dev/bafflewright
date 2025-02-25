@@ -28,43 +28,44 @@ using enum Mode;
 // Design lengths are large migrating adults. Steps and pool powers follow the usual European
 // guidance for the river zone each fish leads: 0.20 m and 200 W/m3 in the trout and salmon
 // reaches, 0.13 m to 0.15 m and 150 W/m3 among the barbel, 0.10 m and 100 W/m3 for the still
-// water fish, the shads and the small fish of the bed. Endurance follows the sprint mode of
-// fatigue curves, eels and lampreys the weakest for their length.
+// water fish, the shads and the small fish of the bed. Endurance is the sprint mode of fatigue
+// curves, fitted for each guild through two points: the cruising speed it holds for 200 minutes
+// and the speed it holds for ten seconds, eels and lampreys the weakest for their length.
 constexpr std::array<Species, 17> table{{
     {"salmon", "Atlantic salmon", "Salmo salar", salmonid, 0.90, 0.22, 0.11, subcarangiform, true,
-     0.20, 200, 5.6, -0.38, apr | may | jun | jul | aug | sep | oct | nov | dec},
+     0.20, 200, 11.75, -1.18, apr | may | jun | jul | aug | sep | oct | nov | dec},
     {"sea-trout", "sea trout", "Salmo trutta", salmonid, 0.65, 0.22, 0.11, subcarangiform, true,
-     0.20, 200, 5.6, -0.38, jun | jul | aug | sep | oct | nov | dec},
+     0.20, 200, 11.75, -1.18, jun | jul | aug | sep | oct | nov | dec},
     {"brown-trout", "brown trout", "Salmo trutta fario", salmonid, 0.40, 0.22, 0.11, subcarangiform,
-     true, 0.20, 200, 5.4, -0.40, sep | oct | nov | dec},
+     true, 0.20, 200, 11.75, -1.18, sep | oct | nov | dec},
     {"grayling", "grayling", "Thymallus thymallus", rheophilic, 0.45, 0.20, 0.10, subcarangiform,
-     false, 0.15, 150, 5.2, -0.42, mar | apr | may},
+     false, 0.15, 150, 11.84, -1.36, mar | apr | may},
     {"barbel", "barbel", "Barbus barbus", rheophilic, 0.60, 0.18, 0.12, subcarangiform, false, 0.13,
-     150, 5.3, -0.42, apr | may | jun},
+     150, 11.84, -1.36, apr | may | jun},
     {"chub", "chub", "Squalius cephalus", rheophilic, 0.50, 0.22, 0.12, subcarangiform, false, 0.13,
-     150, 5.2, -0.44, apr | may | jun},
+     150, 11.84, -1.36, apr | may | jun},
     {"dace", "dace", "Leuciscus leuciscus", rheophilic, 0.25, 0.22, 0.10, subcarangiform, false,
-     0.13, 150, 5.0, -0.45, feb | mar | apr},
+     0.13, 150, 11.84, -1.36, feb | mar | apr},
     {"nase", "nase", "Chondrostoma nasus", rheophilic, 0.50, 0.22, 0.11, subcarangiform, false,
-     0.13, 150, 5.2, -0.42, mar | apr | may},
+     0.13, 150, 11.84, -1.36, mar | apr | may},
     {"roach", "roach", "Rutilus rutilus", limnophilic, 0.30, 0.30, 0.11, subcarangiform, false,
-     0.10, 100, 4.8, -0.48, mar | apr | may},
+     0.10, 100, 11.75, -1.58, mar | apr | may},
     {"bream", "common bream", "Abramis brama", limnophilic, 0.60, 0.35, 0.10, subcarangiform, false,
-     0.10, 100, 4.6, -0.50, apr | may | jun},
+     0.10, 100, 11.75, -1.58, apr | may | jun},
     {"pike", "pike", "Esox lucius", limnophilic, 0.90, 0.16, 0.12, subcarangiform, false, 0.10, 100,
-     4.4, -0.55, feb | mar | apr},
+     11.75, -1.58, feb | mar | apr},
     {"perch", "perch", "Perca fluviatilis", limnophilic, 0.30, 0.30, 0.13, subcarangiform, false,
-     0.10, 100, 4.6, -0.50, mar | apr | may},
+     0.10, 100, 11.75, -1.58, mar | apr | may},
     {"eel", "European eel", "Anguilla anguilla", eel, 0.15, 0.06, 0.06, anguilliform, false, 0.05,
-     100, 4.2, -0.60, apr | may | jun | jul | aug | sep},
+     100, 12.43, -2.03, apr | may | jun | jul | aug | sep},
     {"river-lamprey", "river lamprey", "Lampetra fluviatilis", lamprey, 0.35, 0.08, 0.08,
-     anguilliform, false, 0.10, 100, 4.4, -0.55, oct | nov | dec | jan | feb | mar},
+     anguilliform, false, 0.10, 100, 11.97, -2.15, oct | nov | dec | jan | feb | mar},
     {"sea-lamprey", "sea lamprey", "Petromyzon marinus", lamprey, 0.80, 0.09, 0.09, anguilliform,
-     false, 0.15, 150, 4.6, -0.52, apr | may | jun},
+     false, 0.15, 150, 11.97, -2.15, apr | may | jun},
     {"twaite-shad", "twaite shad", "Alosa fallax", shad, 0.40, 0.26, 0.10, subcarangiform, false,
-     0.10, 100, 4.8, -0.46, apr | may | jun},
+     0.10, 100, 12.23, -1.42, apr | may | jun},
     {"bullhead", "bullhead", "Cottus gobio", small, 0.10, 0.18, 0.16, subcarangiform, false, 0.05,
-     100, 4.0, -0.62, mar | apr | may},
+     100, 11.75, -2.36, mar | apr | may},
 }};
 
 constexpr std::array<const char*, 12> month_names{"Jan", "Feb", "Mar", "Apr", "May", "Jun",

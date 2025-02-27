@@ -20,6 +20,7 @@ include(GNUInstallDirs)
 
 add_library(bafflewright_core
   src/csv.cpp
+  src/ini.cpp
   src/json.cpp
   src/species.cpp
   src/swim.cpp

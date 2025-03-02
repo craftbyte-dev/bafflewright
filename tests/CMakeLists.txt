@@ -10,6 +10,7 @@ list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)
 include(Catch)
 
 add_executable(bafflewright_tests
+  cli_test.cpp
   csv_test.cpp
   ini_test.cpp
   json_test.cpp
@@ -17,7 +18,10 @@ add_executable(bafflewright_tests
   swim_test.cpp
   text_test.cpp
   units_test.cpp)
-target_link_libraries(bafflewright_tests PRIVATE bafflewright::core Catch2::Catch2WithMain)
+target_link_libraries(bafflewright_tests PRIVATE bafflewright::cli Catch2::Catch2WithMain)
+target_include_directories(bafflewright_tests PRIVATE ${PROJECT_SOURCE_DIR}/src/cli)
+target_compile_definitions(bafflewright_tests PRIVATE
+  BAFFLEWRIGHT_EXAMPLES="${PROJECT_SOURCE_DIR}/examples")
 bafflewright_warnings(bafflewright_tests)
 bafflewright_coverage(bafflewright_tests)
 bafflewright_sanitize(bafflewright_tests)

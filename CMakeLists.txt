@@ -38,6 +38,26 @@ bafflewright_warnings(bafflewright_core)
 bafflewright_coverage(bafflewright_core)
 bafflewright_sanitize(bafflewright_core)
 
+add_library(bafflewright_cli
+  src/cli/args.cpp
+  src/cli/cli.cpp
+  src/cli/common.cpp
+  src/cli/fish_commands.cpp
+  src/cli/table.cpp)
+add_library(bafflewright::cli ALIAS bafflewright_cli)
+target_link_libraries(bafflewright_cli PUBLIC bafflewright::core)
+bafflewright_warnings(bafflewright_cli)
+bafflewright_coverage(bafflewright_cli)
+bafflewright_sanitize(bafflewright_cli)
+
+add_executable(bafflewright src/cli/main.cpp)
+target_link_libraries(bafflewright PRIVATE bafflewright::cli)
+bafflewright_warnings(bafflewright)
+bafflewright_coverage(bafflewright)
+bafflewright_sanitize(bafflewright)
+
+install(TARGETS bafflewright RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+
 install(TARGETS bafflewright_core EXPORT bafflewrightTargets
   ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
   LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR})

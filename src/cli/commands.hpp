@@ -1,0 +1,69 @@
+#pragma once
+
+#include <array>
+#include <istream>
+#include <optional>
+#include <ostream>
+#include <span>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+#include "args.hpp"
+#include "bafflewright/cli.hpp"
+#include "bafflewright/json.hpp"
+#include "bafflewright/species.hpp"
+
+namespace bw::cli {
+
+/// The streams a command reads from and writes to.
+struct Streams {
+    std::istream& in;
+    std::ostream& out;
+};
+
+/// A command of the bafflewright program.
+struct Command {
+    std::string_view name;
+    std::string_view summary;
+    std::string_view usage;
+    /// What it prints and what its options do, shown by --help.
+    std::string_view details;
+    int (*run)(Args&, Streams&);
+};
+
+/// Commands under a title, as the overview lists them; an empty name leaves a gap.
+struct Group {
+    std::string_view title;
+    std::array<std::string_view, 8> names;
+};
+
+/// Every command the program has, in name order, and the groups the overview lists them in.
+std::span<const Command> command_table();
+std::span<const Group> group_table();
+
+/// Labels and values printed one to a line, the values lined up after the longest label.
+void facts(std::ostream& out, const std::vector<std::pair<std::string, std::string>>& rows);
+
+/// A JSON object that says what wrote it, for every document a command prints. Quantities in
+/// documents are SI with temperatures in degrees Celsius, and each key names its unit.
+json::Value document(const std::string& kind);
+
+/// Writes a file as given, an InputError naming it if it cannot be written.
+void save(const std::string& path, const std::string& text);
+
+/// A percentage option from 0 up to 100, as a share.
+double percent(Args& args, std::string_view name, double fallback);
+
+/// The fish a command is asked about: --fish, a list of keys, or `fallback` when not given.
+std::vector<const species::Species*> fish_option(Args& args, std::string_view fallback);
+
+/// The water's temperature from --temperature, 10 C unless given.
+double temperature_option(Args& args);
+
+int convert_command(Args& args, Streams& io);
+int species_command(Args& args, Streams& io);
+int units_command(Args& args, Streams& io);
+
+}  // namespace bw::cli

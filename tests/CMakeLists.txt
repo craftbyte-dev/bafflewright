@@ -12,6 +12,7 @@ include(Catch)
 add_executable(bafflewright_tests
   cli_test.cpp
   csv_test.cpp
+  fish_commands_test.cpp
   ini_test.cpp
   json_test.cpp
   species_test.cpp

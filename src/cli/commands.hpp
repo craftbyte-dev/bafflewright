@@ -63,7 +63,9 @@ std::vector<const species::Species*> fish_option(Args& args, std::string_view fa
 double temperature_option(Args& args);
 
 int convert_command(Args& args, Streams& io);
+int reach_command(Args& args, Streams& io);
 int species_command(Args& args, Streams& io);
+int swim_command(Args& args, Streams& io);
 int units_command(Args& args, Streams& io);
 
 }  // namespace bw::cli

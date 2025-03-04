@@ -1,0 +1,56 @@
+#include <algorithm>
+
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
+
+#include "bafflewright/cli.hpp"
+#include "run.hpp"
+
+using Catch::Matchers::ContainsSubstring;
+using Catch::Matchers::StartsWith;
+using testing::Ran;
+using testing::run;
+
+TEST_CASE("swim gives a fish's speeds and how long it holds them") {
+    Ran r = run({"swim", "salmon"});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("fish                 Atlantic salmon, 0.90 m\n"));
+    CHECK_THAT(r.out, ContainsSubstring("burst                5.72 m/s"));
+    CHECK_THAT(r.out, ContainsSubstring("muscle contracts in  55.0 ms"));
+    // the first speed is the cruise, held without end, the last the burst
+    CHECK_THAT(r.out, ContainsSubstring("1.80        2.0  without end"));
+    CHECK_THAT(r.out, ContainsSubstring("5.72        6.4"));
+    Ran small = run({"swim", "salmon", "--length", "30cm", "--steps", "2"});
+    CHECK_THAT(small.out, StartsWith("fish                 Atlantic salmon, 0.30 m\n"));
+    CHECK(std::count(small.out.begin(), small.out.end(), '\n') == 10);
+    CHECK_THAT(run({"swim", "eel", "--json"}).out, ContainsSubstring("\"kind\": \"swim\""));
+    CHECK(run({"swim", "salmon", "--length", "4m"}).code == bw::cli::usage);
+    CHECK(run({"swim", "salmon", "--steps", "1"}).code == bw::cli::usage);
+    CHECK_THAT(run({"swim"}).err, StartsWith("bafflewright swim: give the fish\n"));
+}
+
+TEST_CASE("reach gives how far a fish gets against water") {
+    Ran r = run({"reach", "salmon", "--water", "4"});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("swims at         4.76 m/s\n"));
+    CHECK_THAT(r.out, ContainsSubstring("over the ground  0.76 m/s"));
+    Ran slow = run({"reach", "salmon", "--water", "1"});
+    CHECK_THAT(slow.out, ContainsSubstring("goes as far as it needs"));
+    Ran none = run({"reach", "roach", "--water", "3"});
+    CHECK(none.code == bw::cli::findings);
+    CHECK_THAT(none.out, ContainsSubstring("it does not get up"));
+    CHECK_THAT(run({"reach", "roach", "--water", "3", "--json"}).out,
+               ContainsSubstring("\"stopped\": true"));
+}
+
+TEST_CASE("reach gives the fastest water a fish gets up a run") {
+    Ran r = run({"reach", "chub", "--distance", "10m", "--temperature", "12"});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("A chub of 0.50 m gets up 10.00 m of water running at up to "));
+    CHECK_THAT(run({"reach", "chub", "--distance", "10", "--json"}).out,
+               ContainsSubstring("\"fastest_water_m_per_s\": "));
+    CHECK(run({"reach", "chub"}).code == bw::cli::usage);
+    CHECK(run({"reach", "chub", "--water", "1", "--distance", "5"}).code == bw::cli::usage);
+    CHECK(run({"reach", "chub", "--distance", "0"}).code == bw::cli::usage);
+    CHECK(run({"reach", "chub", "--water", "-1"}).code == bw::cli::usage);
+}

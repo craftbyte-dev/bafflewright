@@ -1,3 +1,4 @@
+#include <cmath>
 #include <string>
 
 #include "bafflewright/error.hpp"
@@ -197,6 +198,149 @@ int units_command(Args& args, Streams& io) {
     io.out << t.str()
            << "\nA quantity is written as a number and its unit, with or without a space: 15cm,\n"
               "250 l/s, 35cfs.\n";
+    return ok;
+}
+
+}  // namespace bw::cli
+
+namespace bw::cli {
+namespace {
+
+const species::Species& one_fish(const std::string& word) {
+    try {
+        return species::find(word);
+    } catch (const InputError& e) {
+        throw UsageError(e.detail());
+    }
+}
+
+double fish_length(std::optional<double> given, const species::Species& s) {
+    double l = given.value_or(s.length);
+    if (!(l > 0.02 && l < 2.5)) {
+        throw UsageError("--length is the fish's, from 2 cm to 2.5 m");
+    }
+    return l;
+}
+
+std::string held_for(double seconds) {
+    return std::isinf(seconds) ? "without end" : units::duration(seconds);
+}
+
+}  // namespace
+
+int swim_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    double temperature = temperature_option(args);
+    auto steps = args.whole("steps", 2, 40).value_or(8);
+    auto length = args.quantity("length", units::Kind::length);
+    std::vector<std::string> words = args.finish(1, 1, "the fish");
+    const species::Species& s = one_fish(words[0]);
+    double l = fish_length(length, s);
+    double burst = swim::burst_speed(s, temperature, l);
+    double cruise = swim::cruising_speed(s, l);
+    text::Table t({"speed m/s", "lengths/s", "holds for", "covers m"});
+    json::Value rows = json::Value::array();
+    for (int i = 0; i <= steps; ++i) {
+        double u = cruise + (burst - cruise) * i / steps;
+        double time = swim::endurance(s, u, l);
+        double covered = u * time;
+        t.row({text::fixed(u, 2), text::fixed(u / l, 1), held_for(time),
+               std::isinf(covered) ? "-" : text::fixed(covered, 0)});
+        json::Value r = json::Value::object();
+        r.put("speed_m_per_s", u).put("lengths_per_s", u / l).put("endurance_s", time);
+        rows.add(r);
+    }
+    if (as_json) {
+        json::Value v = document("swim");
+        v.put("fish", std::string(s.key))
+            .put("length_m", l)
+            .put("temperature_c", temperature)
+            .put("contraction_s", swim::contraction_time(l, temperature))
+            .put("burst_m_per_s", burst)
+            .put("cruising_m_per_s", cruise)
+            .put("speeds", rows);
+        io.out << v.str();
+        return ok;
+    }
+    facts(io.out, {
+                      {"fish", std::string(s.name) + ", " + units::show(l, units::Kind::length)},
+                      {"water", text::fixed(temperature, 1) + " C"},
+                      {"muscle contracts in",
+                       text::fixed(1000 * swim::contraction_time(l, temperature), 1) + " ms"},
+                      {"burst", units::show(burst, units::Kind::speed)},
+                      {"cruising", units::show(cruise, units::Kind::speed)},
+                  });
+    io.out << "\n" << t.str();
+    return ok;
+}
+
+int reach_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    double temperature = temperature_option(args);
+    auto water = args.quantity("water", units::Kind::speed);
+    auto distance = args.quantity("distance", units::Kind::length);
+    auto length = args.quantity("length", units::Kind::length);
+    std::vector<std::string> words = args.finish(1, 1, "the fish");
+    const species::Species& s = one_fish(words[0]);
+    double l = fish_length(length, s);
+    if (water.has_value() == distance.has_value()) {
+        throw UsageError("give --water, the speed it swims against, or --distance, the run");
+    }
+    if (distance) {
+        if (!(*distance > 0)) {
+            throw UsageError("--distance is more than nothing");
+        }
+        double v = swim::fastest_water(s, *distance, temperature, l);
+        if (as_json) {
+            json::Value d = document("reach");
+            d.put("fish", std::string(s.key))
+                .put("length_m", l)
+                .put("temperature_c", temperature)
+                .put("distance_m", *distance)
+                .put("fastest_water_m_per_s", v);
+            io.out << d.str();
+            return ok;
+        }
+        io.out << "A " << s.name << " of " << units::show(l, units::Kind::length) << " gets up "
+               << units::show(*distance, units::Kind::length) << " of water running at up to "
+               << units::show(v, units::Kind::speed) << " at " << text::fixed(temperature, 0)
+               << " C.\n";
+        return ok;
+    }
+    if (!(*water >= 0)) {
+        throw UsageError("--water is a speed of nothing or more");
+    }
+    swim::Ascent a = swim::best_ascent(s, *water, temperature, l);
+    if (as_json) {
+        json::Value d = document("reach");
+        d.put("fish", std::string(s.key))
+            .put("length_m", l)
+            .put("temperature_c", temperature)
+            .put("water_m_per_s", *water)
+            .put("swims_m_per_s", a.speed)
+            .put("distance_m", a.distance)
+            .put("time_s", a.time)
+            .put("unlimited", a.unlimited)
+            .put("stopped", a.stopped);
+        io.out << d.str();
+        return a.stopped ? findings : ok;
+    }
+    if (a.unlimited) {
+        io.out << "It cruises at " << units::show(a.speed, units::Kind::speed)
+               << ", faster than the water, and goes as far as it needs.\n";
+        return ok;
+    }
+    if (a.stopped) {
+        io.out << "Its burst, " << units::show(a.speed, units::Kind::speed)
+               << ", is no faster than the water: it does not get up.\n";
+        return findings;
+    }
+    facts(io.out, {
+                      {"swims at", units::show(a.speed, units::Kind::speed)},
+                      {"over the ground", units::show(a.speed - *water, units::Kind::speed)},
+                      {"for", units::duration(a.time)},
+                      {"gets", units::show(a.distance, units::Kind::length)},
+                  });
     return ok;
 }
 

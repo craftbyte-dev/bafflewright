@@ -44,6 +44,7 @@ add_library(bafflewright_cli
   src/cli/cli.cpp
   src/cli/common.cpp
   src/cli/fish_commands.cpp
+  src/cli/hydraulics_commands.cpp
   src/cli/table.cpp)
 add_library(bafflewright::cli ALIAS bafflewright_cli)
 target_link_libraries(bafflewright_cli PUBLIC bafflewright::core)

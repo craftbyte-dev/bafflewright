@@ -1,0 +1,69 @@
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
+
+#include "bafflewright/cli.hpp"
+#include "run.hpp"
+
+using Catch::Matchers::ContainsSubstring;
+using Catch::Matchers::StartsWith;
+using testing::Ran;
+using testing::run;
+
+TEST_CASE("weir gives the flow over a weir or the head it holds") {
+    Ran r = run({"weir", "--width", "18", "--head", "0.3"});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, ContainsSubstring("flow            5.414 m3/s (301 L/s a metre)"));
+    Ran back = run({"weir", "--width", "18", "--flow", "5.414"});
+    CHECK_THAT(back.out, ContainsSubstring("head            0.30 m"));
+    Ran drowned = run({"weir", "--width", "18", "--head", "0.3", "--below", "0.15"});
+    CHECK_THAT(drowned.out, ContainsSubstring("drowned to      84.5% of its free flow"));
+    CHECK_THAT(run({"weir", "--width", "18", "--head", "0.3", "--json"}).out,
+               ContainsSubstring("\"submergence\": 1.0"));
+    CHECK(run({"weir", "--width", "18"}).code == bw::cli::usage);
+    CHECK(run({"weir", "--head", "0.3"}).code == bw::cli::usage);
+    CHECK(run({"weir", "--width", "18", "--flow", "2", "--below", "0.1"}).code == bw::cli::usage);
+    CHECK(run({"weir", "--width", "18", "--head", "0.3", "--coefficient", "2"}).code ==
+          bw::cli::usage);
+    CHECK(run({"weir", "--width", "18", "--head", "0.3", "--below", "0.4"}).code ==
+          bw::cli::failed);
+}
+
+TEST_CASE("slot gives the flow and the jet, and which fish beat it") {
+    Ran r = run({"slot", "--width", "0.3", "--depth", "1", "--drop", "0.15"});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, ContainsSubstring("flow  0.386 m3/s"));
+    CHECK_THAT(r.out, ContainsSubstring("jet   1.72 m/s"));
+    CHECK_THAT(r.out, ContainsSubstring("salmon"));
+    Ran hard = run({"slot", "--width", "0.3", "--depth", "1", "--drop", "0.4", "--fish", "bullhead",
+                    "--temperature", "6"});
+    CHECK(hard.code == bw::cli::findings);
+    CHECK_THAT(hard.out, ContainsSubstring("held back"));
+    CHECK_THAT(run({"slot", "--width", "0.3", "--depth", "1", "--drop", "0.15", "--json"}).out,
+               ContainsSubstring("\"jet_m_per_s\": "));
+    CHECK(run({"slot", "--width", "0.3", "--depth", "1"}).code == bw::cli::usage);
+    CHECK(run({"slot", "--width", "0.3", "--depth", "1", "--drop", "0.1", "--fish", "cod"}).code ==
+          bw::cli::usage);
+}
+
+TEST_CASE("opening gives the flow through an opening under water") {
+    Ran r = run({"opening", "--area", "0.09", "--drop", "0.2"});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("opening  0.1 m2, 0.30 m a side if square\n"));
+    CHECK_THAT(r.out, ContainsSubstring("flow     0.116 m3/s"));
+    CHECK_THAT(run({"opening", "--area", "0.09", "--drop", "0.2", "--json"}).out,
+               ContainsSubstring("\"kind\": \"opening\""));
+}
+
+TEST_CASE("pool gives the power a pool takes in against each fish's limit") {
+    Ran r = run({"pool", "--length", "2.6", "--width", "2.1", "--depth", "1", "--flow", "0.386",
+                 "--drop", "0.15"});
+    CHECK(r.code == bw::cli::findings);
+    CHECK_THAT(r.out, ContainsSubstring("takes in       104 W/m3"));
+    CHECK_THAT(r.out, ContainsSubstring("roach            100  too rough"));
+    CHECK_THAT(r.out, ContainsSubstring("salmon           200  calm enough"));
+    Ran calm = run({"pool", "--length", "2.6", "--width", "2.1", "--depth", "1", "--flow", "0.386",
+                    "--drop", "0.15", "--fish", "salmon,barbel"});
+    CHECK(calm.code == bw::cli::ok);
+    CHECK_THAT(calm.out, ContainsSubstring("least for all  3.8 m3"));
+    CHECK(run({"pool", "--length", "2.6"}).code == bw::cli::usage);
+}

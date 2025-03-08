@@ -1,0 +1,228 @@
+#include <algorithm>
+#include <cmath>
+#include <string>
+
+#include "bafflewright/error.hpp"
+#include "bafflewright/hydraulics.hpp"
+#include "bafflewright/swim.hpp"
+#include "bafflewright/text.hpp"
+#include "bafflewright/units.hpp"
+#include "commands.hpp"
+
+namespace bw::cli {
+namespace {
+
+using units::Kind;
+
+double needed(Args& args, std::string_view name, Kind kind) {
+    auto v = args.quantity(name, kind);
+    if (!v) {
+        throw UsageError("give --" + std::string(name));
+    }
+    if (!(*v > 0)) {
+        throw UsageError("--" + std::string(name) + " is more than nothing");
+    }
+    return *v;
+}
+
+double coefficient_option(Args& args, double fallback) {
+    double c = args.number("coefficient").value_or(fallback);
+    if (!(c > 0.2 && c <= 1)) {
+        throw UsageError("--coefficient is a discharge coefficient from 0.2 to 1");
+    }
+    return c;
+}
+
+// each fish against a jet: whether its burst beats it at the temperature
+json::Value fish_against(const std::vector<const species::Species*>& fish, double jet,
+                         double temperature, text::Table& t, int& beaten) {
+    json::Value list = json::Value::array();
+    for (const species::Species* s : fish) {
+        double burst = swim::burst_speed(*s, temperature);
+        bool gets = burst > jet;
+        beaten += gets ? 0 : 1;
+        t.row({std::string(s->key), text::fixed(burst, 2), gets ? "gets through" : "held back"});
+        json::Value r = json::Value::object();
+        r.put("fish", std::string(s->key)).put("burst_m_per_s", burst).put("passes", gets);
+        list.add(r);
+    }
+    return list;
+}
+
+}  // namespace
+
+int weir_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    double width = needed(args, "width", Kind::length);
+    auto head = args.quantity("head", Kind::length);
+    auto flow = args.quantity("flow", Kind::flow);
+    auto below = args.quantity("below", Kind::length);
+    double c = coefficient_option(args, 0.62);
+    args.finish(0, 0);
+    if (head.has_value() == flow.has_value()) {
+        throw UsageError("give --head, to find the flow, or --flow, to find the head");
+    }
+    double h = head ? *head : hydraulics::weir_head(width, *flow, c);
+    double free = hydraulics::weir_flow(width, h, c);
+    double share = 1;
+    if (below) {
+        if (flow) {
+            throw UsageError(
+                "--below drowns a weir of known --head; it cannot be given with --flow");
+        }
+        share = hydraulics::submergence(h, *below);
+    }
+    double q = free * share;
+    double speed = q / (width * h);
+    if (as_json) {
+        json::Value v = document("weir");
+        v.put("width_m", width)
+            .put("head_m", h)
+            .put("coefficient", c)
+            .put("free_flow_m3_per_s", free)
+            .put("submergence", share)
+            .put("flow_m3_per_s", q)
+            .put("flow_per_metre_m2_per_s", q / width);
+        io.out << v.str();
+        return ok;
+    }
+    std::vector<std::pair<std::string, std::string>> rows{
+        {"width", units::show(width, Kind::length)},
+        {"head", units::show(h, Kind::length)},
+        {"flow",
+         units::show(q, Kind::flow) + " (" + text::fixed(1000 * q / width, 0) + " L/s a metre)"},
+    };
+    if (below) {
+        rows.emplace_back("drowned to", text::fixed(100 * share, 1) + "% of its free flow");
+    }
+    rows.emplace_back("over the crest", units::show(speed, Kind::speed));
+    facts(io.out, rows);
+    return ok;
+}
+
+int slot_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    double width = needed(args, "width", Kind::length);
+    double depth = needed(args, "depth", Kind::length);
+    double drop = needed(args, "drop", Kind::length);
+    double c = coefficient_option(args, 0.75);
+    double temperature = temperature_option(args);
+    auto fish = fish_option(args, "salmon,brown-trout,grayling,chub,roach");
+    args.finish(0, 0);
+    double q = hydraulics::slot_flow(width, depth, drop, c);
+    double jet = hydraulics::jet_speed(drop);
+    text::Table t({"fish", "burst m/s", "the slot"});
+    int held = 0;
+    json::Value list = fish_against(fish, jet, temperature, t, held);
+    if (as_json) {
+        json::Value v = document("slot");
+        v.put("width_m", width)
+            .put("depth_m", depth)
+            .put("drop_m", drop)
+            .put("coefficient", c)
+            .put("flow_m3_per_s", q)
+            .put("jet_m_per_s", jet)
+            .put("fish", list);
+        io.out << v.str();
+        return held ? findings : ok;
+    }
+    facts(io.out, {
+                      {"slot", units::show(width, Kind::length) + " wide, " +
+                                   units::show(depth, Kind::length) + " deep"},
+                      {"drop", units::show(drop, Kind::length)},
+                      {"flow", units::show(q, Kind::flow)},
+                      {"jet", units::show(jet, Kind::speed)},
+                  });
+    io.out << "\n" << t.str();
+    return held ? findings : ok;
+}
+
+int opening_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    double area = needed(args, "area", Kind::area);
+    double drop = needed(args, "drop", Kind::length);
+    double c = coefficient_option(args, 0.65);
+    double temperature = temperature_option(args);
+    auto fish = fish_option(args, "salmon,brown-trout,grayling,chub,roach");
+    args.finish(0, 0);
+    double q = hydraulics::orifice_flow(area, drop, c);
+    double jet = hydraulics::jet_speed(drop);
+    text::Table t({"fish", "burst m/s", "the opening"});
+    int held = 0;
+    json::Value list = fish_against(fish, jet, temperature, t, held);
+    // a fish needs room to swim through: three times its height across
+    double side = std::sqrt(area);
+    if (as_json) {
+        json::Value v = document("opening");
+        v.put("area_m2", area)
+            .put("drop_m", drop)
+            .put("coefficient", c)
+            .put("flow_m3_per_s", q)
+            .put("jet_m_per_s", jet)
+            .put("fish", list);
+        io.out << v.str();
+        return held ? findings : ok;
+    }
+    facts(io.out, {
+                      {"opening", units::show(area, Kind::area) + ", " + text::fixed(side, 2) +
+                                      " m a side if square"},
+                      {"drop", units::show(drop, Kind::length)},
+                      {"flow", units::show(q, Kind::flow)},
+                      {"jet", units::show(jet, Kind::speed)},
+                  });
+    io.out << "\n" << t.str();
+    return held ? findings : ok;
+}
+
+int pool_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    double length = needed(args, "length", Kind::length);
+    double width = needed(args, "width", Kind::length);
+    double depth = needed(args, "depth", Kind::length);
+    double flow = needed(args, "flow", Kind::flow);
+    double drop = needed(args, "drop", Kind::length);
+    auto fish = fish_option(args, "salmon,grayling,barbel,roach");
+    args.finish(0, 0);
+    double volume = length * width * depth;
+    double power = hydraulics::dissipation(flow, drop, volume);
+    text::Table t({"fish", "limit W/m3", "the pool"});
+    json::Value list = json::Value::array();
+    int over = 0;
+    for (const species::Species* s : fish) {
+        bool calm = power <= s->dissipation;
+        over += calm ? 0 : 1;
+        t.row({std::string(s->key), text::fixed(s->dissipation, 0),
+               calm ? "calm enough" : "too rough"});
+        json::Value r = json::Value::object();
+        r.put("fish", std::string(s->key))
+            .put("limit_w_per_m3", s->dissipation)
+            .put("calm_enough", calm);
+        list.add(r);
+    }
+    // the smallest pool every fish named can rest in
+    double strictest = 1e9;
+    for (const species::Species* s : fish) {
+        strictest = std::min(strictest, s->dissipation);
+    }
+    double least_volume = units::water * units::gravity * flow * drop / strictest;
+    if (as_json) {
+        json::Value v = document("pool");
+        v.put("volume_m3", volume)
+            .put("flow_m3_per_s", flow)
+            .put("drop_m", drop)
+            .put("dissipation_w_per_m3", power)
+            .put("least_volume_m3", least_volume)
+            .put("fish", list);
+        io.out << v.str();
+        return over ? findings : ok;
+    }
+    facts(io.out, {
+                      {"pool", units::show(volume, Kind::volume) + " of water"},
+                      {"takes in", units::show(power, Kind::dissipation)},
+                      {"least for all", units::show(least_volume, Kind::volume)},
+                  });
+    io.out << "\n" << t.str();
+    return over ? findings : ok;
+}
+
+}  // namespace bw::cli

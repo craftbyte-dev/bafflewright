@@ -5,11 +5,27 @@
 namespace bw::cli {
 namespace {
 
-constexpr std::array<Command, 5> commands{{
+constexpr std::array<Command, 9> commands{{
     {"convert", "a quantity in every unit of its kind", "QUANTITY [--kind KIND] [--json]",
      "Reads a quantity, as 35cfs or 15cm, and gives it in every unit the program reads for its\n"
      "kind. A bare number needs --kind, one of the kinds bafflewright units lists.",
      convert_command},
+    {"opening", "the flow and the jet through an opening under water",
+     "--area AREA --drop LENGTH [--coefficient C] [--fish LIST] [--temperature TEMP] [--json]",
+     "Gives the flow through a drowned opening of --area, a notch or a pipe through a baffle, "
+     "with\n"
+     "--drop across it and a discharge --coefficient of 0.65 unless given, and the jet it makes.\n"
+     "Says for each of --fish whether its burst beats the jet; exits 3 when one does not.",
+     opening_command},
+    {"pool", "the power a pool takes in, against what each fish rests in",
+     "--length LENGTH --width LENGTH --depth LENGTH --flow FLOW --drop LENGTH [--fish LIST] "
+     "[--json]",
+     "Gives the power the water falling --drop into a pool of --length, --width and --depth takes\n"
+     "in for each cubic metre at --flow, and says for each of --fish whether it is calm enough\n"
+     "to rest and find the way on: under 200 W/m3 for the salmon and trout, 150 for the barbel's\n"
+     "fish and 100 for the still water fish. Gives the smallest pool all of them rest in.\n"
+     "Exits 3 when the pool is too rough for one.",
+     pool_command},
     {"reach", "how far a fish gets up running water, or the fastest water it gets up a run",
      "FISH (--water SPEED | --distance LENGTH) [--length LENGTH] [--temperature TEMP] [--json]",
      "With --water, gives the speed the fish best swims at against water running that fast, how\n"
@@ -19,6 +35,14 @@ constexpr std::array<Command, 5> commands{{
      "With --distance, gives the fastest water it gets that far up, as through a culvert or a "
      "slot.",
      reach_command},
+    {"slot", "the flow and the jet through a vertical slot, and the fish that beat it",
+     "--width LENGTH --depth LENGTH --drop LENGTH [--coefficient C] [--fish LIST] [--temperature "
+     "TEMP] [--json]",
+     "Gives the flow through a vertical slot of --width with --depth of water above its floor and\n"
+     "--drop between the pools either side, with a discharge --coefficient of 0.75 unless given,\n"
+     "and the speed of the jet the drop gives. Says for each of --fish whether its burst at\n"
+     "--temperature beats the jet. Exits 3 when one does not.",
+     slot_command},
     {"species", "the fish a pass is built for, or one of them in full",
      "[FISH] [--group GROUP] [--month MONTH] [--temperature TEMP] [--json]",
      "With no fish, lists every fish the program knows: its design length, the step between\n"
@@ -42,10 +66,20 @@ constexpr std::array<Command, 5> commands{{
      "Lists each kind of quantity the program reads, the unit a bare number is taken in, and\n"
      "every unit it may be written in.",
      units_command},
+    {"weir", "the flow over a weir, or the head a flow stands at over it",
+     "--width LENGTH (--head LENGTH | --flow FLOW) [--below LENGTH] [--coefficient C] [--json]",
+     "Gives the flow over a weir of --width running free with --head over its crest, by Poleni's\n"
+     "formula with a discharge --coefficient of 0.62 unless given, or the head a --flow stands "
+     "at.\n"
+     "--below, the water's height over the crest on the weir's lower side, drowns it, and the "
+     "flow\n"
+     "is cut by Villemonte's share.",
+     weir_command},
 }};
 
-constexpr std::array<Group, 2> groups{{
+constexpr std::array<Group, 3> groups{{
     {"the fish", {"species", "swim", "reach", "", "", "", "", ""}},
+    {"water", {"weir", "slot", "opening", "pool", "", "", "", ""}},
     {"about", {"convert", "units", "", "", "", "", "", ""}},
 }};
 

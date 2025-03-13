@@ -1,0 +1,67 @@
+#pragma once
+
+#include <array>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "bafflewright/csv.hpp"
+#include "bafflewright/date.hpp"
+
+namespace bw::flows {
+
+/// A day's mean flow in the river, m3/s.
+struct Day {
+    date::Date date;
+    double flow;
+};
+
+/// A river's daily flows, in date order, each day once. Days may be missing, as when a gauge was
+/// out of order, and are then left out of every figure rather than guessed.
+class Record {
+  public:
+    Record() = default;
+    explicit Record(std::vector<Day> days, std::string name = "");
+
+    const std::vector<Day>& days() const { return days_; }
+    const std::string& name() const { return name_; }
+    std::size_t size() const { return days_.size(); }
+
+    /// The days from the first to the last, gaps and all.
+    long span() const;
+
+    /// The flow exceeded on a share of the days, m3/s: Q95 is exceeded(0.95), the low flow the
+    /// river is above on all but one day in twenty. Days are ranked by Weibull's plotting position
+    /// and the flow between two ranks read off the line between them.
+    double exceeded(double share) const;
+
+    /// The share of the days a flow is exceeded on.
+    double exceedance(double flow) const;
+
+    double mean() const;
+    double least() const;
+    double most() const;
+
+    /// The mean flow in each month, January first; nothing (NaN) for a month with no day in it.
+    std::array<double, 12> monthly_means() const;
+
+    /// The days in a set of months, bit 0 for January.
+    Record months(unsigned mask) const;
+
+  private:
+    std::vector<Day> days_;
+    std::vector<double> sorted_;
+    std::string name_;
+};
+
+/// Reads a record from a table with a date column and a column whose name starts with "flow",
+/// perhaps naming its unit as "flow l/s"; m3/s unless it does.
+Record read(const csv::Table& table, const std::string& name = "");
+
+/// Reads a record from a file.
+Record load(const std::string& path);
+
+/// The flow exceeded on each share as a curve, for a chart: pairs of share and flow.
+std::vector<std::pair<double, double>> duration_curve(const Record& r, int points = 21);
+
+}  // namespace bw::flows

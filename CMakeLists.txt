@@ -20,6 +20,8 @@ include(GNUInstallDirs)
 
 add_library(bafflewright_core
   src/csv.cpp
+  src/date.cpp
+  src/flows.cpp
   src/hydraulics.cpp
   src/ini.cpp
   src/json.cpp

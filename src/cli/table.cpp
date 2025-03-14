@@ -5,11 +5,20 @@
 namespace bw::cli {
 namespace {
 
-constexpr std::array<Command, 9> commands{{
+constexpr std::array<Command, 10> commands{{
     {"convert", "a quantity in every unit of its kind", "QUANTITY [--kind KIND] [--json]",
      "Reads a quantity, as 35cfs or 15cm, and gives it in every unit the program reads for its\n"
      "kind. A bare number needs --kind, one of the kinds bafflewright units lists.",
      convert_command},
+    {"flows", "a river's flow record: its mean, the flows it is above and its months",
+     "RECORD [--fish LIST] [--csv] [--json]",
+     "Reads a record of daily mean flows, a date column and a flow column whose name may give its\n"
+     "unit as flow l/s, and gives its mean, least and most, the flows exceeded on 5 to 95 per "
+     "cent\n"
+     "of its days and the mean of each month. With --fish, the figures are of the days in the "
+     "months\n"
+     "those fish migrate, the flows a pass must work at. --csv gives the duration curve alone.",
+     flows_command},
     {"opening", "the flow and the jet through an opening under water",
      "--area AREA --drop LENGTH [--coefficient C] [--fish LIST] [--temperature TEMP] [--json]",
      "Gives the flow through a drowned opening of --area, a notch or a pipe through a baffle, "
@@ -77,9 +86,10 @@ constexpr std::array<Command, 9> commands{{
      weir_command},
 }};
 
-constexpr std::array<Group, 3> groups{{
+constexpr std::array<Group, 4> groups{{
     {"the fish", {"species", "swim", "reach", "", "", "", "", ""}},
     {"water", {"weir", "slot", "opening", "pool", "", "", "", ""}},
+    {"the river", {"flows", "", "", "", "", "", "", ""}},
     {"about", {"convert", "units", "", "", "", "", "", ""}},
 }};
 

@@ -63,6 +63,7 @@ std::vector<const species::Species*> fish_option(Args& args, std::string_view fa
 double temperature_option(Args& args);
 
 int convert_command(Args& args, Streams& io);
+int flows_command(Args& args, Streams& io);
 int opening_command(Args& args, Streams& io);
 int pool_command(Args& args, Streams& io);
 int reach_command(Args& args, Streams& io);

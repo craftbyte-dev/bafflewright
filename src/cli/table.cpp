@@ -5,7 +5,7 @@
 namespace bw::cli {
 namespace {
 
-constexpr std::array<Command, 10> commands{{
+constexpr std::array<Command, 11> commands{{
     {"convert", "a quantity in every unit of its kind", "QUANTITY [--kind KIND] [--json]",
      "Reads a quantity, as 35cfs or 15cm, and gives it in every unit the program reads for its\n"
      "kind. A bare number needs --kind, one of the kinds bafflewright units lists.",
@@ -35,6 +35,13 @@ constexpr std::array<Command, 10> commands{{
      "fish and 100 for the still water fish. Gives the smallest pool all of them rest in.\n"
      "Exits 3 when the pool is too rough for one.",
      pool_command},
+    {"rating", "the rise of the water below a weir with the flow, fitted to gaugings",
+     "GAUGINGS [--datum LEVEL] [--at FLOWS] [--json]",
+     "Fits a rating of the form Q = a (h - z)^b to gaugings, a table with a level column and a\n"
+     "flow column, by least squares on their logarithms, and gives the level of the water at each\n"
+     "of --at flows, 0.5,1,2,5,10,20 m3/s unless given. The datum z, the level the river stops\n"
+     "flowing at, is the one that fits best unless --datum gives it.",
+     rating_command},
     {"reach", "how far a fish gets up running water, or the fastest water it gets up a run",
      "FISH (--water SPEED | --distance LENGTH) [--length LENGTH] [--temperature TEMP] [--json]",
      "With --water, gives the speed the fish best swims at against water running that fast, how\n"
@@ -89,7 +96,7 @@ constexpr std::array<Command, 10> commands{{
 constexpr std::array<Group, 4> groups{{
     {"the fish", {"species", "swim", "reach", "", "", "", "", ""}},
     {"water", {"weir", "slot", "opening", "pool", "", "", "", ""}},
-    {"the river", {"flows", "", "", "", "", "", "", ""}},
+    {"the river", {"flows", "rating", "", "", "", "", "", ""}},
     {"about", {"convert", "units", "", "", "", "", "", ""}},
 }};
 

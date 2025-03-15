@@ -51,3 +51,21 @@ TEST_CASE("flows refuses a record it cannot read") {
     CHECK_THAT(r.err, ContainsSubstring("cannot read no-such-record.csv"));
     CHECK_THAT(run({"flows"}).err, StartsWith("bafflewright flows: give the flow record\n"));
 }
+
+TEST_CASE("rating fits the water's rise below a weir to its gaugings") {
+    Ran r = run({"rating", example("mill-brook-gaugings.csv")});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("gaugings  12\nrating    Q = "));
+    CHECK_THAT(r.out, ContainsSubstring(", the best fit\n"));
+    CHECK_THAT(r.out, ContainsSubstring("flow m3/s  level m"));
+    Ran given =
+        run({"rating", example("mill-brook-gaugings.csv"), "--datum", "10.1", "--at", "4,250l/s"});
+    CHECK_THAT(given.out, ContainsSubstring("datum     10.100 m, as given\n"));
+    CHECK_THAT(given.out, ContainsSubstring("    0.250  "));
+    CHECK_THAT(run({"rating", example("mill-brook-gaugings.csv"), "--json"}).out,
+               ContainsSubstring("\"datum_fitted\": true"));
+    CHECK(run({"rating", example("mill-brook-gaugings.csv"), "--at", "0"}).code == bw::cli::usage);
+    CHECK(run({"rating", example("mill-brook-gaugings.csv"), "--at", "x"}).code == bw::cli::usage);
+    CHECK(run({"rating", example("mill-brook-gaugings.csv"), "--datum", "11"}).code ==
+          bw::cli::failed);
+}

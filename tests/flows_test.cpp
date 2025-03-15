@@ -74,7 +74,7 @@ TEST_CASE("a record read from a table, in its own unit") {
     CHECK_THROWS_WITH(fl::read(bw::csv::parse("date,flow kg\n2024-05-01,1\n")),
                       ContainsSubstring("kg, is not a unit of flow"));
     CHECK_THROWS_WITH(fl::read(bw::csv::parse("date,level\n2024-05-01,1\n")),
-                      ContainsSubstring("a column named flow"));
+                      ContainsSubstring("has a column named flow"));
     CHECK_THROWS_WITH(fl::read(bw::csv::parse("date,flow\n2024-05-01,1\n2024-05-32,1\n")),
                       ContainsSubstring("line 3: a date is written"));
 }

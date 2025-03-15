@@ -99,8 +99,7 @@ Record Record::months(unsigned mask) const {
     return Record(std::move(kept), name_);
 }
 
-Record read(const csv::Table& table, const std::string& name) {
-    std::size_t date_col = table.column("date");
+std::pair<std::size_t, std::string> flow_column(const csv::Table& table) {
     std::size_t flow_col = table.heading().size();
     for (std::size_t c = 0; c < table.heading().size(); ++c) {
         if (table.heading()[c].rfind("flow", 0) == 0) {
@@ -109,7 +108,7 @@ Record read(const csv::Table& table, const std::string& name) {
         }
     }
     if (flow_col == table.heading().size()) {
-        throw InputError("a flow record has a column named flow, as flow m3/s");
+        throw InputError("the table has a column named flow, as flow m3/s");
     }
     std::string unit(text::trim(table.heading()[flow_col].substr(4)));
     if (unit.empty()) {
@@ -118,6 +117,12 @@ Record read(const csv::Table& table, const std::string& name) {
     if (!units::knows(unit, units::Kind::flow)) {
         throw InputError("the flow column's unit, " + unit + ", is not a unit of flow");
     }
+    return {flow_col, unit};
+}
+
+Record read(const csv::Table& table, const std::string& name) {
+    std::size_t date_col = table.column("date");
+    auto [flow_col, unit] = flow_column(table);
     std::vector<Day> days;
     for (std::size_t r = 0; r < table.size(); ++r) {
         try {

@@ -3,6 +3,7 @@
 
 #include "bafflewright/error.hpp"
 #include "bafflewright/flows.hpp"
+#include "bafflewright/rating.hpp"
 #include "bafflewright/species.hpp"
 #include "bafflewright/text.hpp"
 #include "bafflewright/units.hpp"
@@ -101,6 +102,62 @@ int flows_command(Args& args, Streams& io) {
         m.row({month_names[i], std::isnan(months[i]) ? "" : text::fixed(months[i], 3)});
     }
     io.out << m.str();
+    return ok;
+}
+
+}  // namespace bw::cli
+
+namespace bw::cli {
+
+int rating_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    auto datum = args.quantity("datum", units::Kind::length);
+    auto at = args.option("at");
+    std::vector<std::string> words = args.finish(1, 1, "the gaugings");
+    std::vector<double> flows_at;
+    for (const std::string& w : text::split(at.value_or("0.5,1,2,5,10,20"), ',')) {
+        try {
+            double q = units::parse(w, units::Kind::flow);
+            if (!(q > 0)) {
+                throw InputError("a flow to rate is more than nothing");
+            }
+            flows_at.push_back(q);
+        } catch (const InputError& e) {
+            throw UsageError("--at: " + e.detail());
+        }
+    }
+    rating::Fit f = rating::fit(rating::load(words[0]), datum);
+    text::Table t({"flow m3/s", "level m"});
+    json::Value levels = json::Value::array();
+    for (double q : flows_at) {
+        double h = f.rating.level(q);
+        t.row({text::fixed(q, 3), text::fixed(h, 3)});
+        json::Value r = json::Value::object();
+        r.put("flow_m3_per_s", q).put("level_m", h);
+        levels.add(r);
+    }
+    if (as_json) {
+        json::Value v = document("rating");
+        v.put("gaugings", static_cast<int>(f.gaugings))
+            .put("datum_m", f.rating.datum)
+            .put("a", f.rating.a)
+            .put("b", f.rating.b)
+            .put("scatter", f.scatter)
+            .put("datum_fitted", !datum.has_value())
+            .put("levels", levels);
+        io.out << v.str();
+        return ok;
+    }
+    facts(io.out,
+          {
+              {"gaugings", std::to_string(f.gaugings)},
+              {"rating", "Q = " + text::fixed(f.rating.a, 3) + " (h - " +
+                             text::fixed(f.rating.datum, 3) + ")^" + text::fixed(f.rating.b, 3)},
+              {"datum",
+               text::fixed(f.rating.datum, 3) + " m" + (datum ? ", as given" : ", the best fit")},
+              {"scatter", text::fixed(100 * f.scatter, 1) + "% of the flow"},
+          });
+    io.out << "\n" << t.str();
     return ok;
 }
 

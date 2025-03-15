@@ -25,6 +25,7 @@ add_library(bafflewright_core
   src/hydraulics.cpp
   src/ini.cpp
   src/json.cpp
+  src/rating.cpp
   src/species.cpp
   src/swim.cpp
   src/text.cpp

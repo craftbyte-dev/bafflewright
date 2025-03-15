@@ -54,6 +54,10 @@ class Record {
     std::string name_;
 };
 
+/// The column of a table whose name starts with "flow", and the unit its name gives, m3/s when
+/// it gives none. An InputError when there is no such column or its unit is not one of flow.
+std::pair<std::size_t, std::string> flow_column(const csv::Table& table);
+
 /// Reads a record from a table with a date column and a column whose name starts with "flow",
 /// perhaps naming its unit as "flow l/s"; m3/s unless it does.
 Record read(const csv::Table& table, const std::string& name = "");

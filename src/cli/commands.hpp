@@ -66,6 +66,7 @@ int convert_command(Args& args, Streams& io);
 int flows_command(Args& args, Streams& io);
 int opening_command(Args& args, Streams& io);
 int pool_command(Args& args, Streams& io);
+int rating_command(Args& args, Streams& io);
 int reach_command(Args& args, Streams& io);
 int slot_command(Args& args, Streams& io);
 int species_command(Args& args, Streams& io);

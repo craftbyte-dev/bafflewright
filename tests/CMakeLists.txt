@@ -19,6 +19,7 @@ add_executable(bafflewright_tests
   hydraulics_test.cpp
   ini_test.cpp
   json_test.cpp
+  rating_test.cpp
   river_commands_test.cpp
   species_test.cpp
   swim_test.cpp

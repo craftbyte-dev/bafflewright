@@ -130,6 +130,8 @@ jobs:
           $bin flows examples/mill-brook-flows.csv --fish salmon,sea-trout --json > out/flows.json
           $bin flows examples/mill-brook-flows.csv --csv > out/flows.csv
           expect 1 $bin flows examples/no-such-flows.csv
+          $bin site examples/mill-brook.ini
+          $bin site examples/mill-brook.ini --json > out/site.json
           $bin rating examples/mill-brook-gaugings.csv
           $bin rating examples/mill-brook-gaugings.csv --datum 10.1 --at 1,4,12 --json > out/rating.json
           expect 2 $bin

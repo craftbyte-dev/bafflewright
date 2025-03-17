@@ -4,6 +4,7 @@
 #include "bafflewright/error.hpp"
 #include "bafflewright/flows.hpp"
 #include "bafflewright/rating.hpp"
+#include "bafflewright/site.hpp"
 #include "bafflewright/species.hpp"
 #include "bafflewright/text.hpp"
 #include "bafflewright/units.hpp"
@@ -157,6 +158,72 @@ int rating_command(Args& args, Streams& io) {
                text::fixed(f.rating.datum, 3) + " m" + (datum ? ", as given" : ", the best fit")},
               {"scatter", text::fixed(100 * f.scatter, 1) + "% of the flow"},
           });
+    io.out << "\n" << t.str();
+    return ok;
+}
+
+}  // namespace bw::cli
+
+namespace bw::cli {
+
+int site_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    std::vector<std::string> words = args.finish(1, 1, "the site file");
+    site::File f = site::load(words[0]);
+    const site::Site& s = f.site;
+    // the flows the levels are given at: the record's, or a spread of the river's when none
+    std::vector<std::pair<std::string, double>> at;
+    if (!s.flows_path.empty()) {
+        flows::Record r = flows::load(s.flows_path);
+        for (double share : quoted) {
+            at.emplace_back(q_name(share), r.exceeded(share));
+        }
+    } else {
+        for (double q : {0.5, 1.0, 2.0, 5.0, 10.0, 20.0}) {
+            at.emplace_back("", q);
+        }
+    }
+    text::Table t({"flow", "m3/s", "above m", "below m", "head m"});
+    json::Value rows = json::Value::array();
+    for (const auto& [label, q] : at) {
+        t.row({label, text::fixed(q, 3), text::fixed(s.headwater(q), 3),
+               text::fixed(s.tailwater(q), 3), text::fixed(s.head(q), 3)});
+        json::Value r = json::Value::object();
+        if (!label.empty()) {
+            r.put("exceeded", label);
+        }
+        r.put("flow_m3_per_s", q)
+            .put("headwater_m", s.headwater(q))
+            .put("tailwater_m", s.tailwater(q))
+            .put("head_m", s.head(q));
+        rows.add(r);
+    }
+    std::string fish;
+    json::Value fish_list = json::Value::array();
+    for (const species::Species* sp : s.fish) {
+        fish += (fish.empty() ? "" : ", ") + std::string(sp->key);
+        fish_list.add(std::string(sp->key));
+    }
+    if (as_json) {
+        json::Value v = document("site");
+        v.put("name", s.name)
+            .put("crest_m", s.weir.crest)
+            .put("weir_width_m", s.weir.width)
+            .put("fish", fish_list)
+            .put("temperature_c", s.temperature)
+            .put("levels", rows);
+        io.out << v.str();
+        return ok;
+    }
+    facts(io.out, {
+                      {"site", s.name},
+                      {"weir", "crest " + text::fixed(s.weir.crest, 2) + " m, " +
+                                   units::show(s.weir.width, units::Kind::length) + " wide"},
+                      {"below", "Q = " + text::fixed(s.tail.a, 3) + " (h - " +
+                                    text::fixed(s.tail.datum, 3) + ")^" + text::fixed(s.tail.b, 3)},
+                      {"fish", fish},
+                      {"water", text::fixed(s.temperature, 1) + " C"},
+                  });
     io.out << "\n" << t.str();
     return ok;
 }

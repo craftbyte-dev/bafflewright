@@ -5,7 +5,7 @@
 namespace bw::cli {
 namespace {
 
-constexpr std::array<Command, 11> commands{{
+constexpr std::array<Command, 12> commands{{
     {"convert", "a quantity in every unit of its kind", "QUANTITY [--kind KIND] [--json]",
      "Reads a quantity, as 35cfs or 15cm, and gives it in every unit the program reads for its\n"
      "kind. A bare number needs --kind, one of the kinds bafflewright units lists.",
@@ -51,6 +51,13 @@ constexpr std::array<Command, 11> commands{{
      "With --distance, gives the fastest water it gets that far up, as through a culvert or a "
      "slot.",
      reach_command},
+    {"site", "a weir's levels above and below it, and the head it holds, over the river's flows",
+     "SITE [--json]",
+     "Reads a site file, its weir, the rating of the water below it and the fish the river has,\n"
+     "and gives the level of the water above the weir and below it and the head it holds at the\n"
+     "flows its record is above on 5 to 95 per cent of the days; at 0.5 to 20 m3/s when the file\n"
+     "names no record.",
+     site_command},
     {"slot", "the flow and the jet through a vertical slot, and the fish that beat it",
      "--width LENGTH --depth LENGTH --drop LENGTH [--coefficient C] [--fish LIST] [--temperature "
      "TEMP] [--json]",
@@ -96,7 +103,7 @@ constexpr std::array<Command, 11> commands{{
 constexpr std::array<Group, 4> groups{{
     {"the fish", {"species", "swim", "reach", "", "", "", "", ""}},
     {"water", {"weir", "slot", "opening", "pool", "", "", "", ""}},
-    {"the river", {"flows", "rating", "", "", "", "", "", ""}},
+    {"the river", {"site", "flows", "rating", "", "", "", "", ""}},
     {"about", {"convert", "units", "", "", "", "", "", ""}},
 }};
 

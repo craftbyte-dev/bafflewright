@@ -69,3 +69,17 @@ TEST_CASE("rating fits the water's rise below a weir to its gaugings") {
     CHECK(run({"rating", example("mill-brook-gaugings.csv"), "--datum", "11"}).code ==
           bw::cli::failed);
 }
+
+TEST_CASE("site gives the levels either side of the weir over the river's flows") {
+    Ran r = run({"site", example("mill-brook.ini")});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("site   Mill Brook mill weir\n"
+                                 "weir   crest 12.90 m, 18.00 m wide\n"));
+    CHECK_THAT(r.out,
+               ContainsSubstring("fish   salmon, sea-trout, brown-trout, grayling, chub, dace"));
+    CHECK_THAT(r.out, ContainsSubstring("flow    m3/s  above m  below m  head m"));
+    CHECK_THAT(r.out, ContainsSubstring("\nQ95 "));
+    Ran j = run({"site", example("mill-brook.ini"), "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"exceeded\": \"Q50\""));
+    CHECK(run({"site", "no-such-site.ini"}).code == bw::cli::failed);
+}

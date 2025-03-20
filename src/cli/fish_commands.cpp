@@ -2,6 +2,7 @@
 #include <string>
 
 #include "bafflewright/error.hpp"
+#include "bafflewright/needs.hpp"
 #include "bafflewright/species.hpp"
 #include "bafflewright/swim.hpp"
 #include "bafflewright/text.hpp"
@@ -341,6 +342,49 @@ int reach_command(Args& args, Streams& io) {
                       {"for", units::duration(a.time)},
                       {"gets", units::show(a.distance, units::Kind::length)},
                   });
+    return ok;
+}
+
+}  // namespace bw::cli
+
+namespace bw::cli {
+
+int needs_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    auto fish = fish_option(args, "salmon,brown-trout,grayling,chub,dace");
+    args.finish(0, 0);
+    needs::Needs n = needs::of(fish);
+    if (as_json) {
+        json::Value v = document("needs");
+        json::Value list = json::Value::array();
+        for (const species::Species* s : fish) {
+            list.add(std::string(s->key));
+        }
+        v.put("fish", list)
+            .put("drop_m", n.drop)
+            .put("drop_by", n.drop_by)
+            .put("dissipation_w_per_m3", n.dissipation)
+            .put("dissipation_by", n.dissipation_by)
+            .put("slot_m", n.slot)
+            .put("slot_by", n.slot_by)
+            .put("pool_length_m", n.pool_length)
+            .put("pool_width_m", n.pool_width)
+            .put("pool_by", n.pool_by)
+            .put("depth_m", n.depth)
+            .put("depth_by", n.depth_by);
+        io.out << v.str();
+        return ok;
+    }
+    text::Table t({"the pass gives", "at most or least", "set by"});
+    t.row({"step between pools", "at most " + units::show(n.drop, units::Kind::length), n.drop_by});
+    t.row({"power in a pool", "at most " + units::show(n.dissipation, units::Kind::dissipation),
+           n.dissipation_by});
+    t.row({"slot or notch", "at least " + units::show(n.slot, units::Kind::length), n.slot_by});
+    t.row(
+        {"pool length", "at least " + units::show(n.pool_length, units::Kind::length), n.pool_by});
+    t.row({"pool width", "at least " + units::show(n.pool_width, units::Kind::length), n.pool_by});
+    t.row({"water depth", "at least " + units::show(n.depth, units::Kind::length), n.depth_by});
+    io.out << t.str();
     return ok;
 }
 

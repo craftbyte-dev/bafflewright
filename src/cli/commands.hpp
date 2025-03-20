@@ -64,6 +64,7 @@ double temperature_option(Args& args);
 
 int convert_command(Args& args, Streams& io);
 int flows_command(Args& args, Streams& io);
+int needs_command(Args& args, Streams& io);
 int opening_command(Args& args, Streams& io);
 int pool_command(Args& args, Streams& io);
 int rating_command(Args& args, Streams& io);

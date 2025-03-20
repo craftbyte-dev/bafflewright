@@ -54,3 +54,15 @@ TEST_CASE("reach gives the fastest water a fish gets up a run") {
     CHECK(run({"reach", "chub", "--distance", "0"}).code == bw::cli::usage);
     CHECK(run({"reach", "chub", "--water", "-1"}).code == bw::cli::usage);
 }
+
+TEST_CASE("needs gives what a pass must give its fish, and the fish that sets each") {
+    Ran r = run({"needs", "--fish", "salmon,chub,roach"});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("the pass gives      at most or least  set by\n"));
+    CHECK_THAT(r.out, ContainsSubstring("step between pools  at most 0.10 m    roach"));
+    CHECK_THAT(r.out, ContainsSubstring("pool length         at least 2.70 m   salmon"));
+    CHECK_THAT(r.out, ContainsSubstring("water depth         at least 0.50 m   the least depth"));
+    Ran j = run({"needs", "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"drop_by\": \"chub\""));
+    CHECK(run({"needs", "--fish", ""}).code == bw::cli::usage);
+}

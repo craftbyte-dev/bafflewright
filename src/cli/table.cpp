@@ -5,7 +5,7 @@
 namespace bw::cli {
 namespace {
 
-constexpr std::array<Command, 12> commands{{
+constexpr std::array<Command, 13> commands{{
     {"convert", "a quantity in every unit of its kind", "QUANTITY [--kind KIND] [--json]",
      "Reads a quantity, as 35cfs or 15cm, and gives it in every unit the program reads for its\n"
      "kind. A bare number needs --kind, one of the kinds bafflewright units lists.",
@@ -19,6 +19,15 @@ constexpr std::array<Command, 12> commands{{
      "months\n"
      "those fish migrate, the flows a pass must work at. --csv gives the duration curve alone.",
      flows_command},
+    {"needs", "what a pass must give the fish it is built for, and the fish that sets each figure",
+     "[--fish LIST] [--json]",
+     "Gives the largest step between pools, the most power a pool may take in, the narrowest\n"
+     "slot, the shortest and narrowest pool and the shallowest water a pass may have for every "
+     "one\n"
+     "of --fish to use it, and the fish that sets each: the weakest swimmer the step and the "
+     "power,\n"
+     "the largest fish the slot and the pool. A slot is 0.15 m and water 0.5 m deep at the least.",
+     needs_command},
     {"opening", "the flow and the jet through an opening under water",
      "--area AREA --drop LENGTH [--coefficient C] [--fish LIST] [--temperature TEMP] [--json]",
      "Gives the flow through a drowned opening of --area, a notch or a pipe through a baffle, "
@@ -101,7 +110,7 @@ constexpr std::array<Command, 12> commands{{
 }};
 
 constexpr std::array<Group, 4> groups{{
-    {"the fish", {"species", "swim", "reach", "", "", "", "", ""}},
+    {"the fish", {"species", "swim", "reach", "needs", "", "", "", ""}},
     {"water", {"weir", "slot", "opening", "pool", "", "", "", ""}},
     {"the river", {"site", "flows", "rating", "", "", "", "", ""}},
     {"about", {"convert", "units", "", "", "", "", "", ""}},

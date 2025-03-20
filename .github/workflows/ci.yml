@@ -118,6 +118,8 @@ jobs:
           $bin reach salmon --water 4
           $bin reach chub --distance 10m --json > out/reach.json
           expect 3 $bin reach roach --water 3
+          $bin needs
+          $bin needs --fish salmon,barbel,roach,eel --json > out/needs.json
           $bin weir --width 18 --head 0.3
           $bin weir --width 18 --head 0.3 --below 0.15 --json > out/weir.json
           $bin slot --width 0.3 --depth 1 --drop 0.15

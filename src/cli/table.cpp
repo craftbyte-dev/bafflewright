@@ -5,7 +5,7 @@
 namespace bw::cli {
 namespace {
 
-constexpr std::array<Command, 13> commands{{
+constexpr std::array<Command, 14> commands{{
     {"convert", "a quantity in every unit of its kind", "QUANTITY [--kind KIND] [--json]",
      "Reads a quantity, as 35cfs or 15cm, and gives it in every unit the program reads for its\n"
      "kind. A bare number needs --kind, one of the kinds bafflewright units lists.",
@@ -98,6 +98,17 @@ constexpr std::array<Command, 13> commands{{
      "Lists each kind of quantity the program reads, the unit a bare number is taken in, and\n"
      "every unit it may be written in.",
      units_command},
+    {"vslot", "a vertical slot pass sized for a site and its fish",
+     "SITE [--fish LIST] [--low PCT] [--high PCT] [--ini] [--json]",
+     "Finds the flows the pass must work over, from the flow the river is above on all but --low\n"
+     "per cent of the days its fish run, 5 unless given, to the one it is above on --high per "
+     "cent,\n"
+     "10, and the most head the weir holds between them. Sizes a vertical slot pass to climb it:\n"
+     "the slots and the step at each, the slot and the water in it, the pools, the flow and the "
+     "power,\n"
+     "and the floor's levels and slope. --fish takes other fish than the site file's; --ini gives\n"
+     "the design as a [pass] section for the site file.",
+     vslot_command},
     {"weir", "the flow over a weir, or the head a flow stands at over it",
      "--width LENGTH (--head LENGTH | --flow FLOW) [--below LENGTH] [--coefficient C] [--json]",
      "Gives the flow over a weir of --width running free with --head over its crest, by Poleni's\n"
@@ -109,10 +120,11 @@ constexpr std::array<Command, 13> commands{{
      weir_command},
 }};
 
-constexpr std::array<Group, 4> groups{{
+constexpr std::array<Group, 5> groups{{
     {"the fish", {"species", "swim", "reach", "needs", "", "", "", ""}},
     {"water", {"weir", "slot", "opening", "pool", "", "", "", ""}},
     {"the river", {"site", "flows", "rating", "", "", "", "", ""}},
+    {"designing a pass", {"vslot", "", "", "", "", "", "", ""}},
     {"about", {"convert", "units", "", "", "", "", "", ""}},
 }};
 

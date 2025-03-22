@@ -17,6 +17,11 @@ void facts(std::ostream& out, const std::vector<std::pair<std::string, std::stri
         width = std::max(width, r.first.size());
     }
     for (const auto& r : rows) {
+        // a row with neither label nor value is a gap between two groups of facts
+        if (r.first.empty() && r.second.empty()) {
+            out << "\n";
+            continue;
+        }
         out << r.first << std::string(width - r.first.size() + 2, ' ') << r.second << "\n";
     }
 }

@@ -21,6 +21,7 @@ include(GNUInstallDirs)
 add_library(bafflewright_core
   src/csv.cpp
   src/date.cpp
+  src/design.cpp
   src/flows.cpp
   src/hydraulics.cpp
   src/ini.cpp
@@ -48,6 +49,7 @@ add_library(bafflewright_cli
   src/cli/args.cpp
   src/cli/cli.cpp
   src/cli/common.cpp
+  src/cli/design_commands.cpp
   src/cli/fish_commands.cpp
   src/cli/hydraulics_commands.cpp
   src/cli/river_commands.cpp

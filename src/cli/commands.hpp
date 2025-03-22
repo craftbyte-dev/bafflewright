@@ -12,7 +12,9 @@
 
 #include "args.hpp"
 #include "bafflewright/cli.hpp"
+#include "bafflewright/design.hpp"
 #include "bafflewright/json.hpp"
+#include "bafflewright/site.hpp"
 #include "bafflewright/species.hpp"
 
 namespace bw::cli {
@@ -59,6 +61,11 @@ double percent(Args& args, std::string_view name, double fallback);
 /// The fish a command is asked about: --fish, a list of keys, or `fallback` when not given.
 std::vector<const species::Species*> fish_option(Args& args, std::string_view fallback);
 
+/// The flows a site's pass must work over for its fish, from the flow record its file names: an
+/// InputError when it names none.
+design::Range site_range(const site::File& f, const std::vector<const species::Species*>& fish,
+                         double low, double high);
+
 /// The water's temperature from --temperature, 10 C unless given.
 double temperature_option(Args& args);
 
@@ -74,6 +81,7 @@ int slot_command(Args& args, Streams& io);
 int species_command(Args& args, Streams& io);
 int swim_command(Args& args, Streams& io);
 int units_command(Args& args, Streams& io);
+int vslot_command(Args& args, Streams& io);
 int weir_command(Args& args, Streams& io);
 
 }  // namespace bw::cli

@@ -136,6 +136,9 @@ jobs:
           $bin site examples/mill-brook.ini --json > out/site.json
           $bin rating examples/mill-brook-gaugings.csv
           $bin rating examples/mill-brook-gaugings.csv --datum 10.1 --at 1,4,12 --json > out/rating.json
+          $bin vslot examples/mill-brook.ini
+          $bin vslot examples/mill-brook.ini --fish salmon,roach --json > out/vslot.json
+          $bin vslot examples/mill-brook.ini --ini
           expect 2 $bin
           expect 2 $bin convert
           expect 2 $bin specise

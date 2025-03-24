@@ -70,7 +70,8 @@ SlotPass vertical_slot(const needs::Needs& needs, double head, double headwater,
         p.pool_width = round_up(p.pool_width * 1.05);
     }
     p.exit_floor = headwater - p.depth;
-    p.entrance_floor = p.exit_floor - head;
+    // the last slot's sill is a step above the water below at the design flow
+    p.entrance_floor = p.exit_floor - (p.slots - 1) * p.drop;
     p.length = std::max(p.pools, 1) * (p.pool_length + wall);
     p.slope = head / p.length;
     return p;

@@ -44,7 +44,8 @@ struct SlotPass {
     double pool_width;
     double dissipation;
     double jet;
-    /// The slot's floor at the exit, the top of the pass, and at the entrance at its foot, m.
+    /// The sill of the slot at the exit, the top of the pass, and of the last slot, at the
+    /// entrance at its foot, m.
     double exit_floor;
     double entrance_floor;
     /// The pass's length over its pools and the floor's slope.

@@ -27,6 +27,7 @@ add_library(bafflewright_core
   src/ini.cpp
   src/json.cpp
   src/needs.cpp
+  src/pass.cpp
   src/rating.cpp
   src/site.cpp
   src/species.cpp

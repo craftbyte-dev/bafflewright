@@ -35,7 +35,7 @@ TEST_CASE("a vertical slot pass for salmon and trout") {
     CHECK_THAT(p.pool_length, WithinAbs(3.0, 1e-12));
     CHECK(p.dissipation <= 200);
     CHECK_THAT(p.exit_floor, WithinAbs(12.5, 1e-12));
-    CHECK_THAT(p.entrance_floor, WithinAbs(12.5 - 2.59, 1e-12));
+    CHECK_THAT(p.entrance_floor, WithinAbs(12.5 - 12 * 2.59 / 13, 1e-12));
     CHECK_THAT(p.length, WithinAbs(12 * 3.2, 1e-9));
     CHECK_THAT(p.slope, WithinRel(2.59 / 38.4, 1e-12));
 }

@@ -5,7 +5,7 @@
 namespace bw::cli {
 namespace {
 
-constexpr std::array<Command, 14> commands{{
+constexpr std::array<Command, 15> commands{{
     {"convert", "a quantity in every unit of its kind", "QUANTITY [--kind KIND] [--json]",
      "Reads a quantity, as 35cfs or 15cm, and gives it in every unit the program reads for its\n"
      "kind. A bare number needs --kind, one of the kinds bafflewright units lists.",
@@ -44,6 +44,16 @@ constexpr std::array<Command, 14> commands{{
      "fish and 100 for the still water fish. Gives the smallest pool all of them rest in.\n"
      "Exits 3 when the pool is too rough for one.",
      pool_command},
+    {"profile", "the water through a site's pass at a river flow, slot by slot",
+     "SITE [--flow FLOW | --exceeded PCT] [--csv] [--json]",
+     "Finds the flow through the site file's pass with the water above and below the weir at\n"
+     "--flow, or at the flow the river is above on --exceeded per cent of its days, 50 unless "
+     "given,\n"
+     "and gives each slot's sill, the level above it, the depth over it, its step and its jet, "
+     "and\n"
+     "the power each pool takes in. Exits 3 when a step, a depth or a pool falls outside what the\n"
+     "site's fish need, or the pass is dry or drowned.",
+     profile_command},
     {"rating", "the rise of the water below a weir with the flow, fitted to gaugings",
      "GAUGINGS [--datum LEVEL] [--at FLOWS] [--json]",
      "Fits a rating of the form Q = a (h - z)^b to gaugings, a table with a level column and a\n"
@@ -124,7 +134,7 @@ constexpr std::array<Group, 5> groups{{
     {"the fish", {"species", "swim", "reach", "needs", "", "", "", ""}},
     {"water", {"weir", "slot", "opening", "pool", "", "", "", ""}},
     {"the river", {"site", "flows", "rating", "", "", "", "", ""}},
-    {"designing a pass", {"vslot", "", "", "", "", "", "", ""}},
+    {"designing a pass", {"vslot", "profile", "", "", "", "", "", ""}},
     {"about", {"convert", "units", "", "", "", "", "", ""}},
 }};
 

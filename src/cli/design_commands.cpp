@@ -5,6 +5,8 @@
 #include "bafflewright/flows.hpp"
 #include "bafflewright/hydraulics.hpp"
 #include "bafflewright/needs.hpp"
+#include "bafflewright/pass.hpp"
+#include "bafflewright/profile.hpp"
 #include "bafflewright/site.hpp"
 #include "bafflewright/text.hpp"
 #include "bafflewright/units.hpp"
@@ -114,6 +116,105 @@ int vslot_command(Args& args, Streams& io) {
                       {"length", m(p.length) + " at " + hydraulics::show_slope(p.slope)},
                   });
     return ok;
+}
+
+}  // namespace bw::cli
+
+namespace bw::cli {
+
+int profile_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    bool as_csv = args.flag("csv");
+    auto flow = args.quantity("flow", Kind::flow);
+    auto exceeded = args.number("exceeded");
+    std::vector<std::string> words = args.finish(1, 1, "the site file");
+    if (flow && exceeded) {
+        throw UsageError("give --flow or --exceeded, not both");
+    }
+    if (exceeded && !(*exceeded > 0 && *exceeded < 100)) {
+        throw UsageError("--exceeded is a percentage of the days, more than 0 and under 100");
+    }
+    site::File f = site::load(words[0]);
+    pass::Pass p = pass::of(f);
+    double river = 0;
+    std::string label;
+    if (flow) {
+        river = *flow;
+    } else {
+        if (f.site.flows_path.empty()) {
+            throw UsageError("the site file names no flow record: give --flow");
+        }
+        double share = exceeded.value_or(50) / 100;
+        river = flows::load(f.site.flows_path).exceeded(share);
+        label = "Q" + text::fixed(100 * share, 0) + ", ";
+    }
+    profile::Profile pr = profile::at(f.site, p, river);
+    needs::Needs n = needs::of(f.site.fish);
+    text::Table t({"slot", "sill m", "above m", "depth m", "step m", "jet m/s", "pool W/m3"});
+    json::Value slots = json::Value::array();
+    for (std::size_t k = 0; k < pr.slots.size(); ++k) {
+        const profile::Slot& s = pr.slots[k];
+        std::string power = k < pr.pools.size() ? text::fixed(pr.pools[k].dissipation, 0) : "";
+        t.row({std::to_string(k + 1), text::fixed(s.sill, 3), text::fixed(s.above, 3),
+               text::fixed(s.depth, 3), text::fixed(s.drop, 3), text::fixed(s.jet, 2), power});
+        json::Value r = json::Value::object();
+        r.put("sill_m", s.sill)
+            .put("above_m", s.above)
+            .put("depth_m", s.depth)
+            .put("drop_m", s.drop)
+            .put("jet_m_per_s", s.jet);
+        if (k < pr.pools.size()) {
+            r.put("pool_dissipation_w_per_m3", pr.pools[k].dissipation);
+        }
+        slots.add(r);
+    }
+    if (as_csv) {
+        io.out << t.csv();
+        return ok;
+    }
+    bool fails = pr.dry || pr.drowned || pr.most_drop() > n.drop + 1e-9 ||
+                 pr.least_depth() < n.depth - 1e-9 || pr.most_dissipation() > n.dissipation;
+    if (as_json) {
+        json::Value v = document("profile");
+        v.put("river_flow_m3_per_s", river)
+            .put("headwater_m", pr.headwater)
+            .put("tailwater_m", pr.tailwater)
+            .put("flow_m3_per_s", pr.flow)
+            .put("dry", pr.dry)
+            .put("drowned", pr.drowned)
+            .put("most_drop_m", pr.most_drop())
+            .put("least_depth_m", pr.least_depth())
+            .put("most_dissipation_w_per_m3", pr.most_dissipation())
+            .put("within_needs", !fails)
+            .put("slots", slots);
+        io.out << v.str();
+        return fails ? findings : ok;
+    }
+    facts(io.out,
+          {
+              {"river", label + units::show(river, Kind::flow)},
+              {"above the weir", level(pr.headwater)},
+              {"below the weir", level(pr.tailwater)},
+              {"through the pass", units::show(pr.flow, Kind::flow) + ", " +
+                                       text::fixed(100 * pr.flow / river, 1) + "% of the river"},
+          });
+    if (pr.dry) {
+        io.out << "\nThe water above stands below the exit's sill: the pass is dry.\n";
+        return findings;
+    }
+    if (pr.drowned) {
+        io.out << "\nThe water below stands as high as above: the weir and the pass are drowned.\n";
+        return findings;
+    }
+    io.out << "\n" << t.str() << "\n";
+    facts(io.out,
+          {
+              {"largest step", m(pr.most_drop()) + ", " + m(n.drop) + " at most"},
+              {"shallowest", m(pr.least_depth()) + ", " + m(n.depth) + " at least"},
+              {"roughest pool", units::show(pr.most_dissipation(), Kind::dissipation) + ", " +
+                                    units::show(n.dissipation, Kind::dissipation) + " at most"},
+          });
+    return fails ? findings : ok;
 }
 
 }  // namespace bw::cli

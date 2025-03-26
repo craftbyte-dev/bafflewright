@@ -34,3 +34,28 @@ TEST_CASE("vslot for other fish and as a pass section") {
           bw::cli::usage);
     CHECK(run({"vslot"}).code == bw::cli::usage);
 }
+
+TEST_CASE("profile gives the water through the pass at a river flow") {
+    Ran r = run({"profile", example("mill-brook.ini")});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("river             Q50, 3.969 m3/s\n"));
+    CHECK_THAT(r.out,
+               ContainsSubstring("slot  sill m  above m  depth m  step m  jet m/s  pool W/m3"));
+    CHECK_THAT(r.out, ContainsSubstring("\n  20  10.033 "));
+    CHECK_THAT(r.out, ContainsSubstring("largest step   "));
+    Ran low = run({"profile", example("mill-brook.ini"), "--exceeded", "95", "--json"});
+    CHECK_THAT(low.out, ContainsSubstring("\"within_needs\": "));
+    Ran csv = run({"profile", example("mill-brook.ini"), "--flow", "4", "--csv"});
+    CHECK_THAT(csv.out,
+               StartsWith("slot,sill m,above m,depth m,step m,jet m/s,pool W/m3\n1,12.495,"));
+}
+
+TEST_CASE("profile says when the pass is dry or drowned") {
+    Ran flood = run({"profile", example("mill-brook.ini"), "--flow", "400"});
+    CHECK(flood.code == bw::cli::findings);
+    CHECK_THAT(flood.out, ContainsSubstring("the weir and the pass are drowned"));
+    CHECK(run({"profile", example("mill-brook.ini"), "--flow", "4", "--exceeded", "50"}).code ==
+          bw::cli::usage);
+    CHECK(run({"profile", example("mill-brook.ini"), "--exceeded", "100"}).code == bw::cli::usage);
+    CHECK(run({"profile", example("mill-brook-flows.csv")}).code == bw::cli::failed);
+}

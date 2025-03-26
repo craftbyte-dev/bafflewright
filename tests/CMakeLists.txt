@@ -23,6 +23,7 @@ add_executable(bafflewright_tests
   json_test.cpp
   needs_test.cpp
   pass_test.cpp
+  profile_test.cpp
   rating_test.cpp
   river_commands_test.cpp
   site_test.cpp

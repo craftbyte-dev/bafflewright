@@ -139,6 +139,10 @@ jobs:
           $bin vslot examples/mill-brook.ini
           $bin vslot examples/mill-brook.ini --fish salmon,roach --json > out/vslot.json
           $bin vslot examples/mill-brook.ini --ini
+          $bin profile examples/mill-brook.ini
+          $bin profile examples/mill-brook.ini --exceeded 95 --json > out/profile.json || [ $? -eq 3 ]
+          $bin profile examples/mill-brook.ini --flow 4 --csv > out/profile.csv
+          expect 3 $bin profile examples/mill-brook.ini --flow 400
           expect 2 $bin
           expect 2 $bin convert
           expect 2 $bin specise

@@ -1,0 +1,56 @@
+#pragma once
+
+#include <vector>
+
+#include "bafflewright/pass.hpp"
+#include "bafflewright/site.hpp"
+
+namespace bw::profile {
+
+/// The water at one slot: its sill, the level above and below it, the depth over the sill and
+/// the step and jet across it.
+struct Slot {
+    double sill;
+    double above;
+    double below;
+    double depth;
+    double drop;
+    double jet;
+};
+
+/// The water in one pool, between two slots: its level, depth and volume, and the power the jet
+/// from the slot above it brings in.
+struct Pool {
+    double level;
+    double depth;
+    double volume;
+    double dissipation;
+};
+
+/// The water through a pass at one pair of levels: the flow it takes and every slot and pool.
+struct Profile {
+    double headwater;
+    double tailwater;
+    double flow;
+    std::vector<Slot> slots;
+    std::vector<Pool> pools;
+    /// The water above stands no higher than the exit's sill: nothing runs through.
+    bool dry;
+    /// The water below stands as high as the water above: the pass holds no head.
+    bool drowned;
+
+    double most_drop() const;
+    double least_depth() const;
+    double most_dissipation() const;
+};
+
+/// The water through a pass between a headwater and a tailwater level. The flow is found by
+/// halving: for a trial flow, the level falls slot by slot from the headwater, each slot passing
+/// the flow at the step its depth asks; the right flow brings the level below the last slot down
+/// to the tailwater, or to the last sill when the tailwater is below it and the slot falls free.
+Profile through(const pass::Pass& p, double headwater, double tailwater);
+
+/// The water through a site's pass at a river flow, the levels either side the weir's.
+Profile at(const site::Site& s, const pass::Pass& p, double river_flow);
+
+}  // namespace bw::profile

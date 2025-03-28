@@ -5,7 +5,18 @@
 namespace bw::cli {
 namespace {
 
-constexpr std::array<Command, 15> commands{{
+constexpr std::array<Command, 16> commands{{
+    {"assess", "the days of each fish's run the pass works for it and draws it in",
+     "SITE [--attraction PCT] [--target PCT] [--json]",
+     "Works out the water through the site file's pass on every day of its flow record, and for\n"
+     "each of its fish over the days of the months it runs, counts the days the pass lets it "
+     "through\n"
+     "and the days it also takes --attraction per cent of the river or more, 5 unless given, so "
+     "the\n"
+     "fish finds its entrance. Gives the days lost to each fault: dry, drowned, too steep, too "
+     "shallow\n"
+     "or too rough. Exits 3 when a fish finds it working on fewer than --target per cent, 90.",
+     assess_command},
     {"convert", "a quantity in every unit of its kind", "QUANTITY [--kind KIND] [--json]",
      "Reads a quantity, as 35cfs or 15cm, and gives it in every unit the program reads for its\n"
      "kind. A bare number needs --kind, one of the kinds bafflewright units lists.",
@@ -134,7 +145,7 @@ constexpr std::array<Group, 5> groups{{
     {"the fish", {"species", "swim", "reach", "needs", "", "", "", ""}},
     {"water", {"weir", "slot", "opening", "pool", "", "", "", ""}},
     {"the river", {"site", "flows", "rating", "", "", "", "", ""}},
-    {"designing a pass", {"vslot", "profile", "", "", "", "", "", ""}},
+    {"designing a pass", {"vslot", "profile", "assess", "", "", "", "", ""}},
     {"about", {"convert", "units", "", "", "", "", "", ""}},
 }};
 

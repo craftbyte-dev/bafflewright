@@ -1,5 +1,6 @@
 #include <string>
 
+#include "bafflewright/assess.hpp"
 #include "bafflewright/design.hpp"
 #include "bafflewright/error.hpp"
 #include "bafflewright/flows.hpp"
@@ -215,6 +216,80 @@ int profile_command(Args& args, Streams& io) {
                                     units::show(n.dissipation, Kind::dissipation) + " at most"},
           });
     return fails ? findings : ok;
+}
+
+}  // namespace bw::cli
+
+namespace bw::cli {
+
+int assess_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    double attraction = percent(args, "attraction", 0.05);
+    double target = percent(args, "target", 0.90);
+    std::vector<std::string> words = args.finish(1, 1, "the site file");
+    site::File f = site::load(words[0]);
+    pass::Pass p = pass::of(f);
+    if (f.site.flows_path.empty()) {
+        throw InputError("the site file names no flow record, so the days are not known");
+    }
+    flows::Record record = flows::load(f.site.flows_path);
+    auto seasons = assess::season(f.site, p, record, attraction);
+    text::Table t({"fish", "runs", "days", "works", "found", "lost to"});
+    json::Value list = json::Value::array();
+    int short_of = 0;
+    for (const assess::Season& s : seasons) {
+        std::string lost;
+        json::Value faults = json::Value::object();
+        for (std::size_t i = 1; i < s.faults.size(); ++i) {
+            if (s.faults[i]) {
+                lost += (lost.empty() ? "" : ", ") +
+                        std::string(assess::fault_name(static_cast<assess::Fault>(i))) + " " +
+                        std::to_string(s.faults[i]);
+            }
+            faults.put(assess::fault_name(static_cast<assess::Fault>(i)), s.faults[i]);
+        }
+        bool enough = s.share_found() >= target;
+        short_of += enough ? 0 : 1;
+        t.row({std::string(s.fish->key), species::months(s.fish->months), std::to_string(s.days),
+               text::fixed(100 * s.share_working(), 0) + "%",
+               text::fixed(100 * s.share_found(), 0) + "%", lost.empty() ? "-" : lost});
+        json::Value r = json::Value::object();
+        r.put("fish", std::string(s.fish->key))
+            .put("days", s.days)
+            .put("works_days", s.works)
+            .put("found_days", s.found)
+            .put("share_working", s.share_working())
+            .put("share_found", s.share_found())
+            .put("meets_target", enough)
+            .put("lost", faults);
+        list.add(r);
+    }
+    if (as_json) {
+        json::Value v = document("assess");
+        v.put("site", f.site.name)
+            .put("record", record.name())
+            .put("attraction_share", attraction)
+            .put("target_share", target)
+            .put("fish", list);
+        io.out << v.str();
+        return short_of ? findings : ok;
+    }
+    facts(io.out, {
+                      {"site", f.site.name},
+                      {"pass", std::string(pass::type_name(p.type)) + ", " +
+                                   std::to_string(p.slots) + " slots"},
+                      {"record", record.name() + ", " + std::to_string(record.size()) + " days"},
+                      {"found", "on days it takes " + text::fixed(100 * attraction, 1) +
+                                    "% of the river or more"},
+                  });
+    io.out << "\n" << t.str();
+    if (short_of) {
+        io.out << "\n"
+               << short_of << (short_of == 1 ? " fish finds" : " fish find")
+               << " the pass working on fewer than " << text::fixed(100 * target, 0)
+               << "% of the days it runs.\n";
+    }
+    return short_of ? findings : ok;
 }
 
 }  // namespace bw::cli

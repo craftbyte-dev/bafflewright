@@ -19,6 +19,7 @@ include(cmake/Sanitizers.cmake)
 include(GNUInstallDirs)
 
 add_library(bafflewright_core
+  src/assess.cpp
   src/csv.cpp
   src/date.cpp
   src/design.cpp

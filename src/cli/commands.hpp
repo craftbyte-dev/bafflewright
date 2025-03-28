@@ -69,6 +69,7 @@ design::Range site_range(const site::File& f, const std::vector<const species::S
 /// The water's temperature from --temperature, 10 C unless given.
 double temperature_option(Args& args);
 
+int assess_command(Args& args, Streams& io);
 int convert_command(Args& args, Streams& io);
 int flows_command(Args& args, Streams& io);
 int needs_command(Args& args, Streams& io);

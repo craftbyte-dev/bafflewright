@@ -10,6 +10,7 @@ list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)
 include(Catch)
 
 add_executable(bafflewright_tests
+  assess_test.cpp
   cli_test.cpp
   csv_test.cpp
   date_test.cpp

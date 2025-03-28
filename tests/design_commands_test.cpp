@@ -59,3 +59,20 @@ TEST_CASE("profile says when the pass is dry or drowned") {
     CHECK(run({"profile", example("mill-brook.ini"), "--exceeded", "100"}).code == bw::cli::usage);
     CHECK(run({"profile", example("mill-brook-flows.csv")}).code == bw::cli::failed);
 }
+
+TEST_CASE("assess counts the days the pass works for each fish") {
+    Ran r = run({"assess", example("mill-brook.ini"), "--target", "10"});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("site    Mill Brook mill weir\n"
+                                 "pass    vertical-slot, 20 slots\n"
+                                 "record  mill-brook-flows.csv, 1095 days\n"));
+    CHECK_THAT(r.out, ContainsSubstring("fish         runs        days  works  found  lost to"));
+    CHECK_THAT(r.out, ContainsSubstring("\nsalmon       Apr to Dec   825"));
+    Ran strict = run({"assess", example("mill-brook.ini"), "--target", "99.9"});
+    CHECK(strict.code == bw::cli::findings);
+    CHECK_THAT(strict.out, ContainsSubstring("the pass working on fewer than 100% of the days"));
+    Ran j = run({"assess", example("mill-brook.ini"), "--json", "--attraction", "2"});
+    CHECK_THAT(j.out, ContainsSubstring("\"attraction_share\": 0.02"));
+    CHECK_THAT(j.out, ContainsSubstring("\"too steep\": "));
+    CHECK(run({"assess", example("mill-brook.ini"), "--target", "120"}).code == bw::cli::usage);
+}

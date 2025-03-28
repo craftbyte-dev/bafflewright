@@ -1,0 +1,45 @@
+#pragma once
+
+#include <array>
+#include <vector>
+
+#include "bafflewright/flows.hpp"
+#include "bafflewright/pass.hpp"
+#include "bafflewright/profile.hpp"
+#include "bafflewright/site.hpp"
+#include "bafflewright/species.hpp"
+
+namespace bw::assess {
+
+/// Why a pass failed a fish on a day: the first of these that holds.
+enum class Fault { none, dry, drowned, steep, shallow, rough };
+
+/// The name of a fault, as "too steep".
+const char* fault_name(Fault f);
+
+/// Whether a pass, with the water through it as it is, lets a fish through, and if not why: a
+/// step larger than it climbs, water shallower than it swims in, or a pool rougher than it rests
+/// in, each as needs::of gives them for the fish alone.
+Fault judge(const profile::Profile& p, const species::Species& s);
+
+/// One fish's season at a pass: the days it runs on, the days the pass lets it through, the days
+/// the pass also draws enough of the river for the fish to find its entrance, and the days lost
+/// to each fault.
+struct Season {
+    const species::Species* fish;
+    int days;
+    int works;
+    int found;
+    std::array<int, 6> faults;
+
+    double share_working() const { return days ? static_cast<double>(works) / days : 0; }
+    double share_found() const { return days ? static_cast<double>(found) / days : 0; }
+};
+
+/// Each of a site's fish over the days of the record in the months it runs. The water through the
+/// pass is worked out once for each day's flow. A day counts as found when the pass takes at least
+/// `attraction` of the river's flow, 0.05 by custom.
+std::vector<Season> season(const site::Site& s, const pass::Pass& p, const flows::Record& r,
+                           double attraction = 0.05);
+
+}  // namespace bw::assess

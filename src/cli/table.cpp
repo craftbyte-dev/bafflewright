@@ -22,13 +22,14 @@ constexpr std::array<Command, 16> commands{{
      "kind. A bare number needs --kind, one of the kinds bafflewright units lists.",
      convert_command},
     {"flows", "a river's flow record: its mean, the flows it is above and its months",
-     "RECORD [--fish LIST] [--csv] [--json]",
+     "RECORD [--fish LIST] [--svg FILE] [--csv] [--json]",
      "Reads a record of daily mean flows, a date column and a flow column whose name may give its\n"
      "unit as flow l/s, and gives its mean, least and most, the flows exceeded on 5 to 95 per "
      "cent\n"
      "of its days and the mean of each month. With --fish, the figures are of the days in the "
      "months\n"
-     "those fish migrate, the flows a pass must work at. --csv gives the duration curve alone.",
+     "those fish migrate, the flows a pass must work at. --csv gives the duration curve alone.\n"
+     "--svg draws the duration curve to a file, with the mean, Q95 and Q10 marked.",
      flows_command},
     {"needs", "what a pass must give the fish it is built for, and the fish that sets each figure",
      "[--fish LIST] [--json]",

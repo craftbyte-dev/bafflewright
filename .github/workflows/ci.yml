@@ -131,6 +131,7 @@ jobs:
           $bin flows examples/mill-brook-flows.csv
           $bin flows examples/mill-brook-flows.csv --fish salmon,sea-trout --json > out/flows.json
           $bin flows examples/mill-brook-flows.csv --csv > out/flows.csv
+          $bin flows examples/mill-brook-flows.csv --fish salmon --svg out/flows.svg
           expect 1 $bin flows examples/no-such-flows.csv
           $bin site examples/mill-brook.ini
           $bin site examples/mill-brook.ini --json > out/site.json

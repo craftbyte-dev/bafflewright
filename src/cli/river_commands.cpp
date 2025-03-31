@@ -6,6 +6,7 @@
 #include "bafflewright/rating.hpp"
 #include "bafflewright/site.hpp"
 #include "bafflewright/species.hpp"
+#include "bafflewright/svg.hpp"
 #include "bafflewright/text.hpp"
 #include "bafflewright/units.hpp"
 #include "commands.hpp"
@@ -30,6 +31,7 @@ int flows_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     bool as_csv = args.flag("csv");
     auto fish = args.option("fish");
+    auto svg_path = args.option("svg");
     std::vector<std::string> words = args.finish(1, 1, "the flow record");
     if (as_json && as_csv) {
         throw UsageError("give --json or --csv, not both");
@@ -47,6 +49,25 @@ int flows_command(Args& args, Streams& io) {
         unsigned mask = species::months_of(list);
         season = species::months(mask);
         r = all.months(mask);
+    }
+    if (svg_path) {
+        svg::Chart chart;
+        chart.title = "Flow duration, " + r.name() + (fish ? ", " + season : "");
+        chart.x_label = "share of the days the flow is exceeded on, %";
+        chart.y_label = "flow m3/s";
+        chart.x_min = 0;
+        chart.x_max = 100;
+        chart.y_min = 0;
+        svg::Series curve{"flow", {}, {}, svg::colour(0), false, false};
+        for (const auto& [share, q] : flows::duration_curve(r, 101)) {
+            curve.x.push_back(100 * share);
+            curve.y.push_back(q);
+        }
+        chart.series.push_back(curve);
+        chart.levels.push_back({r.mean(), "mean " + text::fixed(r.mean(), 2) + " m3/s"});
+        chart.levels.push_back({r.exceeded(0.95), "Q95"});
+        chart.levels.push_back({r.exceeded(0.10), "Q10"});
+        save(*svg_path, chart.str());
     }
     if (as_csv) {
         text::Table t({"exceeded share", "flow m3/s"});

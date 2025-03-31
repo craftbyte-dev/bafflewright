@@ -29,6 +29,7 @@ add_executable(bafflewright_tests
   river_commands_test.cpp
   site_test.cpp
   species_test.cpp
+  svg_test.cpp
   swim_test.cpp
   text_test.cpp
   units_test.cpp)

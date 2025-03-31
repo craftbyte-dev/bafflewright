@@ -1,4 +1,7 @@
 #include <algorithm>
+#include <cstdio>
+#include <fstream>
+#include <iterator>
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
@@ -82,4 +85,19 @@ TEST_CASE("site gives the levels either side of the weir over the river's flows"
     Ran j = run({"site", example("mill-brook.ini"), "--json"});
     CHECK_THAT(j.out, ContainsSubstring("\"exceeded\": \"Q50\""));
     CHECK(run({"site", "no-such-site.ini"}).code == bw::cli::failed);
+}
+
+TEST_CASE("flows draws its duration curve") {
+    std::string path = "flows-test.svg";
+    Ran r = run({"flows", example("mill-brook-flows.csv"), "--fish", "salmon", "--svg", path});
+    CHECK(r.code == bw::cli::ok);
+    std::ifstream in(path);
+    std::string svg((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    in.close();
+    std::remove(path.c_str());
+    CHECK_THAT(svg, StartsWith("<svg xmlns="));
+    CHECK_THAT(svg, ContainsSubstring("Flow duration, mill-brook-flows.csv, Apr to Dec"));
+    CHECK_THAT(svg, ContainsSubstring(">Q95</text>"));
+    CHECK(run({"flows", example("mill-brook-flows.csv"), "--svg", "no-such-folder/x.svg"}).code ==
+          bw::cli::failed);
 }

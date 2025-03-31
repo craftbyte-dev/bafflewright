@@ -33,6 +33,7 @@ add_library(bafflewright_core
   src/rating.cpp
   src/site.cpp
   src/species.cpp
+  src/svg.cpp
   src/swim.cpp
   src/text.cpp
   src/units.cpp)

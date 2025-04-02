@@ -7,7 +7,7 @@ namespace {
 
 constexpr std::array<Command, 16> commands{{
     {"assess", "the days of each fish's run the pass works for it and draws it in",
-     "SITE [--attraction PCT] [--target PCT] [--json]",
+     "SITE [--attraction PCT] [--target PCT] [--csv] [--json]",
      "Works out the water through the site file's pass on every day of its flow record, and for\n"
      "each of its fish over the days of the months it runs, counts the days the pass lets it "
      "through\n"
@@ -15,7 +15,8 @@ constexpr std::array<Command, 16> commands{{
      "the\n"
      "fish finds its entrance. Gives the days lost to each fault: dry, drowned, too steep, too "
      "shallow\n"
-     "or too rough. Exits 3 when a fish finds it working on fewer than --target per cent, 90.",
+     "or too rough. Exits 3 when a fish finds it working on fewer than --target per cent, 90.\n"
+     "--csv gives each fish's days and the days lost to each fault for a spreadsheet.",
      assess_command},
     {"convert", "a quantity in every unit of its kind", "QUANTITY [--kind KIND] [--json]",
      "Reads a quantity, as 35cfs or 15cm, and gives it in every unit the program reads for its\n"
@@ -57,14 +58,17 @@ constexpr std::array<Command, 16> commands{{
      "Exits 3 when the pool is too rough for one.",
      pool_command},
     {"profile", "the water through a site's pass at a river flow, slot by slot",
-     "SITE [--flow FLOW | --exceeded PCT] [--csv] [--json]",
+     "SITE [--flow FLOW | --exceeded PCT] [--svg FILE] [--csv] [--json]",
      "Finds the flow through the site file's pass with the water above and below the weir at\n"
      "--flow, or at the flow the river is above on --exceeded per cent of its days, 50 unless "
      "given,\n"
      "and gives each slot's sill, the level above it, the depth over it, its step and its jet, "
      "and\n"
      "the power each pool takes in. Exits 3 when a step, a depth or a pool falls outside what the\n"
-     "site's fish need, or the pass is dry or drowned.",
+     "site's fish need, or the pass is dry or drowned.\n"
+     "--svg draws the pass along its length to a file: its floor, the water over it and the "
+     "levels\n"
+     "either side of the weir.",
      profile_command},
     {"rating", "the rise of the water below a weir with the flow, fitted to gaugings",
      "GAUGINGS [--datum LEVEL] [--at FLOWS] [--json]",

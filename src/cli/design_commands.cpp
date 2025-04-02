@@ -9,6 +9,7 @@
 #include "bafflewright/pass.hpp"
 #include "bafflewright/profile.hpp"
 #include "bafflewright/site.hpp"
+#include "bafflewright/svg.hpp"
 #include "bafflewright/text.hpp"
 #include "bafflewright/units.hpp"
 #include "commands.hpp"
@@ -24,6 +25,42 @@ std::string m(double v) {
 
 std::string level(double v) {
     return text::fixed(v, 3) + " m";
+}
+
+// the pass drawn along its length: the floor stepping down at each slot, the water over it, and
+// the levels above and below the weir
+std::string section_svg(const std::string& name, const pass::Pass& p, const profile::Profile& pr,
+                        const std::string& at) {
+    svg::Chart chart;
+    chart.title = "Through the pass at " + at + ", " + name;
+    chart.x_label = "distance from the exit, m";
+    chart.y_label = "level m";
+    svg::Series floor{"floor", {}, {}, svg::colour(1), false, false};
+    svg::Series water{"water", {}, {}, svg::colour(0), false, false};
+    double bay = p.pool_length + design::wall;
+    for (int k = 0; k < p.slots; ++k) {
+        double x = k * bay;
+        floor.x.push_back(x);
+        floor.y.push_back(p.sill(k));
+        floor.x.push_back(x + bay);
+        floor.y.push_back(p.sill(k));
+        if (static_cast<std::size_t>(k) < pr.slots.size()) {
+            const profile::Slot& s = pr.slots[static_cast<std::size_t>(k)];
+            water.x.push_back(x);
+            water.y.push_back(s.above);
+            water.x.push_back(x);
+            water.y.push_back(s.below);
+            water.x.push_back(x + bay);
+            water.y.push_back(s.below);
+        }
+    }
+    chart.series.push_back(floor);
+    if (!water.x.empty()) {
+        chart.series.push_back(water);
+    }
+    chart.levels.push_back({pr.headwater, "above the weir"});
+    chart.levels.push_back({pr.tailwater, "below the weir"});
+    return chart.str();
 }
 
 }  // namespace
@@ -128,6 +165,7 @@ int profile_command(Args& args, Streams& io) {
     bool as_csv = args.flag("csv");
     auto flow = args.quantity("flow", Kind::flow);
     auto exceeded = args.number("exceeded");
+    auto svg_path = args.option("svg");
     std::vector<std::string> words = args.finish(1, 1, "the site file");
     if (flow && exceeded) {
         throw UsageError("give --flow or --exceeded, not both");
@@ -168,6 +206,9 @@ int profile_command(Args& args, Streams& io) {
             r.put("pool_dissipation_w_per_m3", pr.pools[k].dissipation);
         }
         slots.add(r);
+    }
+    if (svg_path) {
+        save(*svg_path, section_svg(f.site.name, p, pr, label + units::show(river, Kind::flow)));
     }
     if (as_csv) {
         io.out << t.csv();
@@ -224,6 +265,7 @@ namespace bw::cli {
 
 int assess_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
+    bool as_csv = args.flag("csv");
     double attraction = percent(args, "attraction", 0.05);
     double target = percent(args, "target", 0.90);
     std::vector<std::string> words = args.finish(1, 1, "the site file");
@@ -263,6 +305,20 @@ int assess_command(Args& args, Streams& io) {
             .put("meets_target", enough)
             .put("lost", faults);
         list.add(r);
+    }
+    if (as_csv) {
+        text::Table c({"fish", "days", "works", "found", "dry", "drowned", "too steep",
+                       "too shallow", "too rough"});
+        for (const assess::Season& s : seasons) {
+            std::vector<std::string> row{std::string(s.fish->key), std::to_string(s.days),
+                                         std::to_string(s.works), std::to_string(s.found)};
+            for (std::size_t i = 1; i < s.faults.size(); ++i) {
+                row.push_back(std::to_string(s.faults[i]));
+            }
+            c.row(row);
+        }
+        io.out << c.csv();
+        return short_of ? findings : ok;
     }
     if (as_json) {
         json::Value v = document("assess");

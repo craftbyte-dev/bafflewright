@@ -1,3 +1,8 @@
+#include <algorithm>
+#include <cstdio>
+#include <fstream>
+#include <iterator>
+
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
@@ -75,4 +80,35 @@ TEST_CASE("assess counts the days the pass works for each fish") {
     CHECK_THAT(j.out, ContainsSubstring("\"attraction_share\": 0.02"));
     CHECK_THAT(j.out, ContainsSubstring("\"too steep\": "));
     CHECK(run({"assess", example("mill-brook.ini"), "--target", "120"}).code == bw::cli::usage);
+}
+
+TEST_CASE("profile draws the pass along its length") {
+    std::string path = "profile-test.svg";
+    Ran r = run({"profile", example("mill-brook.ini"), "--flow", "4", "--svg", path});
+    CHECK(r.code == bw::cli::ok);
+    std::ifstream in(path);
+    std::string svg((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    in.close();
+    std::remove(path.c_str());
+    CHECK_THAT(svg, ContainsSubstring("Through the pass at 4.000 m3/s, Mill Brook mill weir"));
+    CHECK_THAT(svg, ContainsSubstring(">above the weir</text>"));
+    CHECK_THAT(svg, ContainsSubstring(">floor</text>"));
+    CHECK_THAT(svg, ContainsSubstring(">water</text>"));
+    // a drowned pass still draws its floor
+    Ran flood = run({"profile", example("mill-brook.ini"), "--flow", "400", "--svg", path});
+    CHECK(flood.code == bw::cli::findings);
+    std::ifstream again(path);
+    std::string drowned((std::istreambuf_iterator<char>(again)), std::istreambuf_iterator<char>());
+    again.close();
+    std::remove(path.c_str());
+    CHECK_THAT(drowned, ContainsSubstring(">floor</text>"));
+    CHECK(drowned.find(">water</text>") == std::string::npos);
+}
+
+TEST_CASE("assess as a table for a spreadsheet") {
+    Ran c = run({"assess", example("mill-brook.ini"), "--csv", "--target", "1"});
+    CHECK(c.code == bw::cli::ok);
+    CHECK_THAT(c.out, StartsWith("fish,days,works,found,dry,drowned,too steep,too shallow,too "
+                                 "rough\nsalmon,825,"));
+    CHECK(std::count(c.out.begin(), c.out.end(), '\n') == 7);
 }

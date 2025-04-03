@@ -13,7 +13,8 @@ enum class Type { vertical_slot, pool_weir };
 
 /// A pass as a site file's [pass] section gives it: a channel of pools from the exit at its top,
 /// in the water above the weir, to the entrance at its foot, in the water below. Slot k, from 0 at
-/// the exit, has its sill at exit_floor less k steps, the last at entrance_floor.
+/// the exit, has its sill at exit_floor less k steps, the last at entrance_floor. In a pool and
+/// weir pass, each slot is the notch in a cross wall and its sill the notch's crest.
 struct Pass {
     Type type;
     int slots;
@@ -24,6 +25,13 @@ struct Pass {
     double exit_floor;
     double entrance_floor;
     double coefficient;
+    /// How far a pool's floor lies below the crest of the weir at its foot, m: a pool and weir
+    /// pass's pools are deeper than their notches. Nothing in a vertical slot pass, whose pools'
+    /// floors are its slots' sills.
+    double pool_depth;
+
+    /// The floor of the pool above slot k, k from 1.
+    double floor(int k) const { return sill(k) - pool_depth; }
 
     /// The step between the sills of two slots, m.
     double step() const;

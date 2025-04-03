@@ -17,7 +17,7 @@ namespace {
 
 // eleven slots 0.2 m apart from a sill at 12.5 m, 0.3 m wide, in pools 3 by 2.4 m
 bw::pass::Pass eleven() {
-    return {bw::pass::Type::vertical_slot, 11, 0.3, 3.0, 2.4, 12.5, 10.5, 0.75};
+    return {bw::pass::Type::vertical_slot, 11, 0.3, 3.0, 2.4, 12.5, 10.5, 0.75, 0};
 }
 
 }  // namespace
@@ -77,4 +77,56 @@ TEST_CASE("the example pass at the river's middle flow") {
     CHECK(f.flow < 0.4);
     CHECK(f.most_drop() < 0.2);
     CHECK(f.least_depth() > 0.4);
+}
+
+namespace {
+
+// six weirs 0.15 m apart with 0.4 m notches, pools 2.5 by 2 m and 1 m deep under the crests
+bw::pass::Pass weirs() {
+    return {bw::pass::Type::pool_weir, 6, 0.4, 2.5, 2.0, 12.5, 11.75, 0.62, 1.0};
+}
+
+}  // namespace
+
+TEST_CASE("over free weirs each pool stands the notch's head over the next crest") {
+    // a head over each notch less than the step, and the water below well under the last crest,
+    // so every weir falls free into the pool below it
+    pf::Profile f = pf::through(weirs(), 12.6, 11.0);
+    CHECK(f.notches);
+    REQUIRE(f.slots.size() == 6);
+    double head = 12.6 - 12.5;
+    CHECK_THAT(f.flow, WithinRel(bw::hydraulics::weir_flow(0.4, head, 0.62), 1e-6));
+    for (std::size_t k = 0; k < 5; ++k) {
+        CHECK_THAT(f.slots[k].depth, WithinAbs(head, 1e-6));
+        CHECK_THAT(f.slots[k].drop, WithinAbs(0.15, 1e-6));
+    }
+    CHECK_THAT(f.least_notch(), WithinAbs(head, 1e-6));
+    // the pools are a metre deeper than the notches
+    CHECK_THAT(f.least_depth(), WithinAbs(1.0 + head, 1e-6));
+    CHECK(f.most_dissipation() > 0);
+}
+
+TEST_CASE("a head over the notches greater than the step drowns each weir from below") {
+    // streaming flow: each pool stands over the crest above it
+    pf::Profile f = pf::through(weirs(), 12.8, 11.0);
+    for (std::size_t k = 0; k + 1 < f.slots.size(); ++k) {
+        CHECK(f.slots[k].below > f.slots[k].sill);
+    }
+    CHECK(f.flow < bw::hydraulics::weir_flow(0.4, 0.3, 0.62));
+    CHECK_THAT(f.slots.front().above, WithinAbs(12.8, 1e-6));
+}
+
+TEST_CASE("high water below drowns the lower weirs") {
+    pf::Profile free = pf::through(weirs(), 12.8, 11.0);
+    pf::Profile drowned = pf::through(weirs(), 12.8, 12.1);
+    CHECK(drowned.flow < free.flow);
+    CHECK(drowned.slots.back().drop < 0.15);
+    CHECK_THAT(drowned.slots.back().below, WithinAbs(12.1, 1e-9));
+    // the levels still reach the headwater at the top
+    CHECK_THAT(drowned.slots.front().above, WithinAbs(12.8, 1e-6));
+    pf::Profile flood = pf::through(weirs(), 12.8, 12.9);
+    CHECK(flood.drowned);
+    pf::Profile dry = pf::through(weirs(), 12.4, 11.0);
+    CHECK(dry.dry);
+    CHECK(dry.least_notch() == 0);
 }

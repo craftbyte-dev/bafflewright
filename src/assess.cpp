@@ -29,6 +29,9 @@ Fault judge(const profile::Profile& p, const species::Species& s) {
     if (p.least_depth() < n.depth - 1e-3) {
         return Fault::shallow;
     }
+    if (p.notches && p.least_notch() < n.notch - 1e-3) {
+        return Fault::shallow;
+    }
     if (p.most_dissipation() > n.dissipation) {
         return Fault::rough;
     }

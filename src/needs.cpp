@@ -53,6 +53,7 @@ Needs of(const std::vector<const species::Species*>& fish) {
     n.pool_by = pool.by;
     n.depth = std::max(depth.value, least_depth);
     n.depth_by = depth.value >= least_depth ? depth.by : "the least depth";
+    n.notch = std::max(0.8 * depth.value, least_notch);
     return n;
 }
 

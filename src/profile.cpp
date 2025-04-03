@@ -32,6 +32,85 @@ double march(const pass::Pass& p, double headwater, double flow, std::vector<Slo
     return level;
 }
 
+// the head over a notch with the water below it at `below` that passes a flow, m
+double notch_head(const pass::Pass& p, double crest, double below, double flow) {
+    double free = hydraulics::weir_head(p.slot, flow, p.coefficient);
+    double h2 = below - crest;
+    if (h2 <= 0) {
+        return free;
+    }
+    // drowned: the head rises until the drowned weir passes the flow, found by halving
+    double lo = h2;
+    double hi = h2 + free + 1;
+    for (int i = 0; i < 100; ++i) {
+        double mid = (lo + hi) / 2;
+        // at the level below the weir passes nothing, and halving may come to rest on it
+        double q = mid <= h2 ? 0
+                             : hydraulics::weir_flow(p.slot, mid, p.coefficient) *
+                                   hydraulics::submergence(mid, h2);
+        if (q < flow) {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    return hi;
+}
+
+// the levels up a pool and weir pass at a flow, from the tailwater to above the top notch
+double climb(const pass::Pass& p, double tailwater, double flow, std::vector<Slot>* slots) {
+    double below = tailwater;
+    std::vector<Slot> up;
+    for (int k = p.slots - 1; k >= 0; --k) {
+        double crest = p.sill(k);
+        double head = notch_head(p, crest, below, flow);
+        double above = crest + head;
+        double drop = above - std::max(below, crest - p.pool_depth);
+        up.push_back({crest, above, below, head, drop, hydraulics::jet_speed(std::max(drop, 0.0))});
+        below = above;
+    }
+    if (slots) {
+        slots->assign(up.rbegin(), up.rend());
+    }
+    return below;
+}
+
+Profile over_weirs(const pass::Pass& p, double headwater, double tailwater) {
+    Profile out{headwater, tailwater, 0, {}, {}, false, false, true};
+    if (headwater <= p.sill(0)) {
+        out.dry = true;
+        return out;
+    }
+    if (tailwater >= headwater) {
+        out.drowned = true;
+        return out;
+    }
+    double lo = 0;
+    double hi = hydraulics::weir_flow(p.slot, headwater - p.sill(0), p.coefficient) * 1.01;
+    if (climb(p, tailwater, 1e-9, nullptr) >= headwater) {
+        out.drowned = true;
+        return out;
+    }
+    for (int i = 0; i < 200; ++i) {
+        double mid = (lo + hi) / 2;
+        if (climb(p, tailwater, mid, nullptr) < headwater) {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    out.flow = lo;
+    climb(p, tailwater, out.flow, &out.slots);
+    for (int j = 1; j < p.slots; ++j) {
+        const Slot& feeding = out.slots[static_cast<std::size_t>(j - 1)];
+        double depth = feeding.below - p.floor(j);
+        double volume = p.pool_length * p.pool_width * std::max(depth, 1e-6);
+        out.pools.push_back({feeding.below, depth, volume,
+                             hydraulics::dissipation(out.flow, feeding.drop, volume)});
+    }
+    return out;
+}
+
 }  // namespace
 
 double Profile::most_drop() const {
@@ -44,13 +123,26 @@ double Profile::most_drop() const {
 
 double Profile::least_depth() const {
     double m = std::numeric_limits<double>::infinity();
-    for (const Slot& s : slots) {
-        m = std::min(m, s.depth);
+    if (!notches) {
+        for (const Slot& s : slots) {
+            m = std::min(m, s.depth);
+        }
     }
     for (const Pool& p : pools) {
         m = std::min(m, p.depth);
     }
     return slots.empty() ? 0 : m;
+}
+
+double Profile::least_notch() const {
+    if (!notches || slots.empty()) {
+        return 0;
+    }
+    double m = std::numeric_limits<double>::infinity();
+    for (const Slot& s : slots) {
+        m = std::min(m, s.depth);
+    }
+    return m;
 }
 
 double Profile::most_dissipation() const {
@@ -65,7 +157,10 @@ Profile through(const pass::Pass& p, double headwater, double tailwater) {
     if (!std::isfinite(headwater) || !std::isfinite(tailwater)) {
         throw InputError("the levels either side of a pass are real numbers");
     }
-    Profile out{headwater, tailwater, 0, {}, {}, false, false};
+    if (p.type == pass::Type::pool_weir) {
+        return over_weirs(p, headwater, tailwater);
+    }
+    Profile out{headwater, tailwater, 0, {}, {}, false, false, false};
     double target = std::max(tailwater, p.sill(p.slots - 1));
     if (headwater <= p.sill(0)) {
         out.dry = true;

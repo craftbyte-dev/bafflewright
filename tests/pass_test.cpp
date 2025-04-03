@@ -76,3 +76,19 @@ TEST_CASE("the example site's pass") {
     CHECK(p.slots == 20);
     CHECK_THAT(p.slot, WithinAbs(0.3, 1e-12));
 }
+
+TEST_CASE("a pool and weir pass's pools lie deeper than its notches") {
+    std::string weirs =
+        "[pass]\ntype = pool-weir\nslots = 6\nslot = 0.4\npool_length = 2.5\n"
+        "pool_width = 2\nexit_floor = 12.5\nentrance_floor = 11.75\n";
+    ps::Pass p = read(weirs + "pool_depth = 1.2\n");
+    CHECK(p.type == ps::Type::pool_weir);
+    CHECK(p.coefficient == 0.62);
+    CHECK_THAT(p.floor(1), WithinAbs(12.35 - 1.2, 1e-12));
+    CHECK(read(weirs).pool_depth == 1.0);
+    CHECK_THAT(message(weirs + "pool_depth = 0\n"), ContainsSubstring("line 15: pool_depth is"));
+    std::string slots =
+        "[pass]\nslots = 6\nslot = 0.3\npool_length = 2.5\npool_width = 2\n"
+        "exit_floor = 12.5\nentrance_floor = 11.75\npool_depth = 1\n";
+    CHECK_THAT(message(slots), ContainsSubstring("no pool_depth"));
+}

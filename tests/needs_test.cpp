@@ -25,6 +25,8 @@ TEST_CASE("each figure is set by the fish that asks most of it") {
     // 3 x 0.11 x 0.9 = 0.297 m for the salmon; the chub's 3 x 0.12 x 0.5 = 0.18 is narrower
     CHECK_THAT(n.slot, WithinAbs(0.297, 1e-12));
     CHECK(n.slot_by == "salmon");
+    // twice the salmon's height over a notch: 2 x 0.22 x 0.9
+    CHECK_THAT(n.notch, WithinAbs(0.396, 1e-12));
 }
 
 TEST_CASE("a pass for small fish is still built to the least slot and depth") {
@@ -33,6 +35,7 @@ TEST_CASE("a pass for small fish is still built to the least slot and depth") {
     CHECK(n.slot_by == "the least slot");
     CHECK(n.depth == bw::needs::least_depth);
     CHECK(n.drop == 0.05);
+    CHECK(n.notch == bw::needs::least_notch);
     CHECK_THROWS_AS(bw::needs::of({}), bw::InputError);
 }
 

@@ -38,9 +38,15 @@ struct Profile {
     bool dry;
     /// The water below stands as high as the water above: the pass holds no head.
     bool drowned;
+    /// The slots are notches over weirs, and their depths the heads over the notches' crests.
+    bool notches = false;
 
     double most_drop() const;
+    /// The shallowest water in the pass: in any pool or slot, but over notches, which are judged
+    /// on their own, in the pools alone.
     double least_depth() const;
+    /// The least head over a notch, m; nothing for a vertical slot pass.
+    double least_notch() const;
     double most_dissipation() const;
 };
 
@@ -48,6 +54,11 @@ struct Profile {
 /// halving: for a trial flow, the level falls slot by slot from the headwater, each slot passing
 /// the flow at the step its depth asks; the right flow brings the level below the last slot down
 /// to the tailwater, or to the last sill when the tailwater is below it and the slot falls free.
+///
+/// Through a pool and weir pass the levels are worked up from below instead: over a weir the
+/// water below does not reach, the head is the one its notch passes the flow at, and a weir
+/// drowned from below stands higher by Villemonte's share; the right flow is the one whose levels
+/// reach the headwater at the top.
 Profile through(const pass::Pass& p, double headwater, double tailwater);
 
 /// The water through a site's pass at a river flow, the levels either side the weir's.

@@ -47,7 +47,7 @@ double Pass::length() const {
 
 Pass read(const ini::Section& s) {
     s.only({"type", "slots", "slot", "pool_length", "pool_width", "exit_floor", "entrance_floor",
-            "coefficient"});
+            "coefficient", "pool_depth"});
     Pass p{};
     p.type = type_of(s);
     double slots = site::number(s, "slots", 0);
@@ -75,6 +75,18 @@ Pass read(const ini::Section& s) {
     p.coefficient = site::number(s, "coefficient", fallback);
     if (!(p.coefficient > 0.2 && p.coefficient <= 1)) {
         throw InputError("coefficient is from 0.2 to 1", s.line("coefficient"));
+    }
+    if (p.type == Type::pool_weir) {
+        p.pool_depth = site::number(s, "pool_depth", 1.0);
+        if (!(p.pool_depth > 0 && p.pool_depth < 10)) {
+            throw InputError(
+                "pool_depth is how far a pool's floor lies under its weir's crest, "
+                "more than nothing",
+                s.line("pool_depth"));
+        }
+    } else if (s.has("pool_depth")) {
+        throw InputError("a vertical slot pass's pools are as deep as its slots: no pool_depth",
+                         s.line("pool_depth"));
     }
     return p;
 }

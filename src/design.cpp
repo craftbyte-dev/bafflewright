@@ -77,4 +77,36 @@ SlotPass vertical_slot(const needs::Needs& needs, double head, double headwater,
     return p;
 }
 
+WeirPass pool_weir(const needs::Needs& needs, double head, double headwater, double coefficient) {
+    if (!(head > 0) || !std::isfinite(head)) {
+        throw InputError("a pass climbs a head of more than nothing");
+    }
+    WeirPass p{};
+    p.weirs = static_cast<int>(std::ceil(head / needs.drop - 1e-9));
+    p.pools = p.weirs - 1;
+    p.drop = head / p.weirs;
+    p.notch = round_up(needs.slot);
+    p.head = round_up(needs.notch);
+    p.pool_depth = round_up(std::max({needs.depth, 1.0, 2 * p.drop}));
+    p.flow = hydraulics::weir_flow(p.notch, p.head, coefficient);
+    p.jet = hydraulics::jet_speed(p.drop);
+    p.streaming = p.head > p.drop;
+    p.pool_length = round_up(std::max(needs.pool_length, 1.5));
+    p.pool_width = round_up(std::max(needs.pool_width, 1.2));
+    for (int i = 0; i < 200; ++i) {
+        double volume = p.pool_length * p.pool_width * (p.pool_depth + p.head);
+        p.dissipation = hydraulics::dissipation(p.flow, p.drop, volume);
+        if (p.dissipation <= needs.dissipation) {
+            break;
+        }
+        p.pool_length = round_up(p.pool_length * 1.05);
+        p.pool_width = round_up(p.pool_width * 1.05);
+    }
+    p.exit_crest = headwater - p.head;
+    p.entrance_crest = p.exit_crest - (p.weirs - 1) * p.drop;
+    p.length = std::max(p.pools, 1) * (p.pool_length + wall);
+    p.slope = head / p.length;
+    return p;
+}
+
 }  // namespace bw::design

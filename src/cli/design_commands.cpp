@@ -349,3 +349,90 @@ int assess_command(Args& args, Streams& io) {
 }
 
 }  // namespace bw::cli
+
+namespace bw::cli {
+
+int weirs_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    bool as_ini = args.flag("ini");
+    auto fish_word = args.option("fish");
+    double low = 1 - percent(args, "low", 0.05);
+    double high = percent(args, "high", 0.10);
+    std::vector<std::string> words = args.finish(1, 1, "the site file");
+    site::File f = site::load(words[0]);
+    std::vector<const species::Species*> fish = f.site.fish;
+    if (fish_word) {
+        try {
+            fish = species::list(*fish_word);
+        } catch (const InputError& e) {
+            throw UsageError("--fish: " + e.detail());
+        }
+    }
+    if (!(low > high)) {
+        throw UsageError("--low is the share of days under the low flow, --high over the high");
+    }
+    design::Range r = site_range(f, fish, low, high);
+    needs::Needs n = needs::of(fish);
+    design::WeirPass p = design::pool_weir(n, r.head_most, f.site.headwater(r.head_most_at));
+    if (as_ini) {
+        io.out << "[pass]\n"
+               << "type = pool-weir\n"
+               << "slots = " << p.weirs << "\n"
+               << "slot = " << text::fixed(p.notch, 2) << "\n"
+               << "pool_length = " << text::fixed(p.pool_length, 2) << "\n"
+               << "pool_width = " << text::fixed(p.pool_width, 2) << "\n"
+               << "pool_depth = " << text::fixed(p.pool_depth, 2) << "\n"
+               << "exit_floor = " << text::fixed(p.exit_crest, 3) << "\n"
+               << "entrance_floor = " << text::fixed(p.entrance_crest, 3) << "\n";
+        return ok;
+    }
+    if (as_json) {
+        json::Value v = document("pool-weir");
+        v.put("site", f.site.name)
+            .put("low_flow_m3_per_s", r.low_flow)
+            .put("high_flow_m3_per_s", r.high_flow)
+            .put("head_m", r.head_most)
+            .put("weirs", p.weirs)
+            .put("pools", p.pools)
+            .put("drop_m", p.drop)
+            .put("notch_m", p.notch)
+            .put("notch_head_m", p.head)
+            .put("pool_depth_m", p.pool_depth)
+            .put("flow_m3_per_s", p.flow)
+            .put("streaming", p.streaming)
+            .put("pool_length_m", p.pool_length)
+            .put("pool_width_m", p.pool_width)
+            .put("dissipation_w_per_m3", p.dissipation)
+            .put("exit_crest_m", p.exit_crest)
+            .put("entrance_crest_m", p.entrance_crest)
+            .put("length_m", p.length)
+            .put("slope", p.slope);
+        io.out << v.str();
+        return ok;
+    }
+    facts(io.out,
+          {
+              {"site", f.site.name},
+              {"fish run", species::months(r.months)},
+              {"flows",
+               units::show(r.low_flow, Kind::flow) + " to " + units::show(r.high_flow, Kind::flow)},
+              {"head", m(r.head_least) + " to " + m(r.head_most)},
+              {"", ""},
+              {"weirs", std::to_string(p.weirs) + ", each dropping " + m(p.drop)},
+              {"pools", std::to_string(p.pools) + ", " + m(p.pool_length) + " long, " +
+                            m(p.pool_width) + " wide and " + m(p.pool_depth) + " under the crests"},
+              {"notch", m(p.notch) + " wide, " + m(p.head) + " of water over it"},
+              {"water", p.streaming ? "streams through the notches"
+                                    : "plunges over the notches: fish must leap or burst"},
+              {"flow", units::show(p.flow, Kind::flow)},
+              {"power", units::show(p.dissipation, Kind::dissipation) + ", " +
+                            units::show(n.dissipation, Kind::dissipation) + " at most for " +
+                            n.dissipation_by},
+              {"exit crest", level(p.exit_crest)},
+              {"entrance crest", level(p.entrance_crest)},
+              {"length", m(p.length) + " at " + hydraulics::show_slope(p.slope)},
+          });
+    return ok;
+}
+
+}  // namespace bw::cli

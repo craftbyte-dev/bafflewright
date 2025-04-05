@@ -85,5 +85,6 @@ int swim_command(Args& args, Streams& io);
 int units_command(Args& args, Streams& io);
 int vslot_command(Args& args, Streams& io);
 int weir_command(Args& args, Streams& io);
+int weirs_command(Args& args, Streams& io);
 
 }  // namespace bw::cli

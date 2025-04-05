@@ -5,7 +5,7 @@
 namespace bw::cli {
 namespace {
 
-constexpr std::array<Command, 16> commands{{
+constexpr std::array<Command, 17> commands{{
     {"assess", "the days of each fish's run the pass works for it and draws it in",
      "SITE [--attraction PCT] [--target PCT] [--csv] [--json]",
      "Works out the water through the site file's pass on every day of its flow record, and for\n"
@@ -144,13 +144,22 @@ constexpr std::array<Command, 16> commands{{
      "flow\n"
      "is cut by Villemonte's share.",
      weir_command},
+    {"weirs", "a pool and weir pass sized for a site and its fish",
+     "SITE [--fish LIST] [--low PCT] [--high PCT] [--ini] [--json]",
+     "Finds the flows the pass must work over and the most head the weir holds between them, as\n"
+     "vslot does, and sizes a pool and weir pass to climb it: the weirs and the step at each, the\n"
+     "notch and the head over it, the pools and their depth under the crests, the flow and the "
+     "power,\n"
+     "and whether the water streams through the notches or plunges over them. --ini gives the\n"
+     "design as a [pass] section for the site file.",
+     weirs_command},
 }};
 
 constexpr std::array<Group, 5> groups{{
     {"the fish", {"species", "swim", "reach", "needs", "", "", "", ""}},
     {"water", {"weir", "slot", "opening", "pool", "", "", "", ""}},
     {"the river", {"site", "flows", "rating", "", "", "", "", ""}},
-    {"designing a pass", {"vslot", "profile", "assess", "", "", "", "", ""}},
+    {"designing a pass", {"vslot", "weirs", "profile", "assess", "", "", "", ""}},
     {"about", {"convert", "units", "", "", "", "", "", ""}},
 }};
 

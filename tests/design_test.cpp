@@ -68,3 +68,29 @@ TEST_CASE("the operating range over the months the fish run") {
     CHECK_THAT(r.head_most, WithinAbs(file.site.head(r.low_flow), 1e-9));
     CHECK_THROWS_AS(ds::operating_range(file.site, record, months, 0.1, 0.95), bw::InputError);
 }
+
+TEST_CASE("a pool and weir pass for the fish of a lowland river") {
+    auto needs = bw::needs::of(sp::list("chub,roach,dace"));
+    ds::WeirPass p = ds::pool_weir(needs, 0.78, 21.3);
+    // steps of no more than the roach's 0.10 m
+    CHECK(p.weirs == 8);
+    CHECK(p.pools == 7);
+    CHECK_THAT(p.drop, WithinAbs(0.0975, 1e-12));
+    CHECK_THAT(p.notch, WithinAbs(0.20, 1e-12));
+    CHECK_THAT(p.head, WithinAbs(0.25, 1e-12));
+    CHECK_THAT(p.pool_depth, WithinAbs(1.0, 1e-12));
+    CHECK(p.streaming);
+    CHECK_THAT(p.flow, WithinRel(bw::hydraulics::weir_flow(0.2, 0.25, 0.62), 1e-12));
+    CHECK(p.dissipation <= 100);
+    CHECK_THAT(p.exit_crest, WithinAbs(21.05, 1e-12));
+    CHECK_THAT(p.entrance_crest, WithinAbs(21.05 - 7 * 0.0975, 1e-12));
+    CHECK_THROWS_AS(ds::pool_weir(needs, -1, 21), bw::InputError);
+}
+
+TEST_CASE("a step larger than the head over the notch plunges") {
+    auto needs = bw::needs::of(sp::list("brown-trout"));
+    ds::WeirPass p = ds::pool_weir(needs, 1.0, 13);
+    CHECK_THAT(p.drop, WithinAbs(0.2, 1e-12));
+    CHECK_THAT(p.head, WithinAbs(0.2, 1e-12));
+    CHECK_FALSE(p.streaming);
+}

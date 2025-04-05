@@ -112,3 +112,28 @@ TEST_CASE("assess as a table for a spreadsheet") {
                                  "rough\nsalmon,825,"));
     CHECK(std::count(c.out.begin(), c.out.end(), '\n') == 7);
 }
+
+TEST_CASE("weirs sizes a pool and weir pass for a site's fish") {
+    Ran r = run({"weirs", example("ford-weir.ini")});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("site            Ford weir\n"));
+    CHECK_THAT(r.out, ContainsSubstring("weirs           10, each dropping 0.10 m"));
+    CHECK_THAT(r.out, ContainsSubstring("water           streams through the notches"));
+    Ran ini = run({"weirs", example("ford-weir.ini"), "--ini"});
+    CHECK_THAT(ini.out, StartsWith("[pass]\ntype = pool-weir\nslots = 10\n"));
+    CHECK_THAT(ini.out, ContainsSubstring("\npool_depth = 1.00\n"));
+    Ran trout = run({"weirs", example("ford-weir.ini"), "--fish", "brown-trout", "--json"});
+    CHECK_THAT(trout.out, ContainsSubstring("\"weirs\": 5,"));
+    CHECK(run({"weirs", example("ford-weir.ini"), "--low", "5", "--high", "96"}).code ==
+          bw::cli::usage);
+}
+
+TEST_CASE("the pool and weir pass of the example works through its seasons") {
+    Ran a = run({"assess", example("ford-weir.ini"), "--attraction", "1", "--target", "99.9"});
+    CHECK(a.code == bw::cli::findings);
+    CHECK_THAT(a.out, StartsWith("site    Ford weir\npass    pool-weir, 10 slots\n"));
+    CHECK_THAT(a.out, ContainsSubstring("dace         Feb to Apr   267  99%"));
+    Ran p = run({"profile", example("ford-weir.ini"), "--exceeded", "50"});
+    CHECK(p.code == bw::cli::ok);
+    CHECK_THAT(p.out, ContainsSubstring("  10  20.183 "));
+}

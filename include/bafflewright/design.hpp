@@ -60,6 +60,38 @@ struct SlotPass {
 SlotPass vertical_slot(const needs::Needs& needs, double head, double headwater,
                        double coefficient = 0.75);
 
+/// A pool and weir pass: a stair of pools, each held up by a cross wall with a notch the water and
+/// the fish go over. Fish swim through the notch when its head is greater than the step, the
+/// water streaming; they must leap or burst when it is less and the water plunges.
+struct WeirPass {
+    int weirs;
+    int pools;
+    double drop;
+    /// The notch's width and the head over its crest at the design flow, m.
+    double notch;
+    double head;
+    /// How deep a pool's floor lies under the crest at its foot, m.
+    double pool_depth;
+    double flow;
+    double pool_length;
+    double pool_width;
+    double dissipation;
+    double jet;
+    /// The water streams through the notches rather than plunging over them.
+    bool streaming;
+    /// The crest of the top notch, at the exit, and of the last, m.
+    double exit_crest;
+    double entrance_crest;
+    double length;
+    double slope;
+};
+
+/// Sizes a pool and weir pass for a head with the headwater at `headwater`: notches as wide as the
+/// needs' slot with the needs' notch head over them, pools a metre deep under their crests or as
+/// deep as the needs, grown until calm enough. Throws InputError for a head of nothing.
+WeirPass pool_weir(const needs::Needs& needs, double head, double headwater,
+                   double coefficient = 0.62);
+
 /// The thickness of a wall between pools, m.
 inline constexpr double wall = 0.2;
 

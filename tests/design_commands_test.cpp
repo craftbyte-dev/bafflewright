@@ -137,3 +137,23 @@ TEST_CASE("the pool and weir pass of the example works through its seasons") {
     CHECK(p.code == bw::cli::ok);
     CHECK_THAT(p.out, ContainsSubstring("  10  20.183 "));
 }
+
+TEST_CASE("denil lays a Denil pass out in flights") {
+    Ran r = run({"denil", "--head", "3"});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("channel        20.22 m at 1:6.7 (15.0%)\n"));
+    CHECK_THAT(r.out, ContainsSubstring("speed          1.27 m/s"));
+    CHECK_THAT(r.out, ContainsSubstring("set by brown-trout"));
+    CHECK_THAT(r.out, ContainsSubstring("salmon       without end  gets up"));
+    Ran chub = run({"denil", "--head", "3", "--fish", "chub,dace", "--slope", "1:8", "--depth",
+                    "0.5", "--temperature", "12", "--json"});
+    CHECK(chub.code == bw::cli::ok);
+    CHECK_THAT(chub.out, ContainsSubstring("\"slope\": 0.125"));
+    CHECK_THAT(chub.out, ContainsSubstring("\"resting_pools\": "));
+    CHECK(run({"denil", "--head", "2", "--fish", "bullhead", "--slope", "25%", "--opening", "0.9",
+               "--depth", "1.2", "--temperature", "8"})
+              .code == bw::cli::failed);
+    CHECK(run({"denil"}).code == bw::cli::usage);
+    CHECK(run({"denil", "--head", "2", "--slope", "steep"}).code == bw::cli::usage);
+    CHECK(run({"denil", "--head", "2", "--slope", "40%"}).code == bw::cli::failed);
+}

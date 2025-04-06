@@ -153,6 +153,9 @@ jobs:
           $bin weirs examples/ford-weir.ini --ini
           $bin profile examples/ford-weir.ini --svg out/ford-profile.svg
           $bin assess examples/ford-weir.ini --target 1
+          $bin denil --head 3
+          $bin denil --head 3 --fish chub,dace --slope 1:8 --depth 0.5 --json > out/denil.json
+          expect 1 $bin denil --head 2 --slope 40%
           expect 2 $bin
           expect 2 $bin convert
           expect 2 $bin specise

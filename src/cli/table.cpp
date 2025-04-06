@@ -5,7 +5,7 @@
 namespace bw::cli {
 namespace {
 
-constexpr std::array<Command, 17> commands{{
+constexpr std::array<Command, 18> commands{{
     {"assess", "the days of each fish's run the pass works for it and draws it in",
      "SITE [--attraction PCT] [--target PCT] [--csv] [--json]",
      "Works out the water through the site file's pass on every day of its flow record, and for\n"
@@ -22,6 +22,16 @@ constexpr std::array<Command, 17> commands{{
      "Reads a quantity, as 35cfs or 15cm, and gives it in every unit the program reads for its\n"
      "kind. A bare number needs --kind, one of the kinds bafflewright units lists.",
      convert_command},
+    {"denil", "a Denil pass laid out in flights the weakest fish swims up",
+     "--head LENGTH [--slope SLOPE] [--opening LENGTH] [--depth LENGTH] [--fish LIST] "
+     "[--temperature TEMP] [--json]",
+     "Gives the flow down a plane Denil channel at --slope, 15 per cent unless given, with baffle\n"
+     "openings of --opening, 0.6 m, and --depth of water over their bottoms, 0.6 m, by Larinier's\n"
+     "fit, and the water's speed through the openings. Lays the channel out to climb --head in\n"
+     "flights, each no longer than four fifths of how far the weakest of --fish swims up its "
+     "water\n"
+     "before tiring at --temperature, with a resting pool between two flights.",
+     denil_command},
     {"flows", "a river's flow record: its mean, the flows it is above and its months",
      "RECORD [--fish LIST] [--svg FILE] [--csv] [--json]",
      "Reads a record of daily mean flows, a date column and a flow column whose name may give its\n"
@@ -159,7 +169,7 @@ constexpr std::array<Group, 5> groups{{
     {"the fish", {"species", "swim", "reach", "needs", "", "", "", ""}},
     {"water", {"weir", "slot", "opening", "pool", "", "", "", ""}},
     {"the river", {"site", "flows", "rating", "", "", "", "", ""}},
-    {"designing a pass", {"vslot", "weirs", "profile", "assess", "", "", "", ""}},
+    {"designing a pass", {"vslot", "weirs", "denil", "profile", "assess", "", "", ""}},
     {"about", {"convert", "units", "", "", "", "", "", ""}},
 }};
 

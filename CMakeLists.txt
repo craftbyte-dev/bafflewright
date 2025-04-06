@@ -22,6 +22,7 @@ add_library(bafflewright_core
   src/assess.cpp
   src/csv.cpp
   src/date.cpp
+  src/denil.cpp
   src/design.cpp
   src/flows.cpp
   src/hydraulics.cpp

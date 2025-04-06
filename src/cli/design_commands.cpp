@@ -1,6 +1,7 @@
 #include <string>
 
 #include "bafflewright/assess.hpp"
+#include "bafflewright/denil.hpp"
 #include "bafflewright/design.hpp"
 #include "bafflewright/error.hpp"
 #include "bafflewright/flows.hpp"
@@ -432,6 +433,79 @@ int weirs_command(Args& args, Streams& io) {
               {"entrance crest", level(p.entrance_crest)},
               {"length", m(p.length) + " at " + hydraulics::show_slope(p.slope)},
           });
+    return ok;
+}
+
+}  // namespace bw::cli
+
+namespace bw::cli {
+
+int denil_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    auto head = args.quantity("head", Kind::length);
+    auto slope_word = args.option("slope");
+    auto opening = args.quantity("opening", Kind::length);
+    auto depth = args.quantity("depth", Kind::length);
+    double temperature = temperature_option(args);
+    auto fish = fish_option(args, "salmon,sea-trout,brown-trout");
+    args.finish(0, 0);
+    if (!head || !(*head > 0)) {
+        throw UsageError("give --head, the head the pass climbs, more than nothing");
+    }
+    double slope = 0.15;
+    if (slope_word) {
+        try {
+            slope = hydraulics::parse_slope(*slope_word);
+        } catch (const InputError& e) {
+            throw UsageError("--slope: " + e.detail());
+        }
+    }
+    denil::Channel c{slope, opening.value_or(0.6), depth.value_or(0.6)};
+    if (!(c.opening > 0) || !(c.depth > 0)) {
+        throw UsageError("--opening and --depth are more than nothing");
+    }
+    denil::Layout l = denil::lay_out(c, *head, fish, temperature);
+    text::Table t({"fish", "reaches m", "flight"});
+    json::Value reaches = json::Value::array();
+    for (const denil::Reach& r : l.reaches) {
+        t.row({std::string(r.fish->key), r.unlimited ? "without end" : text::fixed(r.distance, 1),
+               r.unlimited || r.distance * denil::margin >= l.flight - 1e-9 ? "gets up"
+                                                                            : "rests short"});
+        json::Value v = json::Value::object();
+        v.put("fish", std::string(r.fish->key)).put("unlimited", r.unlimited);
+        if (!r.unlimited) {
+            v.put("reach_m", r.distance);
+        }
+        reaches.add(v);
+    }
+    if (as_json) {
+        json::Value v = document("denil");
+        v.put("head_m", *head)
+            .put("slope", slope)
+            .put("opening_m", c.opening)
+            .put("depth_m", c.depth)
+            .put("flow_m3_per_s", l.flow)
+            .put("speed_m_per_s", l.speed)
+            .put("channel_m", l.channel)
+            .put("flights", l.flights)
+            .put("flight_m", l.flight)
+            .put("resting_pools", l.resting_pools)
+            .put("fish", reaches);
+        io.out << v.str();
+        return ok;
+    }
+    facts(io.out, {
+                      {"channel", m(l.channel) + " at " + hydraulics::show_slope(slope)},
+                      {"opening", m(c.opening) + " wide, " + m(c.depth) + " of water"},
+                      {"flow", units::show(l.flow, Kind::flow)},
+                      {"speed", units::show(l.speed, Kind::speed)},
+                      {"flights", std::to_string(l.flights) + " of " + m(l.flight) +
+                                      (l.weakest ? ", set by " + std::string(l.weakest->key)
+                                                 : ", every fish cruising up")},
+                      {"resting pools", std::to_string(l.resting_pools)},
+                      {"water", text::fixed(temperature, 1) + " C"},
+                  });
+    io.out << "\n" << t.str();
     return ok;
 }
 

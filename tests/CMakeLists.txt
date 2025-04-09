@@ -11,6 +11,7 @@ include(Catch)
 
 add_executable(bafflewright_tests
   assess_test.cpp
+  bypass_test.cpp
   cli_test.cpp
   csv_test.cpp
   date_test.cpp

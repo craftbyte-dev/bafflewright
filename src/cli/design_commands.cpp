@@ -1,6 +1,8 @@
+#include <algorithm>
 #include <string>
 
 #include "bafflewright/assess.hpp"
+#include "bafflewright/bypass.hpp"
 #include "bafflewright/denil.hpp"
 #include "bafflewright/design.hpp"
 #include "bafflewright/error.hpp"
@@ -11,6 +13,7 @@
 #include "bafflewright/profile.hpp"
 #include "bafflewright/site.hpp"
 #include "bafflewright/svg.hpp"
+#include "bafflewright/swim.hpp"
 #include "bafflewright/text.hpp"
 #include "bafflewright/units.hpp"
 #include "commands.hpp"
@@ -507,6 +510,95 @@ int denil_command(Args& args, Streams& io) {
                   });
     io.out << "\n" << t.str();
     return ok;
+}
+
+}  // namespace bw::cli
+
+namespace bw::cli {
+
+int bypass_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    auto head = args.quantity("head", Kind::length);
+    auto slope_word = args.option("slope");
+    auto flow = args.quantity("flow", Kind::flow);
+    auto bed = args.quantity("bed", Kind::length);
+    double sides = args.number("sides").value_or(1.5);
+    auto stones = args.quantity("stones", Kind::length);
+    auto roughness = args.number("roughness");
+    double temperature = temperature_option(args);
+    auto fish = fish_option(args, "salmon,brown-trout,grayling,chub,dace");
+    args.finish(0, 0);
+    if (!head || !flow || !bed) {
+        throw UsageError("give --head, --flow and --bed");
+    }
+    if (stones && roughness) {
+        throw UsageError("give --stones or --roughness, not both");
+    }
+    double slope = 0.01;
+    if (slope_word) {
+        try {
+            slope = hydraulics::parse_slope(*slope_word);
+        } catch (const InputError& e) {
+            throw UsageError("--slope: " + e.detail());
+        }
+    }
+    double n = roughness ? *roughness : bypass::strickler(stones.value_or(0.25));
+    bypass::Channel c{*bed, sides, slope, n};
+    bypass::Water w = bypass::at(c, *flow);
+    double length = *head / slope;
+    text::Table t({"fish", "needs m", "the water", "the channel"});
+    json::Value list = json::Value::array();
+    int held = 0;
+    for (const species::Species* s : fish) {
+        double need = std::max(2.5 * s->height * s->length, 0.3);
+        swim::Ascent a = swim::best_ascent(*s, w.speed, temperature);
+        std::string verdict = "gets up";
+        if (w.depth < need) {
+            verdict = "too shallow";
+        } else if (w.dissipation > s->dissipation) {
+            verdict = "too rough";
+        } else if (a.stopped) {
+            verdict = "too fast";
+        } else if (!a.unlimited && a.distance < 10) {
+            // it rests behind the stones, but must get from one to the next
+            verdict = "too fast between stones";
+        }
+        held += verdict == "gets up" ? 0 : 1;
+        t.row({std::string(s->key), text::fixed(need, 2),
+               a.unlimited ? "cruises up"
+               : a.stopped ? "held back"
+                           : text::fixed(a.distance, 0) + " m",
+               verdict});
+        json::Value r = json::Value::object();
+        r.put("fish", std::string(s->key)).put("depth_needed_m", need).put("verdict", verdict);
+        list.add(r);
+    }
+    if (as_json) {
+        json::Value v = document("bypass");
+        v.put("head_m", *head)
+            .put("slope", slope)
+            .put("length_m", length)
+            .put("flow_m3_per_s", *flow)
+            .put("roughness", n)
+            .put("depth_m", w.depth)
+            .put("speed_m_per_s", w.speed)
+            .put("froude", w.froude)
+            .put("dissipation_w_per_m3", w.dissipation)
+            .put("fish", list);
+        io.out << v.str();
+        return held ? findings : ok;
+    }
+    facts(io.out,
+          {
+              {"channel", m(length) + " at " + hydraulics::show_slope(slope)},
+              {"section", m(*bed) + " bed, banks " + text::fixed(sides, 1) + " to 1"},
+              {"roughness", text::fixed(n, 3) + (roughness ? "" : " from the stones")},
+              {"depth", m(w.depth)},
+              {"speed", units::show(w.speed, Kind::speed) + ", Froude " + text::fixed(w.froude, 2)},
+              {"power", units::show(w.dissipation, Kind::dissipation)},
+          });
+    io.out << "\n" << t.str();
+    return held ? findings : ok;
 }
 
 }  // namespace bw::cli

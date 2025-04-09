@@ -20,6 +20,7 @@ include(GNUInstallDirs)
 
 add_library(bafflewright_core
   src/assess.cpp
+  src/bypass.cpp
   src/csv.cpp
   src/date.cpp
   src/denil.cpp

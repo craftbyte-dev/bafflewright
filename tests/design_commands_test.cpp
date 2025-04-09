@@ -157,3 +157,25 @@ TEST_CASE("denil lays a Denil pass out in flights") {
     CHECK(run({"denil", "--head", "2", "--slope", "steep"}).code == bw::cli::usage);
     CHECK(run({"denil", "--head", "2", "--slope", "40%"}).code == bw::cli::failed);
 }
+
+TEST_CASE("bypass gives the water down a nature-like channel and the fish it lets up") {
+    Ran r = run({"bypass", "--head", "2.4", "--flow", "1.1", "--bed", "1"});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("channel    240.00 m at 1:100 (1.0%)\n"));
+    CHECK_THAT(r.out, ContainsSubstring("roughness  0.038 from the stones"));
+    CHECK_THAT(r.out, ContainsSubstring("salmon"));
+    Ran shallow =
+        run({"bypass", "--head", "2.4", "--flow", "0.2", "--bed", "3", "--fish", "salmon"});
+    CHECK(shallow.code == bw::cli::findings);
+    CHECK_THAT(shallow.out, ContainsSubstring("too shallow"));
+    Ran rough = run({"bypass", "--head", "2.4", "--flow", "2", "--bed", "2", "--slope", "6%",
+                     "--fish", "roach", "--json"});
+    CHECK(rough.code == bw::cli::findings);
+    CHECK_THAT(rough.out, ContainsSubstring("\"verdict\": \"too rough\""));
+    CHECK(run({"bypass", "--head", "2.4", "--flow", "0.6"}).code == bw::cli::usage);
+    CHECK(run({"bypass", "--head", "2.4", "--flow", "0.6", "--bed", "2", "--stones", "0.2",
+               "--roughness", "0.04"})
+              .code == bw::cli::usage);
+    CHECK(run({"bypass", "--head", "2.4", "--flow", "0.6", "--bed", "2", "--roughness", "0.9"})
+              .code == bw::cli::failed);
+}

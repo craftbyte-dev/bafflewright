@@ -156,6 +156,9 @@ jobs:
           $bin denil --head 3
           $bin denil --head 3 --fish chub,dace --slope 1:8 --depth 0.5 --json > out/denil.json
           expect 1 $bin denil --head 2 --slope 40%
+          $bin bypass --head 2.4 --flow 1.1 --bed 1
+          $bin bypass --head 2.4 --flow 0.6 --bed 2 --slope 1:50 --stones 0.3 --json > out/bypass.json || [ $? -eq 3 ]
+          expect 3 $bin bypass --head 2.4 --flow 0.2 --bed 3 --fish salmon
           expect 2 $bin
           expect 2 $bin convert
           expect 2 $bin specise

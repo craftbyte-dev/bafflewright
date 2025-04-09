@@ -5,7 +5,7 @@
 namespace bw::cli {
 namespace {
 
-constexpr std::array<Command, 18> commands{{
+constexpr std::array<Command, 19> commands{{
     {"assess", "the days of each fish's run the pass works for it and draws it in",
      "SITE [--attraction PCT] [--target PCT] [--csv] [--json]",
      "Works out the water through the site file's pass on every day of its flow record, and for\n"
@@ -18,6 +18,19 @@ constexpr std::array<Command, 18> commands{{
      "or too rough. Exits 3 when a fish finds it working on fewer than --target per cent, 90.\n"
      "--csv gives each fish's days and the days lost to each fault for a spreadsheet.",
      assess_command},
+    {"bypass", "the water down a nature-like bypass and the fish it lets up",
+     "--head LENGTH --flow FLOW --bed LENGTH [--slope SLOPE] [--sides N] [--stones LENGTH | "
+     "--roughness N] [--fish LIST] [--temperature TEMP] [--json]",
+     "Gives the depth and speed of --flow down a stony channel of trapezoidal section round the\n"
+     "weir, its --bed wide with banks --sides across for one up, 1.5 unless given, at --slope, 1 "
+     "per\n"
+     "cent, by Manning, its roughness from stones of median size --stones, 0.25 m, by Strickler "
+     "or\n"
+     "given as --roughness. The channel is as long as climbing --head at its slope takes. Says "
+     "for\n"
+     "each of --fish whether the water is deep and calm enough and slow enough to swim from one\n"
+     "stone to the next; exits 3 when one is held back.",
+     bypass_command},
     {"convert", "a quantity in every unit of its kind", "QUANTITY [--kind KIND] [--json]",
      "Reads a quantity, as 35cfs or 15cm, and gives it in every unit the program reads for its\n"
      "kind. A bare number needs --kind, one of the kinds bafflewright units lists.",
@@ -169,7 +182,7 @@ constexpr std::array<Group, 5> groups{{
     {"the fish", {"species", "swim", "reach", "needs", "", "", "", ""}},
     {"water", {"weir", "slot", "opening", "pool", "", "", "", ""}},
     {"the river", {"site", "flows", "rating", "", "", "", "", ""}},
-    {"designing a pass", {"vslot", "weirs", "denil", "profile", "assess", "", "", ""}},
+    {"designing a pass", {"vslot", "weirs", "denil", "bypass", "profile", "assess", "", ""}},
     {"about", {"convert", "units", "", "", "", "", "", ""}},
 }};
 

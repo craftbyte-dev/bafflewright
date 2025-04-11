@@ -1,8 +1,10 @@
 #include <algorithm>
+#include <cmath>
 #include <string>
 
 #include "bafflewright/assess.hpp"
 #include "bafflewright/bypass.hpp"
+#include "bafflewright/culvert.hpp"
 #include "bafflewright/denil.hpp"
 #include "bafflewright/design.hpp"
 #include "bafflewright/error.hpp"
@@ -597,6 +599,76 @@ int bypass_command(Args& args, Streams& io) {
               {"speed", units::show(w.speed, Kind::speed) + ", Froude " + text::fixed(w.froude, 2)},
               {"power", units::show(w.dissipation, Kind::dissipation)},
           });
+    io.out << "\n" << t.str();
+    return held ? findings : ok;
+}
+
+}  // namespace bw::cli
+
+namespace bw::cli {
+
+int culvert_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    auto length = args.quantity("length", Kind::length);
+    auto span = args.quantity("span", Kind::length);
+    auto flow = args.quantity("flow", Kind::flow);
+    auto slope_word = args.option("slope");
+    double roughness = args.number("roughness").value_or(0.015);
+    double perch = args.quantity("perch", Kind::length).value_or(0);
+    double pool = args.quantity("pool", Kind::length).value_or(1);
+    double temperature = temperature_option(args);
+    auto fish = fish_option(args, "salmon,brown-trout,chub,dace,eel");
+    args.finish(0, 0);
+    if (!length || !span || !flow) {
+        throw UsageError("give --length, --span and --flow");
+    }
+    double slope = 0.01;
+    if (slope_word) {
+        try {
+            slope = hydraulics::parse_slope(*slope_word);
+        } catch (const InputError& e) {
+            throw UsageError("--slope: " + e.detail());
+        }
+    }
+    culvert::Box b{*length, *span, slope, roughness, perch, pool};
+    text::Table t({"fish", "leaps m", "reach m", "the culvert"});
+    json::Value list = json::Value::array();
+    int held = 0;
+    double d = 0;
+    double v = 0;
+    for (const species::Species* s : fish) {
+        culvert::Passage p = culvert::through(b, *flow, *s, temperature);
+        d = p.depth;
+        v = p.speed;
+        held += p.verdict == "gets through" ? 0 : 1;
+        double leap = culvert::leap_height(*s, temperature);
+        t.row({std::string(s->key), s->leaps ? text::fixed(leap, 2) : "-",
+               std::isinf(p.reach) ? "without end" : text::fixed(p.reach, 0), p.verdict});
+        json::Value r = json::Value::object();
+        r.put("fish", std::string(s->key)).put("verdict", p.verdict);
+        list.add(r);
+    }
+    if (as_json) {
+        json::Value out = document("culvert");
+        out.put("length_m", *length)
+            .put("span_m", *span)
+            .put("slope", slope)
+            .put("flow_m3_per_s", *flow)
+            .put("depth_m", d)
+            .put("speed_m_per_s", v)
+            .put("perch_m", perch)
+            .put("fish", list);
+        io.out << out.str();
+        return held ? findings : ok;
+    }
+    facts(io.out, {
+                      {"barrel", m(*length) + " long, " + m(*span) + " wide at " +
+                                     hydraulics::show_slope(slope)},
+                      {"water", m(d) + " deep at " + units::show(v, Kind::speed)},
+                      {"outlet", perch > 0 ? m(perch) + " over the water below, " + m(pool) +
+                                                 " of pool under it"
+                                           : "at the water below"},
+                  });
     io.out << "\n" << t.str();
     return held ? findings : ok;
 }

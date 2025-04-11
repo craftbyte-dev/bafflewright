@@ -5,7 +5,7 @@
 namespace bw::cli {
 namespace {
 
-constexpr std::array<Command, 19> commands{{
+constexpr std::array<Command, 21> commands{{
     {"assess", "the days of each fish's run the pass works for it and draws it in",
      "SITE [--attraction PCT] [--target PCT] [--csv] [--json]",
      "Works out the water through the site file's pass on every day of its flow record, and for\n"
@@ -35,6 +35,18 @@ constexpr std::array<Command, 19> commands{{
      "Reads a quantity, as 35cfs or 15cm, and gives it in every unit the program reads for its\n"
      "kind. A bare number needs --kind, one of the kinds bafflewright units lists.",
      convert_command},
+    {"culvert", "each fish's way through a road culvert at a flow",
+     "--length LENGTH --span LENGTH --flow FLOW [--slope SLOPE] [--roughness N] [--perch LENGTH] "
+     "[--pool LENGTH] [--fish LIST] [--temperature TEMP] [--json]",
+     "Gives the depth and speed of --flow in a box culvert's barrel of --length and --span at\n"
+     "--slope, 1 per cent unless given, by Manning with --roughness 0.015, concrete's. Says for "
+     "each\n"
+     "of --fish whether it gets through: it must leap the --perch its outlet stands over the "
+     "water\n"
+     "below from --pool deep enough, find water deep enough, and swim the barrel's length before "
+     "it\n"
+     "tires. Exits 3 when one is held back.",
+     culvert_command},
     {"denil", "a Denil pass laid out in flights the weakest fish swims up",
      "--head LENGTH [--slope SLOPE] [--opening LENGTH] [--depth LENGTH] [--fish LIST] "
      "[--temperature TEMP] [--json]",
@@ -55,6 +67,16 @@ constexpr std::array<Command, 19> commands{{
      "those fish migrate, the flows a pass must work at. --csv gives the duration curve alone.\n"
      "--svg draws the duration curve to a file, with the mean, Q95 and Q10 marked.",
      flows_command},
+    {"leap", "how high a fish leaps, and whether it clears a fall",
+     "FISH [--fall LENGTH] [--angle DEGREES] [--temperature TEMP] [--json]",
+     "Gives how high a fish that leaps throws itself out of the water: its burst at "
+     "--temperature,\n"
+     "10 C unless given, thrown up at --angle degrees, 60. With --fall, says whether it clears it "
+     "and\n"
+     "how deep the pool under the fall must be for it to take off, one and a quarter times the "
+     "fall.\n"
+     "Exits 3 when the fall is too high, or the fish does not leap at all.",
+     leap_command},
     {"needs", "what a pass must give the fish it is built for, and the fish that sets each figure",
      "[--fish LIST] [--json]",
      "Gives the largest step between pools, the most power a pool may take in, the narrowest\n"
@@ -178,11 +200,12 @@ constexpr std::array<Command, 19> commands{{
      weirs_command},
 }};
 
-constexpr std::array<Group, 5> groups{{
-    {"the fish", {"species", "swim", "reach", "needs", "", "", "", ""}},
+constexpr std::array<Group, 6> groups{{
+    {"the fish", {"species", "swim", "reach", "leap", "needs", "", "", ""}},
     {"water", {"weir", "slot", "opening", "pool", "", "", "", ""}},
     {"the river", {"site", "flows", "rating", "", "", "", "", ""}},
     {"designing a pass", {"vslot", "weirs", "denil", "bypass", "profile", "assess", "", ""}},
+    {"barriers", {"culvert", "", "", "", "", "", "", ""}},
     {"about", {"convert", "units", "", "", "", "", "", ""}},
 }};
 

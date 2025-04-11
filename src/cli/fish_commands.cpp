@@ -1,6 +1,7 @@
 #include <cmath>
 #include <string>
 
+#include "bafflewright/culvert.hpp"
 #include "bafflewright/error.hpp"
 #include "bafflewright/needs.hpp"
 #include "bafflewright/species.hpp"
@@ -386,6 +387,58 @@ int needs_command(Args& args, Streams& io) {
     t.row({"water depth", "at least " + units::show(n.depth, units::Kind::length), n.depth_by});
     io.out << t.str();
     return ok;
+}
+
+}  // namespace bw::cli
+
+namespace bw::cli {
+
+int leap_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    double temperature = temperature_option(args);
+    double angle = args.number("angle").value_or(60);
+    auto fall = args.quantity("fall", units::Kind::length);
+    std::vector<std::string> words = args.finish(1, 1, "the fish");
+    const species::Species& s = one_fish(words[0]);
+    if (!(angle > 0 && angle <= 90)) {
+        throw UsageError("--angle is from more than 0 to 90 degrees");
+    }
+    double height = culvert::leap_height(s, temperature, angle);
+    bool clears = fall && height >= *fall;
+    if (as_json) {
+        json::Value v = document("leap");
+        v.put("fish", std::string(s.key))
+            .put("leaps", s.leaps)
+            .put("temperature_c", temperature)
+            .put("angle_degrees", angle)
+            .put("height_m", height);
+        if (fall) {
+            v.put("fall_m", *fall)
+                .put("take_off_m", culvert::take_off(*fall))
+                .put("clears", clears);
+        }
+        io.out << v.str();
+        return fall && !clears ? findings : ok;
+    }
+    if (!s.leaps) {
+        io.out << "A " << s.name << " does not leap: it swims through or not at all.\n";
+        return fall && *fall > 0 ? findings : ok;
+    }
+    std::vector<std::pair<std::string, std::string>> rows{
+        {"fish", std::string(s.name)},
+        {"burst", units::show(swim::burst_speed(s, temperature), units::Kind::speed) + " at " +
+                      text::fixed(temperature, 0) + " C"},
+        {"leaps",
+         units::show(height, units::Kind::length) + " at " + text::fixed(angle, 0) + " degrees"},
+    };
+    if (fall) {
+        rows.emplace_back("fall", units::show(*fall, units::Kind::length) +
+                                      (clears ? ", cleared" : ", too high"));
+        rows.emplace_back("pool below",
+                          "at least " + units::show(culvert::take_off(*fall), units::Kind::length));
+    }
+    facts(io.out, rows);
+    return fall && !clears ? findings : ok;
 }
 
 }  // namespace bw::cli

@@ -66,3 +66,21 @@ TEST_CASE("needs gives what a pass must give its fish, and the fish that sets ea
     CHECK_THAT(j.out, ContainsSubstring("\"drop_by\": \"chub\""));
     CHECK(run({"needs", "--fish", ""}).code == bw::cli::usage);
 }
+
+TEST_CASE("leap gives how high a fish leaps and the pool it needs") {
+    Ran r = run({"leap", "salmon", "--fall", "0.8"});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, ContainsSubstring("leaps       1.25 m at 60 degrees"));
+    CHECK_THAT(r.out, ContainsSubstring("fall        0.80 m, cleared"));
+    CHECK_THAT(r.out, ContainsSubstring("pool below  at least 1.00 m"));
+    Ran high = run({"leap", "brown-trout", "--fall", "1.5", "--temperature", "5"});
+    CHECK(high.code == bw::cli::findings);
+    CHECK_THAT(high.out, ContainsSubstring("too high"));
+    Ran chub = run({"leap", "chub", "--fall", "0.2"});
+    CHECK(chub.code == bw::cli::findings);
+    CHECK_THAT(chub.out, ContainsSubstring("does not leap"));
+    CHECK(run({"leap", "chub"}).code == bw::cli::ok);
+    CHECK_THAT(run({"leap", "salmon", "--angle", "90", "--json"}).out,
+               ContainsSubstring("\"height_m\": "));
+    CHECK(run({"leap", "salmon", "--angle", "120"}).code == bw::cli::usage);
+}

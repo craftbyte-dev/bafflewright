@@ -14,6 +14,7 @@ add_executable(bafflewright_tests
   bypass_test.cpp
   cli_test.cpp
   csv_test.cpp
+  culvert_test.cpp
   date_test.cpp
   denil_test.cpp
   design_commands_test.cpp

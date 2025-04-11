@@ -179,3 +179,21 @@ TEST_CASE("bypass gives the water down a nature-like channel and the fish it let
     CHECK(run({"bypass", "--head", "2.4", "--flow", "0.6", "--bed", "2", "--roughness", "0.9"})
               .code == bw::cli::failed);
 }
+
+TEST_CASE("culvert gives each fish's way through a road culvert") {
+    Ran r = run({"culvert", "--length", "12", "--span", "1.5", "--flow", "2.5", "--slope", "0.5%",
+                 "--fish", "salmon,sea-trout"});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("barrel  12.00 m long, 1.50 m wide at 1:200 (0.5%)\n"));
+    CHECK_THAT(r.out, ContainsSubstring("outlet  at the water below"));
+    Ran perched = run({"culvert", "--length", "12", "--span", "1.5", "--flow", "2.5", "--slope",
+                       "0.5%", "--perch", "0.4"});
+    CHECK(perched.code == bw::cli::findings);
+    CHECK_THAT(perched.out, ContainsSubstring("chub         -        "));
+    CHECK_THAT(perched.out, ContainsSubstring("the fall"));
+    CHECK_THAT(run({"culvert", "--length", "60", "--span", "1.2", "--flow", "1.5", "--slope", "4%",
+                    "--roughness", "0.013", "--json"})
+                   .out,
+               ContainsSubstring("\"verdict\": \"too fast\""));
+    CHECK(run({"culvert", "--length", "12"}).code == bw::cli::usage);
+}

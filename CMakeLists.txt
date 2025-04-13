@@ -20,6 +20,7 @@ include(GNUInstallDirs)
 
 add_library(bafflewright_core
   src/assess.cpp
+  src/barrier.cpp
   src/bypass.cpp
   src/csv.cpp
   src/culvert.cpp
@@ -54,6 +55,7 @@ bafflewright_sanitize(bafflewright_core)
 
 add_library(bafflewright_cli
   src/cli/args.cpp
+  src/cli/barrier_commands.cpp
   src/cli/cli.cpp
   src/cli/common.cpp
   src/cli/design_commands.cpp

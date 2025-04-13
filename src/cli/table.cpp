@@ -5,7 +5,7 @@
 namespace bw::cli {
 namespace {
 
-constexpr std::array<Command, 21> commands{{
+constexpr std::array<Command, 22> commands{{
     {"assess", "the days of each fish's run the pass works for it and draws it in",
      "SITE [--attraction PCT] [--target PCT] [--csv] [--json]",
      "Works out the water through the site file's pass on every day of its flow record, and for\n"
@@ -18,6 +18,18 @@ constexpr std::array<Command, 21> commands{{
      "or too rough. Exits 3 when a fish finds it working on fewer than --target per cent, 90.\n"
      "--csv gives each fish's days and the days lost to each fault for a spreadsheet.",
      assess_command},
+    {"barrier", "how well each fish gets past a weir, a ford or a sill, as a survey scores it",
+     "--drop LENGTH [--depth LENGTH] [--slope SLOPE] [--pool LENGTH] [--name NAME] [--fish LIST] "
+     "[--temperature TEMP] [--json]",
+     "Scores a structure for each of --fish as a coarse walkover survey does, the share of them\n"
+     "that get past it: 1, 0.6, 0.3 or 0. A fish leaps an upright fall of --drop if its leap "
+     "clears\n"
+     "it with room and the --pool under it is deep enough to take off from; it swims a face at\n"
+     "--slope, upright unless given, if it gets up the face's water before it tires; and it needs\n"
+     "--depth of water over the crest, 0.3 m unless given, to swim over it. Exits 3 when a fish "
+     "does\n"
+     "not get past at all.",
+     barrier_command},
     {"bypass", "the water down a nature-like bypass and the fish it lets up",
      "--head LENGTH --flow FLOW --bed LENGTH [--slope SLOPE] [--sides N] [--stones LENGTH | "
      "--roughness N] [--fish LIST] [--temperature TEMP] [--json]",
@@ -205,7 +217,7 @@ constexpr std::array<Group, 6> groups{{
     {"water", {"weir", "slot", "opening", "pool", "", "", "", ""}},
     {"the river", {"site", "flows", "rating", "", "", "", "", ""}},
     {"designing a pass", {"vslot", "weirs", "denil", "bypass", "profile", "assess", "", ""}},
-    {"barriers", {"culvert", "", "", "", "", "", "", ""}},
+    {"barriers", {"barrier", "culvert", "", "", "", "", "", ""}},
     {"about", {"convert", "units", "", "", "", "", "", ""}},
 }};
 

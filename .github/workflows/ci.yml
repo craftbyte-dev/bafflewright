@@ -164,6 +164,8 @@ jobs:
           expect 3 $bin leap chub --fall 0.2
           $bin culvert --length 12 --span 1.5 --flow 2.5 --slope 0.5% --fish salmon,sea-trout
           $bin culvert --length 12 --span 1.5 --flow 2.5 --perch 0.4 --json > out/culvert.json || [ $? -eq 3 ]
+          expect 3 $bin barrier --drop 0.6 --depth 0.4 --pool 1 --name "Mill weir"
+          $bin barrier --drop 0.1 --depth 0.3 --slope 1:10 --fish barbel --temperature 12 --json > out/barrier.json
           expect 2 $bin
           expect 2 $bin convert
           expect 2 $bin specise

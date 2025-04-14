@@ -27,3 +27,17 @@ TEST_CASE("barrier scores a structure for each fish") {
     CHECK(run({"barrier", "--drop", "1", "--slope", "sheer"}).code == bw::cli::usage);
     CHECK(run({"barrier", "--drop", "-1"}).code == bw::cli::failed);
 }
+
+TEST_CASE("network scores every barrier on a river and how connected it is for each fish") {
+    Ran r = run({"network", testing::example("mill-brook-river.csv")});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("river  9 reaches, 49.0 km from estuary\n"));
+    CHECK_THAT(r.out, ContainsSubstring("mill weir     middle main"));
+    CHECK_THAT(r.out, ContainsSubstring("fish         reached km  DCI sea  DCI river"));
+    Ran j =
+        run({"network", testing::example("mill-brook-river.csv"), "--fish", "salmon", "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"dci_diadromous\": "));
+    CHECK_THAT(j.out, ContainsSubstring("\"barrier\": \"road culvert\""));
+    CHECK(run({"network", "no-such-river.csv"}).code == bw::cli::failed);
+    CHECK(run({"network"}).code == bw::cli::usage);
+}

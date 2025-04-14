@@ -28,6 +28,7 @@ add_executable(bafflewright_tests
   ini_test.cpp
   json_test.cpp
   needs_test.cpp
+  network_test.cpp
   pass_test.cpp
   profile_test.cpp
   rating_test.cpp

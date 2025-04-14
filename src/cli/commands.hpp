@@ -78,6 +78,7 @@ int denil_command(Args& args, Streams& io);
 int flows_command(Args& args, Streams& io);
 int leap_command(Args& args, Streams& io);
 int needs_command(Args& args, Streams& io);
+int network_command(Args& args, Streams& io);
 int opening_command(Args& args, Streams& io);
 int pool_command(Args& args, Streams& io);
 int profile_command(Args& args, Streams& io);

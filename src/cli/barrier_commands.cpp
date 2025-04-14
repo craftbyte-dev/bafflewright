@@ -3,6 +3,7 @@
 #include "bafflewright/barrier.hpp"
 #include "bafflewright/error.hpp"
 #include "bafflewright/hydraulics.hpp"
+#include "bafflewright/network.hpp"
 #include "bafflewright/text.hpp"
 #include "bafflewright/units.hpp"
 #include "commands.hpp"
@@ -75,6 +76,80 @@ int barrier_command(Args& args, Streams& io) {
                   });
     io.out << "\n" << t.str();
     return blocked ? findings : ok;
+}
+
+}  // namespace bw::cli
+
+namespace bw::cli {
+
+int network_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    double temperature = temperature_option(args);
+    auto fish = fish_option(args, "salmon,sea-trout,brown-trout,chub,eel");
+    std::vector<std::string> words = args.finish(1, 1, "the river file");
+    network::Network n = network::load(words[0]);
+    // each barrier's passability for each fish, and each fish's indexes
+    std::vector<std::vector<double>> pass;
+    for (const species::Species* f : fish) {
+        pass.push_back(n.passabilities(*f, temperature));
+    }
+    std::vector<std::string> heading{"barrier", "reach", "drop m"};
+    for (const species::Species* f : fish) {
+        heading.emplace_back(f->key);
+    }
+    text::Table barriers(heading);
+    json::Value list = json::Value::array();
+    for (std::size_t i = 0; i < n.reaches().size(); ++i) {
+        const network::Reach& r = n.reaches()[i];
+        if (!r.barrier) {
+            continue;
+        }
+        std::vector<std::string> row{r.barrier->name, r.name, text::fixed(r.barrier->drop, 2)};
+        json::Value b = json::Value::object();
+        json::Value scores = json::Value::object();
+        for (std::size_t f = 0; f < fish.size(); ++f) {
+            row.push_back(text::fixed(pass[f][i], 1));
+            scores.put(std::string(fish[f]->key), pass[f][i]);
+        }
+        barriers.row(row);
+        b.put("barrier", r.barrier->name)
+            .put("reach", r.name)
+            .put("drop_m", r.barrier->drop)
+            .put("passability", scores);
+        list.add(b);
+    }
+    text::Table indexes({"fish", "reached km", "DCI sea", "DCI river"});
+    json::Value fish_list = json::Value::array();
+    for (std::size_t f = 0; f < fish.size(); ++f) {
+        double reached = n.reached(pass[f]);
+        double d = n.diadromous(pass[f]);
+        double p = n.potamodromous(pass[f]);
+        indexes.row({std::string(fish[f]->key), text::fixed(reached / 1000, 1), text::fixed(d, 1),
+                     text::fixed(p, 1)});
+        json::Value v = json::Value::object();
+        v.put("fish", std::string(fish[f]->key))
+            .put("reached_m", reached)
+            .put("dci_diadromous", d)
+            .put("dci_potamodromous", p);
+        fish_list.add(v);
+    }
+    if (as_json) {
+        json::Value v = document("network");
+        v.put("reaches", static_cast<int>(n.reaches().size()))
+            .put("length_m", n.length())
+            .put("barriers", list)
+            .put("fish", fish_list);
+        io.out << v.str();
+        return ok;
+    }
+    facts(io.out, {
+                      {"river", std::to_string(n.reaches().size()) + " reaches, " +
+                                    text::fixed(n.length() / 1000, 1) + " km from " +
+                                    n.reaches()[n.mouth()].name},
+                      {"water", text::fixed(temperature, 1) + " C"},
+                  });
+    io.out << "\n" << barriers.str() << "\n" << indexes.str();
+    return ok;
 }
 
 }  // namespace bw::cli

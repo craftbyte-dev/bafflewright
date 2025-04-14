@@ -5,7 +5,7 @@
 namespace bw::cli {
 namespace {
 
-constexpr std::array<Command, 22> commands{{
+constexpr std::array<Command, 23> commands{{
     {"assess", "the days of each fish's run the pass works for it and draws it in",
      "SITE [--attraction PCT] [--target PCT] [--csv] [--json]",
      "Works out the water through the site file's pass on every day of its flow record, and for\n"
@@ -98,6 +98,18 @@ constexpr std::array<Command, 22> commands{{
      "power,\n"
      "the largest fish the slot and the pool. A slot is 0.15 m and water 0.5 m deep at the least.",
      needs_command},
+    {"network",
+     "every barrier on a river scored for each fish, and how connected the river is for it",
+     "RIVER [--fish LIST] [--temperature TEMP] [--json]",
+     "Reads a river as a table of reaches, each with the reach it runs into and the barrier at "
+     "its\n"
+     "foot, and scores each barrier for each of --fish as barrier does. Gives for each fish the\n"
+     "length of river it reaches from the sea and Cote's dendritic connectivity indexes, out of "
+     "100:\n"
+     "for fish that come in from the sea, and for fish that live their lives in the river and "
+     "move\n"
+     "between any two of its reaches.",
+     network_command},
     {"opening", "the flow and the jet through an opening under water",
      "--area AREA --drop LENGTH [--coefficient C] [--fish LIST] [--temperature TEMP] [--json]",
      "Gives the flow through a drowned opening of --area, a notch or a pipe through a baffle, "
@@ -217,7 +229,7 @@ constexpr std::array<Group, 6> groups{{
     {"water", {"weir", "slot", "opening", "pool", "", "", "", ""}},
     {"the river", {"site", "flows", "rating", "", "", "", "", ""}},
     {"designing a pass", {"vslot", "weirs", "denil", "bypass", "profile", "assess", "", ""}},
-    {"barriers", {"barrier", "culvert", "", "", "", "", "", ""}},
+    {"barriers", {"barrier", "culvert", "network", "", "", "", "", ""}},
     {"about", {"convert", "units", "", "", "", "", "", ""}},
 }};
 

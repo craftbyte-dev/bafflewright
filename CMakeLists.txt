@@ -32,6 +32,7 @@ add_library(bafflewright_core
   src/ini.cpp
   src/json.cpp
   src/needs.cpp
+  src/network.cpp
   src/pass.cpp
   src/profile.cpp
   src/rating.cpp

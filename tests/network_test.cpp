@@ -100,3 +100,51 @@ TEST_CASE("the example river") {
     CHECK(n.reaches().size() >= 8);
     CHECK_THROWS_WITH(nw::load("no-such-river.csv"), ContainsSubstring("no-such-river.csv"));
 }
+
+TEST_CASE("the barriers to ease for the most river within a budget") {
+    nw::Network n =
+        nw::read(bw::csv::parse("reach,parent,length km,drop,cost\n"
+                                "mouth,-,2,,\n"
+                                "a,mouth,4,0.5,100\n"
+                                "b,a,4,0.5,100\n"
+                                "c,mouth,3,0.5,120\n"));
+    // every barrier lets through none: only the mouth is reached
+    std::vector<std::vector<double>> pass{{1, 0, 0, 0}};
+    CHECK_THAT(nw::worth(n, pass, {}, 1), WithinAbs(100 * 2.0 / 13, 1e-9));
+    CHECK_THAT(nw::worth(n, pass, {1, 2}, 1), WithinAbs(100 * 10.0 / 13, 1e-9));
+    // easing b alone gives nothing: it lies behind a
+    CHECK_THAT(nw::worth(n, pass, {2}, 1), WithinAbs(100 * 2.0 / 13, 1e-9));
+
+    // with 200, the greedy way takes a first (4 km for 100) and then b, 8 km in all
+    nw::Plan g = nw::greedy(n, pass, 200, 1);
+    CHECK(g.eased == std::vector<std::size_t>{1, 2});
+    CHECK_THAT(g.after, WithinAbs(100 * 10.0 / 13, 1e-9));
+    nw::Plan e = nw::exact(n, pass, 200, 1);
+    CHECK_THAT(e.after, WithinAbs(g.after, 1e-9));
+    CHECK(e.cost == 200);
+
+    // with 130 a alone, 4 km, beats c alone, 3 km
+    nw::Plan small = nw::exact(n, pass, 130, 1);
+    CHECK(small.eased == std::vector<std::size_t>{1});
+    // eased to 0.9, a barrier still holds back a tenth
+    CHECK_THAT(nw::worth(n, pass, {1}, 0.9), WithinAbs(100 * (2 + 3.6) / 13, 1e-9));
+    CHECK(nw::greedy(n, pass, 50, 1).eased.empty());
+    CHECK_THROWS_AS(nw::greedy(n, pass, -1, 1), bw::InputError);
+    CHECK_THROWS_AS(nw::exact(n, pass, 10, 0), bw::InputError);
+    CHECK_THROWS_AS(nw::worth(n, {}, {}, 1), bw::InputError);
+}
+
+TEST_CASE("the greedy way can miss the best set, which the exact one finds") {
+    // a cheap short reach tempts the greedy way, leaving too little for the long one
+    nw::Network n =
+        nw::read(bw::csv::parse("reach,parent,length km,drop,cost\n"
+                                "mouth,-,1,,\n"
+                                "short,mouth,2,0.5,10\n"
+                                "long,mouth,10,0.5,100\n"));
+    std::vector<std::vector<double>> pass{{1, 0, 0}};
+    nw::Plan g = nw::greedy(n, pass, 100, 1);
+    nw::Plan e = nw::exact(n, pass, 100, 1);
+    CHECK(g.eased == std::vector<std::size_t>{1});
+    CHECK(e.eased == std::vector<std::size_t>{2});
+    CHECK(e.after > g.after);
+}

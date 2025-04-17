@@ -5,7 +5,7 @@
 namespace bw::cli {
 namespace {
 
-constexpr std::array<Command, 23> commands{{
+constexpr std::array<Command, 24> commands{{
     {"assess", "the days of each fish's run the pass works for it and draws it in",
      "SITE [--attraction PCT] [--target PCT] [--csv] [--json]",
      "Works out the water through the site file's pass on every day of its flow record, and for\n"
@@ -126,6 +126,17 @@ constexpr std::array<Command, 23> commands{{
      "fish and 100 for the still water fish. Gives the smallest pool all of them rest in.\n"
      "Exits 3 when the pool is too rough for one.",
      pool_command},
+    {"priority", "the barriers on a river to ease first for the most river within a budget",
+     "RIVER --budget MONEY [--to SHARE] [--exact] [--fish LIST] [--temperature TEMP] [--json]",
+     "Reads a river as network does, with a cost column giving what easing each barrier would\n"
+     "cost, and chooses the barriers to ease within --budget for the most river: each eased "
+     "barrier\n"
+     "lets through --to of every fish, 0.9 unless given, and a river's worth is the mean over "
+     "--fish\n"
+     "of its index for sea fish. Chooses greedily, the barrier adding most worth for its cost "
+     "first,\n"
+     "or with --exact tries every set of barriers for the best, on rivers of twenty or fewer.",
+     priority_command},
     {"profile", "the water through a site's pass at a river flow, slot by slot",
      "SITE [--flow FLOW | --exceeded PCT] [--svg FILE] [--csv] [--json]",
      "Finds the flow through the site file's pass with the water above and below the weir at\n"
@@ -229,7 +240,7 @@ constexpr std::array<Group, 6> groups{{
     {"water", {"weir", "slot", "opening", "pool", "", "", "", ""}},
     {"the river", {"site", "flows", "rating", "", "", "", "", ""}},
     {"designing a pass", {"vslot", "weirs", "denil", "bypass", "profile", "assess", "", ""}},
-    {"barriers", {"barrier", "culvert", "network", "", "", "", "", ""}},
+    {"barriers", {"barrier", "culvert", "network", "priority", "", "", "", ""}},
     {"about", {"convert", "units", "", "", "", "", "", ""}},
 }};
 

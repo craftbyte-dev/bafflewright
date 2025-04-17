@@ -194,9 +194,122 @@ Network read(const csv::Table& table) {
             }
             reach.barrier = s;
         }
+        if (table.has("cost")) {
+            reach.cost = optional(r, "cost", 0);
+            if (!(reach.cost >= 0)) {
+                throw InputError("a cost is nothing or more", reach.line);
+            }
+        }
         reaches.push_back(reach);
     }
     return Network(std::move(reaches));
+}
+
+double worth(const Network& n, const std::vector<std::vector<double>>& pass,
+             const std::vector<std::size_t>& eased, double to) {
+    if (pass.empty()) {
+        throw InputError("a river is worth something to one fish or more");
+    }
+    double sum = 0;
+    for (std::vector<double> p : pass) {
+        for (std::size_t i : eased) {
+            p[i] = std::max(p[i], to);
+        }
+        sum += n.diadromous(p);
+    }
+    return sum / static_cast<double>(pass.size());
+}
+
+namespace {
+
+// the barriers that can be eased: those with a cost
+std::vector<std::size_t> candidates(const Network& n) {
+    std::vector<std::size_t> out;
+    for (std::size_t i = 0; i < n.reaches().size(); ++i) {
+        if (n.reaches()[i].barrier && n.reaches()[i].cost > 0) {
+            out.push_back(i);
+        }
+    }
+    return out;
+}
+
+void check_plan(double budget, double to) {
+    if (!(budget >= 0) || !std::isfinite(budget)) {
+        throw InputError("a budget is nothing or more");
+    }
+    if (!(to > 0 && to <= 1)) {
+        throw InputError("an eased barrier lets through more than none and at most all");
+    }
+}
+
+}  // namespace
+
+Plan greedy(const Network& n, const std::vector<std::vector<double>>& pass, double budget,
+            double to) {
+    check_plan(budget, to);
+    Plan plan{{}, 0, worth(n, pass, {}, to), 0};
+    plan.after = plan.before;
+    std::vector<std::size_t> left = candidates(n);
+    while (true) {
+        std::size_t best = left.size();
+        double best_rate = 0;
+        double best_worth = plan.after;
+        for (std::size_t k = 0; k < left.size(); ++k) {
+            double cost = n.reaches()[left[k]].cost;
+            if (plan.cost + cost > budget) {
+                continue;
+            }
+            std::vector<std::size_t> trial = plan.eased;
+            trial.push_back(left[k]);
+            double w = worth(n, pass, trial, to);
+            double rate = (w - plan.after) / cost;
+            if (rate > best_rate) {
+                best = k;
+                best_rate = rate;
+                best_worth = w;
+            }
+        }
+        if (best == left.size()) {
+            return plan;
+        }
+        plan.eased.push_back(left[best]);
+        plan.cost += n.reaches()[left[best]].cost;
+        plan.after = best_worth;
+        left.erase(left.begin() + static_cast<std::ptrdiff_t>(best));
+    }
+}
+
+Plan exact(const Network& n, const std::vector<std::vector<double>>& pass, double budget,
+           double to) {
+    check_plan(budget, to);
+    std::vector<std::size_t> c = candidates(n);
+    if (c.size() > 20) {
+        throw InputError("too many barriers with costs, " + std::to_string(c.size()) +
+                         ", to try every set of; ease them greedily");
+    }
+    Plan plan{{}, 0, worth(n, pass, {}, to), 0};
+    plan.after = plan.before;
+    for (unsigned long set = 1; set < (1ul << c.size()); ++set) {
+        std::vector<std::size_t> eased;
+        double cost = 0;
+        for (std::size_t k = 0; k < c.size(); ++k) {
+            if ((set >> k) & 1ul) {
+                eased.push_back(c[k]);
+                cost += n.reaches()[c[k]].cost;
+            }
+        }
+        if (cost > budget) {
+            continue;
+        }
+        double w = worth(n, pass, eased, to);
+        // the most worth, and of equal worth the cheaper
+        if (w > plan.after + 1e-9 || (std::abs(w - plan.after) <= 1e-9 && cost < plan.cost)) {
+            plan.eased = eased;
+            plan.cost = cost;
+            plan.after = w;
+        }
+    }
+    return plan;
 }
 
 Network load(const std::string& path) {

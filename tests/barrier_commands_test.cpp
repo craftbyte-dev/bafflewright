@@ -41,3 +41,18 @@ TEST_CASE("network scores every barrier on a river and how connected it is for e
     CHECK(run({"network", "no-such-river.csv"}).code == bw::cli::failed);
     CHECK(run({"network"}).code == bw::cli::usage);
 }
+
+TEST_CASE("priority chooses the barriers to ease within a budget") {
+    std::string river = testing::example("mill-brook-river.csv");
+    Ran r = run({"priority", river, "--budget", "200000"});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("budget    200000, "));
+    CHECK_THAT(r.out, ContainsSubstring("chosen    greedily, the best value first"));
+    CHECK_THAT(r.out, ContainsSubstring("order  barrier"));
+    Ran e = run({"priority", river, "--budget", "200000", "--exact", "--json"});
+    CHECK_THAT(e.out, ContainsSubstring("\"method\": \"exact\""));
+    Ran none = run({"priority", river, "--budget", "1000"});
+    CHECK_THAT(none.out, ContainsSubstring("The budget eases no barrier."));
+    CHECK(run({"priority", river}).code == bw::cli::usage);
+    CHECK(run({"priority", river, "--budget", "100", "--to", "2"}).code == bw::cli::usage);
+}

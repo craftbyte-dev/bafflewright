@@ -153,3 +153,72 @@ int network_command(Args& args, Streams& io) {
 }
 
 }  // namespace bw::cli
+
+namespace bw::cli {
+
+int priority_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    bool exact = args.flag("exact");
+    auto budget = args.number("budget");
+    double to = args.number("to").value_or(0.9);
+    double temperature = temperature_option(args);
+    auto fish = fish_option(args, "salmon,sea-trout,brown-trout,chub,eel");
+    std::vector<std::string> words = args.finish(1, 1, "the river file");
+    if (!budget || !(*budget >= 0)) {
+        throw UsageError("give --budget, the money to spend, nothing or more");
+    }
+    if (!(to > 0 && to <= 1)) {
+        throw UsageError(
+            "--to is the passability an eased barrier reaches, more than 0, at most 1");
+    }
+    network::Network n = network::load(words[0]);
+    std::vector<std::vector<double>> pass;
+    for (const species::Species* f : fish) {
+        pass.push_back(n.passabilities(*f, temperature));
+    }
+    network::Plan plan =
+        exact ? network::exact(n, pass, *budget, to) : network::greedy(n, pass, *budget, to);
+    text::Table t({"order", "barrier", "reach", "cost", "worth after"});
+    json::Value list = json::Value::array();
+    std::vector<std::size_t> so_far;
+    double spent = 0;
+    for (std::size_t k = 0; k < plan.eased.size(); ++k) {
+        const network::Reach& r = n.reaches()[plan.eased[k]];
+        so_far.push_back(plan.eased[k]);
+        spent += r.cost;
+        double w = network::worth(n, pass, so_far, to);
+        t.row({std::to_string(k + 1), r.barrier->name, r.name, text::fixed(r.cost, 0),
+               text::fixed(w, 1)});
+        json::Value v = json::Value::object();
+        v.put("barrier", r.barrier->name).put("reach", r.name).put("cost", r.cost).put("worth", w);
+        list.add(v);
+    }
+    if (as_json) {
+        json::Value v = document("priority");
+        v.put("budget", *budget)
+            .put("method", exact ? "exact" : "greedy")
+            .put("eased_to", to)
+            .put("cost", plan.cost)
+            .put("worth_before", plan.before)
+            .put("worth_after", plan.after)
+            .put("eased", list);
+        io.out << v.str();
+        return ok;
+    }
+    facts(io.out,
+          {
+              {"budget", text::fixed(*budget, 0) + ", " + text::fixed(spent, 0) + " spent"},
+              {"chosen", exact ? "the best of every set" : "greedily, the best value first"},
+              {"eased to", text::fixed(to, 2) + " for every fish"},
+              {"worth", text::fixed(plan.before, 1) + " to " + text::fixed(plan.after, 1) +
+                            ", the fish's mean index for sea fish"},
+          });
+    if (plan.eased.empty()) {
+        io.out << "\nThe budget eases no barrier.\n";
+        return ok;
+    }
+    io.out << "\n" << t.str();
+    return ok;
+}
+
+}  // namespace bw::cli

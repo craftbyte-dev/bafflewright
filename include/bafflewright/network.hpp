@@ -20,6 +20,8 @@ struct Reach {
     /// Its length, m.
     double length;
     std::optional<barrier::Structure> barrier;
+    /// What easing the barrier would cost, in the river's own money; nothing when not given.
+    double cost = 0;
     int line;
 };
 
@@ -66,6 +68,31 @@ class Network {
 /// length column whose name may give its unit as "length km", m unless it does, and for a reach
 /// with a barrier at its foot a drop, and perhaps a depth, slope, pool and barrier name.
 Network read(const csv::Table& table);
+
+/// The barriers to ease for the most river, and what they give.
+struct Plan {
+    /// The reaches whose barriers are eased, by place, in the order chosen.
+    std::vector<std::size_t> eased;
+    double cost;
+    /// The mean of the fish's indexes for sea fish before and after.
+    double before;
+    double after;
+};
+
+/// The worth of a river to a set of fish: the mean of their indexes for sea fish, with the
+/// barriers of the reaches in `eased` made as passable as `to` for every fish.
+double worth(const Network& n, const std::vector<std::vector<double>>& pass,
+             const std::vector<std::size_t>& eased, double to);
+
+/// Eases barriers one at a time, each the one that adds most worth for its cost, until the
+/// budget is spent. Quick, and near the best on most rivers.
+Plan greedy(const Network& n, const std::vector<std::vector<double>>& pass, double budget,
+            double to);
+
+/// Tries every set of barriers within the budget for the one worth most. Throws InputError for a
+/// river with more than twenty barriers with costs, as there are too many sets.
+Plan exact(const Network& n, const std::vector<std::vector<double>>& pass, double budget,
+           double to);
 
 /// Reads a network from a file.
 Network load(const std::string& path);

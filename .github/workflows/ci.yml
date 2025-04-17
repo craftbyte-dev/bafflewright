@@ -168,6 +168,8 @@ jobs:
           $bin barrier --drop 0.1 --depth 0.3 --slope 1:10 --fish barbel --temperature 12 --json > out/barrier.json
           $bin network examples/mill-brook-river.csv
           $bin network examples/mill-brook-river.csv --fish salmon,chub --json > out/network.json
+          $bin priority examples/mill-brook-river.csv --budget 200000
+          $bin priority examples/mill-brook-river.csv --budget 200000 --exact --json > out/priority.json
           expect 2 $bin
           expect 2 $bin convert
           expect 2 $bin specise

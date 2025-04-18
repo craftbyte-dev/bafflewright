@@ -15,6 +15,7 @@ add_executable(bafflewright_tests
   barrier_test.cpp
   bypass_test.cpp
   cli_test.cpp
+  counts_test.cpp
   csv_test.cpp
   culvert_test.cpp
   date_test.cpp
@@ -27,6 +28,7 @@ add_executable(bafflewright_tests
   hydraulics_test.cpp
   ini_test.cpp
   json_test.cpp
+  monitoring_commands_test.cpp
   needs_test.cpp
   network_test.cpp
   pass_test.cpp

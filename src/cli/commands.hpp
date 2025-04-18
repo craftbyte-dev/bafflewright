@@ -73,6 +73,7 @@ int assess_command(Args& args, Streams& io);
 int barrier_command(Args& args, Streams& io);
 int bypass_command(Args& args, Streams& io);
 int convert_command(Args& args, Streams& io);
+int counts_command(Args& args, Streams& io);
 int culvert_command(Args& args, Streams& io);
 int denil_command(Args& args, Streams& io);
 int flows_command(Args& args, Streams& io);

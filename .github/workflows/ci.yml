@@ -170,6 +170,9 @@ jobs:
           $bin network examples/mill-brook-river.csv --fish salmon,chub --json > out/network.json
           $bin priority examples/mill-brook-river.csv --budget 200000
           $bin priority examples/mill-brook-river.csv --budget 200000 --exact --json > out/priority.json
+          $bin counts examples/mill-brook-counts.csv
+          $bin counts examples/mill-brook-counts.csv --fish salmon --json > out/counts.json
+          $bin counts examples/mill-brook-counts.csv --csv > out/counts.csv
           expect 2 $bin
           expect 2 $bin convert
           expect 2 $bin specise

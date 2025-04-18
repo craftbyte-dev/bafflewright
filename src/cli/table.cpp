@@ -5,7 +5,7 @@
 namespace bw::cli {
 namespace {
 
-constexpr std::array<Command, 24> commands{{
+constexpr std::array<Command, 25> commands{{
     {"assess", "the days of each fish's run the pass works for it and draws it in",
      "SITE [--attraction PCT] [--target PCT] [--csv] [--json]",
      "Works out the water through the site file's pass on every day of its flow record, and for\n"
@@ -47,6 +47,14 @@ constexpr std::array<Command, 24> commands{{
      "Reads a quantity, as 35cfs or 15cm, and gives it in every unit the program reads for its\n"
      "kind. A bare number needs --kind, one of the kinds bafflewright units lists.",
      convert_command},
+    {"counts", "the runs a fish counter saw: how many fish went up each year, and when",
+     "COUNTS [--fish LIST] [--csv] [--json]",
+     "Reads a fish counter's daily counts, a date, a species and the fish that went up and came\n"
+     "down, and gives each fish's run in each year: the fish up and down, the first and last up, "
+     "the\n"
+     "days by which 5 per cent, half and 95 per cent of the run had gone up, the busiest day and\n"
+     "the days the run lasted between its 5 and 95 per cent. --fish keeps the runs of those fish.",
+     counts_command},
     {"culvert", "each fish's way through a road culvert at a flow",
      "--length LENGTH --span LENGTH --flow FLOW [--slope SLOPE] [--roughness N] [--perch LENGTH] "
      "[--pool LENGTH] [--fish LIST] [--temperature TEMP] [--json]",
@@ -235,12 +243,13 @@ constexpr std::array<Command, 24> commands{{
      weirs_command},
 }};
 
-constexpr std::array<Group, 6> groups{{
+constexpr std::array<Group, 7> groups{{
     {"the fish", {"species", "swim", "reach", "leap", "needs", "", "", ""}},
     {"water", {"weir", "slot", "opening", "pool", "", "", "", ""}},
     {"the river", {"site", "flows", "rating", "", "", "", "", ""}},
     {"designing a pass", {"vslot", "weirs", "denil", "bypass", "profile", "assess", "", ""}},
     {"barriers", {"barrier", "culvert", "network", "priority", "", "", "", ""}},
+    {"watching it work", {"counts", "", "", "", "", "", "", ""}},
     {"about", {"convert", "units", "", "", "", "", "", ""}},
 }};
 

@@ -1,0 +1,103 @@
+#include "bafflewright/counts.hpp"
+
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
+
+#include "bafflewright/error.hpp"
+#include "run.hpp"
+
+using Catch::Matchers::ContainsSubstring;
+namespace ct = bw::counts;
+namespace dt = bw::date;
+
+namespace {
+
+std::string message(const std::string& text) {
+    try {
+        ct::read(bw::csv::parse(text));
+    } catch (const bw::InputError& e) {
+        return e.what();
+    }
+    return "";
+}
+
+}  // namespace
+
+TEST_CASE("counts read and put in date order") {
+    auto c = ct::read(
+        bw::csv::parse("date,species,up,down\n2024-06-03,salmon,2,0\n2024-06-01,Salmon,1,\n"
+                       "2024-06-01,sea-trout,4,1\n"));
+    REQUIRE(c.size() == 3);
+    CHECK(c[0].date == dt::Date{2024, 6, 1});
+    CHECK(c[0].fish->key == "salmon");
+    CHECK(c[0].down == 0);
+    CHECK(c[1].fish->key == "sea-trout");
+    CHECK(c[2].up == 2);
+    // a counter that counts only fish going up
+    auto ups = ct::read(bw::csv::parse("date,species,up\n2024-06-01,chub,3\n"));
+    CHECK(ups[0].down == 0);
+}
+
+TEST_CASE("a counter's mistakes are named with their lines") {
+    CHECK_THAT(message("date,species,up\n2024-06-01,cod,3\n"),
+               ContainsSubstring("line 2: no fish cod"));
+    CHECK_THAT(message("date,species,up\n2024-06-01,chub,2.5\n"),
+               ContainsSubstring("line 2: up is a whole number of fish"));
+    CHECK_THAT(message("date,species,up\n2024-06-01,chub,-1\n"), ContainsSubstring("whole number"));
+    CHECK_THAT(message("date,species,up\n2024-06-01,chub,1\n2024-06-01,chub,2\n"),
+               ContainsSubstring("line 3: chub is counted twice on 2024-06-01"));
+    CHECK_THAT(message("date,species,up\n2024-13-01,chub,1\n"),
+               ContainsSubstring("line 2: a date is written"));
+    CHECK_THAT(message("date,fish,up\n"), ContainsSubstring("no column species"));
+}
+
+TEST_CASE("a run's timing by the shares of it gone up") {
+    // twenty fish over five days: 1, 4, 10, 4, 1
+    std::vector<ct::Count> c;
+    const auto* salmon = &bw::species::find("salmon");
+    int ups[] = {1, 4, 10, 4, 1};
+    for (int i = 0; i < 5; ++i) {
+        c.push_back({{2024, 10, 10 + i}, salmon, ups[i], i == 4 ? 2 : 0});
+    }
+    CHECK(ct::by_share(c, 0.05) == dt::Date{2024, 10, 10});
+    CHECK(ct::by_share(c, 0.5) == dt::Date{2024, 10, 12});
+    CHECK(ct::by_share(c, 0.95) == dt::Date{2024, 10, 13});
+    auto r = ct::runs(c);
+    REQUIRE(r.size() == 1);
+    CHECK(r[0].up == 20);
+    CHECK(r[0].down == 2);
+    CHECK(r[0].peak == dt::Date{2024, 10, 12});
+    CHECK(r[0].peak_count == 10);
+    CHECK(r[0].first == dt::Date{2024, 10, 10});
+    CHECK(r[0].last == dt::Date{2024, 10, 14});
+    CHECK(r[0].spread() == 4);
+    CHECK_THROWS_AS(ct::by_share({{{2024, 1, 1}, salmon, 0, 1}}, 0.5), bw::InputError);
+}
+
+TEST_CASE("runs by fish and year, and a year with none going up left out") {
+    const auto* salmon = &bw::species::find("salmon");
+    const auto* trout = &bw::species::find("sea-trout");
+    std::vector<ct::Count> c{{{2023, 7, 1}, trout, 3, 0},
+                             {{2023, 8, 1}, salmon, 2, 0},
+                             {{2024, 8, 1}, salmon, 0, 1},
+                             {{2024, 9, 1}, trout, 1, 0}};
+    auto r = ct::runs(c);
+    REQUIRE(r.size() == 3);
+    CHECK(r[0].fish == salmon);
+    CHECK(r[0].year == 2023);
+    CHECK(r[1].fish == trout);
+    CHECK(r[2].year == 2024);
+}
+
+TEST_CASE("the example counter") {
+    auto c = ct::load(testing::example("mill-brook-counts.csv"));
+    auto r = ct::runs(c);
+    CHECK(r.size() == 6);
+    for (const ct::Run& run : r) {
+        CHECK(run.early <= run.middle);
+        CHECK(run.middle <= run.late);
+        CHECK(run.first <= run.early);
+        CHECK(run.late <= run.last);
+    }
+    CHECK_THROWS_WITH(ct::load("no-such-counts.csv"), ContainsSubstring("no-such-counts.csv"));
+}

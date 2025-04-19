@@ -48,12 +48,16 @@ constexpr std::array<Command, 25> commands{{
      "kind. A bare number needs --kind, one of the kinds bafflewright units lists.",
      convert_command},
     {"counts", "the runs a fish counter saw: how many fish went up each year, and when",
-     "COUNTS [--fish LIST] [--csv] [--json]",
+     "COUNTS [--flows RECORD] [--fish LIST] [--csv] [--json]",
      "Reads a fish counter's daily counts, a date, a species and the fish that went up and came\n"
      "down, and gives each fish's run in each year: the fish up and down, the first and last up, "
      "the\n"
      "days by which 5 per cent, half and 95 per cent of the run had gone up, the busiest day and\n"
-     "the days the run lasted between its 5 and 95 per cent. --fish keeps the runs of those fish.",
+     "the days the run lasted between its 5 and 95 per cent. --fish keeps the runs of those fish.\n"
+     "With --flows, a flow record of the same days, gives instead the fish that went up in each "
+     "band\n"
+     "of the river's flows over the days of each year's run, beside the band's days: a preference\n"
+     "over 1 says fish go up more readily at those flows than the days alone would bring.",
      counts_command},
     {"culvert", "each fish's way through a road culvert at a flow",
      "--length LENGTH --span LENGTH --flow FLOW [--slope SLOPE] [--roughness N] [--perch LENGTH] "

@@ -4,6 +4,7 @@
 
 #include "bafflewright/counts.hpp"
 #include "bafflewright/error.hpp"
+#include "bafflewright/flows.hpp"
 #include "bafflewright/text.hpp"
 #include "commands.hpp"
 
@@ -17,12 +18,72 @@ std::string day(const date::Date& d) {
     return std::to_string(d.day) + " " + months[static_cast<std::size_t>(d.month - 1)];
 }
 
+// each fish's going up against the bands of the river's flows
+int flow_bands(const std::vector<counts::Count>& counted, std::vector<const species::Species*> fish,
+               const flows::Record& record, bool as_json, bool as_csv, Streams& io) {
+    if (fish.empty()) {
+        // the fish counted, in the order the program lists them
+        for (const species::Species& s : species::all()) {
+            for (const counts::Count& c : counted) {
+                if (c.fish == &s) {
+                    fish.push_back(&s);
+                    break;
+                }
+            }
+        }
+    }
+    text::Table t({"fish", "band", "flow m3/s", "days", "fish up", "preference"});
+    json::Value list = json::Value::array();
+    for (const species::Species* f : fish) {
+        auto bands = counts::by_flow(counted, *f, record);
+        int days = 0;
+        int up = 0;
+        for (const counts::Band& b : bands) {
+            days += b.days;
+            up += b.fish;
+        }
+        json::Value fv = json::Value::array();
+        for (const counts::Band& b : bands) {
+            std::string name = "Q" + text::fixed(100 * b.from_share, 0) + " to Q" +
+                               text::fixed(100 * b.to_share, 0);
+            t.row({std::string(f->key), name,
+                   text::fixed(b.to_flow, 2) + " to " + text::fixed(b.from_flow, 2),
+                   std::to_string(b.days), std::to_string(b.fish),
+                   text::fixed(b.preference(days, up), 2)});
+            json::Value v = json::Value::object();
+            v.put("band", name)
+                .put("least_flow_m3_per_s", b.to_flow)
+                .put("most_flow_m3_per_s", b.from_flow)
+                .put("days", b.days)
+                .put("fish_up", b.fish)
+                .put("preference", b.preference(days, up));
+            fv.add(v);
+        }
+        json::Value one = json::Value::object();
+        one.put("fish", std::string(f->key)).put("bands", fv);
+        list.add(one);
+    }
+    if (as_csv) {
+        io.out << t.csv();
+        return ok;
+    }
+    if (as_json) {
+        json::Value v = document("counts-by-flow");
+        v.put("record", record.name()).put("fish", list);
+        io.out << v.str();
+        return ok;
+    }
+    io.out << t.str();
+    return ok;
+}
+
 }  // namespace
 
 int counts_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     bool as_csv = args.flag("csv");
     auto fish_word = args.option("fish");
+    auto record_path = args.option("flows");
     std::vector<std::string> words = args.finish(1, 1, "the counts");
     std::vector<const species::Species*> fish;
     if (fish_word) {
@@ -32,7 +93,11 @@ int counts_command(Args& args, Streams& io) {
             throw UsageError("--fish: " + e.detail());
         }
     }
-    auto all = counts::runs(counts::load(words[0]));
+    std::vector<counts::Count> counted = counts::load(words[0]);
+    if (record_path) {
+        return flow_bands(counted, fish, flows::load(*record_path), as_json, as_csv, io);
+    }
+    auto all = counts::runs(counted);
     std::vector<counts::Run> runs;
     for (const counts::Run& r : all) {
         if (fish.empty() || std::find(fish.begin(), fish.end(), r.fish) != fish.end()) {

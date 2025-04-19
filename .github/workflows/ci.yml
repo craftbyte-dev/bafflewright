@@ -173,6 +173,7 @@ jobs:
           $bin counts examples/mill-brook-counts.csv
           $bin counts examples/mill-brook-counts.csv --fish salmon --json > out/counts.json
           $bin counts examples/mill-brook-counts.csv --csv > out/counts.csv
+          $bin counts examples/mill-brook-counts.csv --flows examples/mill-brook-flows.csv
           expect 2 $bin
           expect 2 $bin convert
           expect 2 $bin specise

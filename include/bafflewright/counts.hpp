@@ -6,6 +6,7 @@
 
 #include "bafflewright/csv.hpp"
 #include "bafflewright/date.hpp"
+#include "bafflewright/flows.hpp"
 #include "bafflewright/species.hpp"
 
 namespace bw::counts {
@@ -52,5 +53,27 @@ std::vector<Run> runs(const std::vector<Count>& counts);
 
 /// The day by which a share of a run had gone up, of the run's counts in date order.
 date::Date by_share(const std::vector<Count>& run, double share);
+
+/// The fish that went up on the days the river ran in a band of its flows: the band's flows as the
+/// shares of days they are exceeded on, the days of the counts' seasons the river was in it, and
+/// the fish. Fish that move on spates go up on few days of high flow.
+struct Band {
+    double from_share;
+    double to_share;
+    double from_flow;
+    double to_flow;
+    int days;
+    int fish;
+
+    /// The band's share of the fish over its share of the days: over 1 where fish go up more
+    /// readily than the days alone would bring.
+    double preference(int all_days, int all_fish) const;
+};
+
+/// The bands of the flow record, Q0 to Q10, Q10 to Q30, Q30 to Q50, Q50 to Q70, Q70 to Q95 and
+/// Q95 to Q100, with a fish's counts on days the record holds, between its first and last count
+/// of each year. Throws InputError when no count falls on a day of the record.
+std::vector<Band> by_flow(const std::vector<Count>& counts, const species::Species& fish,
+                          const flows::Record& record);
 
 }  // namespace bw::counts

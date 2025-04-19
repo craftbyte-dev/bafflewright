@@ -30,3 +30,20 @@ TEST_CASE("counts gives each fish's run in each year and when it ran") {
     CHECK(run({"counts", example("mill-brook-counts.csv"), "--fish", "cod"}).code ==
           bw::cli::usage);
 }
+
+TEST_CASE("counts against the bands of the river's flows") {
+    Ran r = run({"counts", example("mill-brook-counts.csv"), "--flows",
+                 example("mill-brook-flows.csv"), "--fish", "salmon"});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out,
+               StartsWith("fish    band         flow m3/s       days  fish up  preference\n"));
+    CHECK_THAT(r.out, ContainsSubstring("salmon  Q0 to Q10  "));
+    CHECK_THAT(r.out, ContainsSubstring("salmon  Q95 to Q100"));
+    Ran j = run({"counts", example("mill-brook-counts.csv"), "--flows",
+                 example("mill-brook-flows.csv"), "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"fish\": \"sea-trout\""));
+    CHECK_THAT(j.out, ContainsSubstring("\"preference\": "));
+    Ran c = run({"counts", example("mill-brook-counts.csv"), "--flows",
+                 example("mill-brook-flows.csv"), "--csv", "--fish", "salmon"});
+    CHECK(std::count(c.out.begin(), c.out.end(), '\n') == 7);
+}

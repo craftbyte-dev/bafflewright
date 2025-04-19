@@ -1,6 +1,7 @@
 #include "bafflewright/counts.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <map>
 #include <set>
@@ -126,6 +127,66 @@ std::vector<Run> runs(const std::vector<Count>& counts) {
         r.middle = by_share(list, 0.5);
         r.late = by_share(list, 0.95);
         out.push_back(r);
+    }
+    return out;
+}
+
+double Band::preference(int all_days, int all_fish) const {
+    if (days == 0 || all_days == 0 || all_fish == 0) {
+        return 0;
+    }
+    return (static_cast<double>(fish) / all_fish) / (static_cast<double>(days) / all_days);
+}
+
+std::vector<Band> by_flow(const std::vector<Count>& counts, const species::Species& fish,
+                          const flows::Record& record) {
+    constexpr std::array<double, 7> edges{0, 0.10, 0.30, 0.50, 0.70, 0.95, 1.0};
+    std::vector<Band> out;
+    for (std::size_t i = 0; i + 1 < edges.size(); ++i) {
+        out.push_back({edges[i], edges[i + 1], record.exceeded(edges[i]),
+                       record.exceeded(edges[i + 1]), 0, 0});
+    }
+    // the band a day's flow falls in, by the share of days it is exceeded on
+    auto band_of = [&](double q) {
+        double share = record.exceedance(q);
+        for (std::size_t i = 0; i + 1 < edges.size(); ++i) {
+            if (share < edges[i + 1]) {
+                return i;
+            }
+        }
+        return edges.size() - 2;
+    };
+    std::map<long, int> up;
+    std::map<int, std::pair<long, long>> season;
+    for (const Count& c : counts) {
+        if (c.fish != &fish || c.up == 0) {
+            continue;
+        }
+        up[c.date.serial()] += c.up;
+        auto [it, fresh] =
+            season.emplace(c.date.year, std::make_pair(c.date.serial(), c.date.serial()));
+        if (!fresh) {
+            it->second.first = std::min(it->second.first, c.date.serial());
+            it->second.second = std::max(it->second.second, c.date.serial());
+        }
+    }
+    int counted = 0;
+    for (const flows::Day& d : record.days()) {
+        auto s = season.find(d.date.year);
+        long serial = d.date.serial();
+        if (s == season.end() || serial < s->second.first || serial > s->second.second) {
+            continue;
+        }
+        Band& b = out[band_of(d.flow)];
+        ++b.days;
+        auto u = up.find(serial);
+        if (u != up.end()) {
+            b.fish += u->second;
+            counted += u->second;
+        }
+    }
+    if (counted == 0) {
+        throw InputError("no " + std::string(fish.key) + " went up on a day of the flow record");
     }
     return out;
 }

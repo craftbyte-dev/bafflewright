@@ -101,3 +101,31 @@ TEST_CASE("the example counter") {
     }
     CHECK_THROWS_WITH(ct::load("no-such-counts.csv"), ContainsSubstring("no-such-counts.csv"));
 }
+
+TEST_CASE("the fish that went up in each band of the river's flows") {
+    // ten days of flow 1 to 10, and salmon going up on the two highest
+    std::vector<bw::flows::Day> days;
+    for (int i = 1; i <= 10; ++i) {
+        days.push_back({{2024, 9, i}, static_cast<double>(i)});
+    }
+    bw::flows::Record record(days);
+    const auto* salmon = &bw::species::find("salmon");
+    std::vector<ct::Count> c{
+        {{2024, 9, 1}, salmon, 1, 0}, {{2024, 9, 9}, salmon, 5, 0}, {{2024, 9, 10}, salmon, 10, 0}};
+    auto bands = ct::by_flow(c, *salmon, record);
+    REQUIRE(bands.size() == 6);
+    int days_in = 0;
+    int fish_in = 0;
+    for (const auto& b : bands) {
+        days_in += b.days;
+        fish_in += b.fish;
+    }
+    CHECK(days_in == 10);
+    CHECK(fish_in == 16);
+    // the top band holds the highest day, exceeded on none: ten fish on one day of ten
+    CHECK(bands[0].fish == 10);
+    CHECK(bands[0].preference(10, 16) > 5);
+    CHECK(bands[0].from_flow >= bands[0].to_flow);
+    CHECK(ct::Band{0, 0.1, 1, 1, 0, 0}.preference(10, 16) == 0);
+    CHECK_THROWS_AS(ct::by_flow(c, bw::species::find("chub"), record), bw::InputError);
+}

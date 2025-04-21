@@ -1,0 +1,77 @@
+#pragma once
+
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "bafflewright/csv.hpp"
+
+namespace bw::telemetry {
+
+/// A moment, in seconds from the start of 1970.
+using Time = long long;
+
+/// Reads a moment written as 2023-09-14 06:30:00, 2023-09-14T06:30 or a date alone, which is its
+/// midnight. Throws InputError for anything else.
+Time parse_time(std::string_view text);
+
+/// A moment written back as 2023-09-14 06:30:00.
+std::string show_time(Time t);
+
+/// A tagged fish seen at an antenna.
+struct Detection {
+    std::string tag;
+    std::string antenna;
+    Time time;
+};
+
+/// Reads detections from a table with a tag, an antenna and a time column, in any order.
+std::vector<Detection> read(const csv::Table& table);
+
+/// Reads detections from a file.
+std::vector<Detection> load(const std::string& path);
+
+/// The antennas of a pass: one below the weir where fish first come to it, one in the entrance
+/// and one at the exit.
+struct Antennas {
+    std::string approach = "approach";
+    std::string entrance = "entrance";
+    std::string exit = "exit";
+};
+
+/// One fish's way through the pass: when it first came to the weir, when it first entered the
+/// pass after that, when it first left the top after entering, and when it was last seen.
+struct Track {
+    std::string tag;
+    std::optional<Time> approached;
+    std::optional<Time> entered;
+    std::optional<Time> exited;
+    Time last;
+};
+
+/// Each tag's track, in the order the tags were first seen. A tag seen only at antennas that are
+/// none of the three is left out.
+std::vector<Track> tracks(const std::vector<Detection>& d, const Antennas& a);
+
+/// What the tracks say of a pass: the share of the fish that came to the weir and found the
+/// entrance, the share of those that got through, and the share of all that came that got
+/// through, with the times each step took.
+struct Efficiency {
+    int approached;
+    int entered;
+    int exited;
+    double attraction;
+    double passage;
+    double overall;
+    /// The hours from first coming to the weir to entering, and from entering to leaving the top.
+    std::vector<double> to_enter;
+    std::vector<double> to_pass;
+};
+
+Efficiency efficiency(const std::vector<Track>& t);
+
+/// The value at a share of a set of figures, read between the two nearest once sorted.
+double quantile(std::vector<double> values, double share);
+
+}  // namespace bw::telemetry

@@ -39,6 +39,7 @@ add_executable(bafflewright_tests
   species_test.cpp
   svg_test.cpp
   swim_test.cpp
+  telemetry_test.cpp
   text_test.cpp
   units_test.cpp)
 target_link_libraries(bafflewright_tests PRIVATE bafflewright::cli Catch2::Catch2WithMain)

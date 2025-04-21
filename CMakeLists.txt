@@ -41,6 +41,7 @@ add_library(bafflewright_core
   src/species.cpp
   src/svg.cpp
   src/swim.cpp
+  src/telemetry.cpp
   src/text.cpp
   src/units.cpp)
 add_library(bafflewright::core ALIAS bafflewright_core)

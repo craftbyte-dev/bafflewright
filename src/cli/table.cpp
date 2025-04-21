@@ -5,7 +5,7 @@
 namespace bw::cli {
 namespace {
 
-constexpr std::array<Command, 25> commands{{
+constexpr std::array<Command, 26> commands{{
     {"assess", "the days of each fish's run the pass works for it and draws it in",
      "SITE [--attraction PCT] [--target PCT] [--csv] [--json]",
      "Works out the water through the site file's pass on every day of its flow record, and for\n"
@@ -212,6 +212,18 @@ constexpr std::array<Command, 25> commands{{
      "water.\n"
      "--length is the fish's own length, its kind's design length unless given.",
      swim_command},
+    {"tags", "how well tagged fish found the pass and got through it, and how long it took them",
+     "DETECTIONS [--approach NAME] [--entrance NAME] [--exit NAME] [--csv] [--json]",
+     "Reads detections of tagged fish, a tag, an antenna and a time, and follows each tag past "
+     "the\n"
+     "antenna below the weir, the one in the pass's entrance and the one at its exit, named "
+     "approach,\n"
+     "entrance and exit unless given. Gives the share of the fish that came to the weir that "
+     "found\n"
+     "the entrance, the share of those that got out of the top, and the hours they took to enter "
+     "and\n"
+     "the minutes to climb the pass. --csv gives each tag's track.",
+     tags_command},
     {"units", "the units every kind of quantity may be written in", "[--json]",
      "Lists each kind of quantity the program reads, the unit a bare number is taken in, and\n"
      "every unit it may be written in.",
@@ -253,7 +265,7 @@ constexpr std::array<Group, 7> groups{{
     {"the river", {"site", "flows", "rating", "", "", "", "", ""}},
     {"designing a pass", {"vslot", "weirs", "denil", "bypass", "profile", "assess", "", ""}},
     {"barriers", {"barrier", "culvert", "network", "priority", "", "", "", ""}},
-    {"watching it work", {"counts", "", "", "", "", "", "", ""}},
+    {"watching it work", {"counts", "tags", "", "", "", "", "", ""}},
     {"about", {"convert", "units", "", "", "", "", "", ""}},
 }};
 

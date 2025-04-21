@@ -5,6 +5,7 @@
 #include "bafflewright/counts.hpp"
 #include "bafflewright/error.hpp"
 #include "bafflewright/flows.hpp"
+#include "bafflewright/telemetry.hpp"
 #include "bafflewright/text.hpp"
 #include "commands.hpp"
 
@@ -141,6 +142,77 @@ int counts_command(Args& args, Streams& io) {
         return ok;
     }
     io.out << t.str();
+    return ok;
+}
+
+}  // namespace bw::cli
+
+namespace bw::cli {
+
+int tags_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    bool as_csv = args.flag("csv");
+    telemetry::Antennas a;
+    a.approach = text::lower(args.option("approach").value_or(a.approach));
+    a.entrance = text::lower(args.option("entrance").value_or(a.entrance));
+    a.exit = text::lower(args.option("exit").value_or(a.exit));
+    std::vector<std::string> words = args.finish(1, 1, "the detections");
+    if (a.approach == a.entrance || a.entrance == a.exit || a.approach == a.exit) {
+        throw UsageError("the approach, entrance and exit are three antennas");
+    }
+    auto tracks = telemetry::tracks(telemetry::load(words[0]), a);
+    if (as_csv) {
+        text::Table t({"tag", "approached", "entered", "exited", "last seen"});
+        auto when = [](const std::optional<telemetry::Time>& x) {
+            return x ? telemetry::show_time(*x) : std::string();
+        };
+        for (const telemetry::Track& tr : tracks) {
+            t.row({tr.tag, when(tr.approached), when(tr.entered), when(tr.exited),
+                   telemetry::show_time(tr.last)});
+        }
+        io.out << t.csv();
+        return ok;
+    }
+    telemetry::Efficiency e = telemetry::efficiency(tracks);
+    auto spread = [](const std::vector<double>& v, double scale) {
+        if (v.empty()) {
+            return std::string("-");
+        }
+        return text::fixed(scale * telemetry::quantile(v, 0.5), 1) + " (" +
+               text::fixed(scale * telemetry::quantile(v, 0.25), 1) + " to " +
+               text::fixed(scale * telemetry::quantile(v, 0.75), 1) + ")";
+    };
+    if (as_json) {
+        json::Value v = document("tags");
+        v.put("tags", static_cast<int>(tracks.size()))
+            .put("approached", e.approached)
+            .put("entered", e.entered)
+            .put("exited", e.exited)
+            .put("attraction", e.attraction)
+            .put("passage", e.passage)
+            .put("overall", e.overall);
+        if (!e.to_enter.empty()) {
+            v.put("median_hours_to_enter", telemetry::quantile(e.to_enter, 0.5));
+        }
+        if (!e.to_pass.empty()) {
+            v.put("median_hours_to_pass", telemetry::quantile(e.to_pass, 0.5));
+        }
+        io.out << v.str();
+        return ok;
+    }
+    auto pct = [](double share) { return text::fixed(100 * share, 0) + "%"; };
+    facts(io.out, {
+                      {"tags", std::to_string(tracks.size()) + " seen"},
+                      {"came to the weir", std::to_string(e.approached)},
+                      {"entered the pass", std::to_string(e.entered) + ", " + pct(e.attraction) +
+                                               " of those that came"},
+                      {"left the top",
+                       std::to_string(e.exited) + ", " + pct(e.passage) + " of those that entered"},
+                      {"got through", pct(e.overall) + " of those that came"},
+                      {"", ""},
+                      {"hours to enter", spread(e.to_enter, 1) + ", median and middle half"},
+                      {"minutes to pass", spread(e.to_pass, 60) + ", median and middle half"},
+                  });
     return ok;
 }
 

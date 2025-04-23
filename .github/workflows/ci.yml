@@ -177,6 +177,7 @@ jobs:
           $bin tags examples/mill-brook-tags.csv
           $bin tags examples/mill-brook-tags.csv --json > out/tags.json
           $bin tags examples/mill-brook-tags.csv --csv > out/tags.csv
+          $bin tags examples/mill-brook-tags.csv --survival --svg out/survival.svg
           expect 2 $bin
           expect 2 $bin convert
           expect 2 $bin specise

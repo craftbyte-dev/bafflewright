@@ -1,4 +1,7 @@
 #include <algorithm>
+#include <cstdio>
+#include <fstream>
+#include <iterator>
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
@@ -66,4 +69,23 @@ TEST_CASE("tags gives how well tagged fish found and climbed the pass") {
     CHECK(none.code == bw::cli::failed);
     CHECK(run({"tags", example("mill-brook-tags.csv"), "--exit", "approach"}).code ==
           bw::cli::usage);
+}
+
+TEST_CASE("tags gives the share still below the top over the hours") {
+    Ran r = run({"tags", example("mill-brook-tags.csv"), "--survival"});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("half through by "));
+    CHECK_THAT(r.out, ContainsSubstring("hours  watched  passed  still below"));
+    Ran j = run({"tags", example("mill-brook-tags.csv"), "--survival", "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"median_hours\": "));
+    Ran c = run({"tags", example("mill-brook-tags.csv"), "--survival", "--csv"});
+    // a step for each of the 41 that passed, unless two passed at once
+    CHECK(std::count(c.out.begin(), c.out.end(), '\n') == 42);
+    std::string path = "survival-test.svg";
+    CHECK(run({"tags", example("mill-brook-tags.csv"), "--svg", path}).code == bw::cli::ok);
+    std::ifstream in(path);
+    std::string svg((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    in.close();
+    std::remove(path.c_str());
+    CHECK_THAT(svg, ContainsSubstring("Fish still below the top of the pass"));
 }

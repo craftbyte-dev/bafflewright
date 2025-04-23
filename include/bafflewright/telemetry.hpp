@@ -71,6 +71,24 @@ struct Efficiency {
 
 Efficiency efficiency(const std::vector<Track>& t);
 
+/// A step of Kaplan and Meier's estimate of the share of fish still below the top of the pass,
+/// hours after first coming to the weir: at each time a fish got through, the fish still being
+/// watched and the share left. A fish never seen to get through is watched until last seen, and
+/// counts after that neither way.
+struct Step {
+    double hours;
+    int at_risk;
+    int passed;
+    double below;
+};
+
+/// The estimate over the tracks of fish that came to the weir, a step for each time one passed.
+std::vector<Step> kaplan_meier(const std::vector<Track>& tracks);
+
+/// The hours by which half the fish had got through by the estimate; nothing when it never falls
+/// to a half.
+std::optional<double> median_time(const std::vector<Step>& steps);
+
 /// The value at a share of a set of figures, read between the two nearest once sorted.
 double quantile(std::vector<double> values, double share);
 

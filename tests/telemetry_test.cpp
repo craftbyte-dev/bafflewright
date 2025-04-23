@@ -86,3 +86,27 @@ TEST_CASE("detections read from a table, and the example's") {
     CHECK(e.entered == 49);
     CHECK(e.exited == 41);
 }
+
+TEST_CASE("the share still below the top, by Kaplan and Meier") {
+    // four fish: two pass at 1 h and 3 h, one is last seen at 2 h, one passes at 3 h too
+    std::vector<te::Track> t{
+        {"A", 0, 1800, 3600, 3600},
+        {"B", 0, std::nullopt, std::nullopt, 7200},
+        {"C", 0, 3600, 10800, 10800},
+        {"D", 0, 3600, 10800, 10800},
+        {"E", std::nullopt, std::nullopt, std::nullopt, 0},
+    };
+    auto steps = te::kaplan_meier(t);
+    REQUIRE(steps.size() == 2);
+    CHECK(steps[0].hours == 1);
+    CHECK(steps[0].at_risk == 4);
+    CHECK_THAT(steps[0].below, WithinAbs(0.75, 1e-12));
+    // B leaves the watch at 2 h, so two are at risk at 3 h and both pass
+    CHECK(steps[1].hours == 3);
+    CHECK(steps[1].at_risk == 2);
+    CHECK(steps[1].passed == 2);
+    CHECK_THAT(steps[1].below, WithinAbs(0, 1e-12));
+    CHECK(te::median_time(steps) == 3);
+    CHECK_FALSE(te::median_time({{1, 4, 1, 0.75}}).has_value());
+    CHECK_THROWS_AS(te::kaplan_meier({}), bw::InputError);
+}

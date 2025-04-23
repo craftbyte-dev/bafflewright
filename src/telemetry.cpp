@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdio>
 #include <map>
+#include <utility>
 
 #include "bafflewright/date.hpp"
 #include "bafflewright/error.hpp"
@@ -143,6 +144,52 @@ Efficiency efficiency(const std::vector<Track>& tracks) {
     e.passage = e.entered ? static_cast<double>(e.exited) / e.entered : 0;
     e.overall = static_cast<double>(e.exited) / e.approached;
     return e;
+}
+
+std::vector<Step> kaplan_meier(const std::vector<Track>& tracks) {
+    // each fish's time watched, and whether it ended in getting through
+    std::vector<std::pair<double, bool>> times;
+    for (const Track& t : tracks) {
+        if (!t.approached) {
+            continue;
+        }
+        Time end = t.exited ? *t.exited : t.last;
+        times.emplace_back(static_cast<double>(end - *t.approached) / 3600, t.exited.has_value());
+    }
+    if (times.empty()) {
+        throw InputError("no tagged fish came to the weir");
+    }
+    // by time, and at one time the fish that passed before those that went unseen after it
+    std::sort(times.begin(), times.end(), [](const auto& a, const auto& b) {
+        return a.first < b.first || (a.first == b.first && a.second && !b.second);
+    });
+    std::vector<Step> out;
+    double below = 1;
+    std::size_t i = 0;
+    while (i < times.size()) {
+        double h = times[i].first;
+        int at_risk = static_cast<int>(times.size() - i);
+        int passed = 0;
+        std::size_t j = i;
+        for (; j < times.size() && times[j].first == h; ++j) {
+            passed += times[j].second ? 1 : 0;
+        }
+        if (passed > 0) {
+            below *= 1 - static_cast<double>(passed) / at_risk;
+            out.push_back({h, at_risk, passed, below});
+        }
+        i = j;
+    }
+    return out;
+}
+
+std::optional<double> median_time(const std::vector<Step>& steps) {
+    for (const Step& s : steps) {
+        if (s.below <= 0.5) {
+            return s.hours;
+        }
+    }
+    return std::nullopt;
 }
 
 double quantile(std::vector<double> values, double share) {

@@ -5,6 +5,7 @@
 #include "bafflewright/counts.hpp"
 #include "bafflewright/error.hpp"
 #include "bafflewright/flows.hpp"
+#include "bafflewright/svg.hpp"
 #include "bafflewright/telemetry.hpp"
 #include "bafflewright/text.hpp"
 #include "commands.hpp"
@@ -75,6 +76,39 @@ int flow_bands(const std::vector<counts::Count>& counted, std::vector<const spec
         return ok;
     }
     io.out << t.str();
+    return ok;
+}
+
+int survival_table(const std::vector<telemetry::Step>& steps, bool as_json, bool as_csv,
+                   Streams& io) {
+    text::Table t({"hours", "watched", "passed", "still below"});
+    json::Value list = json::Value::array();
+    for (const telemetry::Step& s : steps) {
+        t.row({text::fixed(s.hours, 1), std::to_string(s.at_risk), std::to_string(s.passed),
+               text::fixed(s.below, 3)});
+        json::Value v = json::Value::object();
+        v.put("hours", s.hours)
+            .put("at_risk", s.at_risk)
+            .put("passed", s.passed)
+            .put("below", s.below);
+        list.add(v);
+    }
+    auto median = telemetry::median_time(steps);
+    if (as_csv) {
+        io.out << t.csv();
+        return ok;
+    }
+    if (as_json) {
+        json::Value v = document("survival");
+        if (median) {
+            v.put("median_hours", *median);
+        }
+        v.put("steps", list);
+        io.out << v.str();
+        return ok;
+    }
+    io.out << "half through by " << (median ? text::fixed(*median, 1) + " h" : "never") << "\n\n"
+           << t.str();
     return ok;
 }
 
@@ -152,6 +186,8 @@ namespace bw::cli {
 int tags_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     bool as_csv = args.flag("csv");
+    bool survival = args.flag("survival");
+    auto svg_path = args.option("svg");
     telemetry::Antennas a;
     a.approach = text::lower(args.option("approach").value_or(a.approach));
     a.entrance = text::lower(args.option("entrance").value_or(a.entrance));
@@ -161,6 +197,31 @@ int tags_command(Args& args, Streams& io) {
         throw UsageError("the approach, entrance and exit are three antennas");
     }
     auto tracks = telemetry::tracks(telemetry::load(words[0]), a);
+    if (survival || svg_path) {
+        auto steps = telemetry::kaplan_meier(tracks);
+        if (svg_path) {
+            svg::Chart chart;
+            chart.title = "Fish still below the top of the pass";
+            chart.x_label = "hours after first coming to the weir";
+            chart.y_label = "share still below";
+            chart.y_min = 0;
+            chart.y_max = 1;
+            svg::Series line{"still below", {0}, {1}, svg::colour(0), false, false};
+            for (const telemetry::Step& s : steps) {
+                // a step: across at the old share, then down to the new
+                line.x.push_back(s.hours);
+                line.y.push_back(line.y.back());
+                line.x.push_back(s.hours);
+                line.y.push_back(s.below);
+            }
+            chart.series.push_back(line);
+            chart.levels.push_back({0.5, "half"});
+            save(*svg_path, chart.str());
+        }
+        if (survival) {
+            return survival_table(steps, as_json, as_csv, io);
+        }
+    }
     if (as_csv) {
         text::Table t({"tag", "approached", "entered", "exited", "last seen"});
         auto when = [](const std::optional<telemetry::Time>& x) {

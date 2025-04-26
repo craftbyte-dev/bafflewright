@@ -4,6 +4,7 @@
 
 #include "bafflewright/error.hpp"
 #include "bafflewright/hydraulics.hpp"
+#include "bafflewright/screen.hpp"
 #include "bafflewright/swim.hpp"
 #include "bafflewright/text.hpp"
 #include "bafflewright/units.hpp"
@@ -223,6 +224,80 @@ int pool_command(Args& args, Streams& io) {
                   });
     io.out << "\n" << t.str();
     return over ? findings : ok;
+}
+
+}  // namespace bw::cli
+
+namespace bw::cli {
+namespace {
+
+// young fish written as key:length, as salmon:12cm
+std::vector<screen::Limit> young_fish(const std::string& words) {
+    std::vector<screen::Limit> out;
+    for (const std::string& w : text::split(words, ',')) {
+        auto colon = w.find(':');
+        if (colon == std::string::npos) {
+            throw UsageError("--fish names young fish as key:length, as salmon:12cm, not " + w);
+        }
+        try {
+            const species::Species& s = species::find(w.substr(0, colon));
+            out.push_back(screen::limit(s, units::parse(w.substr(colon + 1), Kind::length)));
+        } catch (const InputError& e) {
+            throw UsageError("--fish: " + e.detail());
+        }
+    }
+    if (out.empty()) {
+        throw UsageError("--fish names one young fish or more");
+    }
+    return out;
+}
+
+}  // namespace
+
+int screen_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    double flow = needed(args, "flow", Kind::flow);
+    double depth = needed(args, "depth", Kind::length);
+    auto limits = young_fish(args.option("fish").value_or("salmon:12cm,brown-trout:6cm,eel:7cm"));
+    args.finish(0, 0);
+    screen::Governing g = screen::strictest(limits);
+    screen::Size size = screen::size_for(flow, g.approach, depth);
+    text::Table t({"fish", "length m", "approach m/s", "gap mm"});
+    json::Value list = json::Value::array();
+    for (const screen::Limit& l : limits) {
+        t.row({std::string(l.fish->key), text::fixed(l.length, 3), text::fixed(l.approach, 3),
+               text::fixed(1000 * l.gap, 1)});
+        json::Value v = json::Value::object();
+        v.put("fish", std::string(l.fish->key))
+            .put("length_m", l.length)
+            .put("approach_m_per_s", l.approach)
+            .put("gap_m", l.gap);
+        list.add(v);
+    }
+    if (as_json) {
+        json::Value v = document("screen");
+        v.put("flow_m3_per_s", flow)
+            .put("depth_m", depth)
+            .put("approach_m_per_s", g.approach)
+            .put("gap_m", g.gap)
+            .put("area_m2", size.area)
+            .put("width_m", size.width)
+            .put("fish", list);
+        io.out << v.str();
+        return ok;
+    }
+    facts(io.out, {
+                      {"intake", units::show(flow, Kind::flow) + ", " +
+                                     units::show(depth, Kind::length) + " deep at the screen"},
+                      {"approach", "at most " + units::show(g.approach, Kind::speed) + ", for " +
+                                       std::string(g.approach_by->key)},
+                      {"gaps", "at most " + text::fixed(1000 * g.gap, 1) + " mm, for " +
+                                   std::string(g.gap_by->key)},
+                      {"screen", units::show(size.area, Kind::area) + " wetted, " +
+                                     units::show(size.width, Kind::length) + " wide"},
+                  });
+    io.out << "\n" << t.str();
+    return ok;
 }
 
 }  // namespace bw::cli

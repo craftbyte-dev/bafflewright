@@ -37,6 +37,7 @@ add_library(bafflewright_core
   src/pass.cpp
   src/profile.cpp
   src/rating.cpp
+  src/screen.cpp
   src/site.cpp
   src/species.cpp
   src/svg.cpp

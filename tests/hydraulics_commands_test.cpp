@@ -67,3 +67,19 @@ TEST_CASE("pool gives the power a pool takes in against each fish's limit") {
     CHECK_THAT(calm.out, ContainsSubstring("least for all  3.8 m3"));
     CHECK(run({"pool", "--length", "2.6"}).code == bw::cli::usage);
 }
+
+TEST_CASE("screen sizes an intake's screen for the young fish it must keep out") {
+    Ran r = run({"screen", "--flow", "2", "--depth", "1.6"});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("intake    2.000 m3/s, 1.60 m deep at the screen\n"));
+    CHECK_THAT(r.out, ContainsSubstring("approach  at most 0.10 m/s, for eel"));
+    CHECK_THAT(r.out, ContainsSubstring("gaps      at most 4.2 mm, for eel"));
+    Ran smolts =
+        run({"screen", "--flow", "2", "--depth", "1.6", "--fish", "salmon:12cm", "--json"});
+    CHECK_THAT(smolts.out, ContainsSubstring("\"gap_m\": 0.0132"));
+    CHECK(run({"screen", "--flow", "2", "--depth", "1.6", "--fish", "salmon"}).code ==
+          bw::cli::usage);
+    CHECK(run({"screen", "--flow", "2", "--depth", "1.6", "--fish", "salmon:2m"}).code ==
+          bw::cli::usage);
+    CHECK(run({"screen", "--flow", "2"}).code == bw::cli::usage);
+}

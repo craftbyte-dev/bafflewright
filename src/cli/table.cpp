@@ -5,7 +5,7 @@
 namespace bw::cli {
 namespace {
 
-constexpr std::array<Command, 26> commands{{
+constexpr std::array<Command, 27> commands{{
     {"assess", "the days of each fish's run the pass works for it and draws it in",
      "SITE [--attraction PCT] [--target PCT] [--csv] [--json]",
      "Works out the water through the site file's pass on every day of its flow record, and for\n"
@@ -178,6 +178,14 @@ constexpr std::array<Command, 26> commands{{
      "With --distance, gives the fastest water it gets that far up, as through a culvert or a "
      "slot.",
      reach_command},
+    {"screen", "the screen an intake needs to keep young fish out",
+     "--flow FLOW --depth LENGTH [--fish LIST] [--json]",
+     "Sizes the screen across an intake taking --flow with --depth of water at it, for young fish\n"
+     "written as key:length, salmon:12cm,brown-trout:6cm,eel:7cm unless given: the water may come\n"
+     "at the screen no faster than the slowest of them cruises, so they swim away from it, and "
+     "its\n"
+     "gaps are no wider than the thinnest of them. Gives the wetted area and width that asks for.",
+     screen_command},
     {"site", "a weir's levels above and below it, and the head it holds, over the river's flows",
      "SITE [--json]",
      "Reads a site file, its weir, the rating of the water below it and the fish the river has,\n"
@@ -267,7 +275,7 @@ constexpr std::array<Command, 26> commands{{
 
 constexpr std::array<Group, 7> groups{{
     {"the fish", {"species", "swim", "reach", "leap", "needs", "", "", ""}},
-    {"water", {"weir", "slot", "opening", "pool", "", "", "", ""}},
+    {"water", {"weir", "slot", "opening", "pool", "screen", "", "", ""}},
     {"the river", {"site", "flows", "rating", "", "", "", "", ""}},
     {"designing a pass", {"vslot", "weirs", "denil", "bypass", "profile", "assess", "", ""}},
     {"barriers", {"barrier", "culvert", "network", "priority", "", "", "", ""}},

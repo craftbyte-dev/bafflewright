@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <string>
 
 #include "bafflewright/error.hpp"
@@ -259,9 +260,23 @@ int screen_command(Args& args, Streams& io) {
     double flow = needed(args, "flow", Kind::flow);
     double depth = needed(args, "depth", Kind::length);
     auto limits = young_fish(args.option("fish").value_or("salmon:12cm,brown-trout:6cm,eel:7cm"));
+    auto thickness = args.quantity("bars", Kind::length);
+    double angle = args.number("angle").value_or(90);
+    std::string shape_word = args.option("shape").value_or("rectangular");
     args.finish(0, 0);
     screen::Governing g = screen::strictest(limits);
     screen::Size size = screen::size_for(flow, g.approach, depth);
+    std::optional<screen::Bars> bars;
+    if (thickness) {
+        try {
+            // the gap rounded down to a whole half millimetre, as racks are made
+            double gap = std::floor(g.gap * 2000) / 2000;
+            bars = screen::Bars{gap, *thickness, screen::shape_named(shape_word), angle};
+            screen::open_share(*bars);
+        } catch (const InputError& e) {
+            throw UsageError(e.detail());
+        }
+    }
     text::Table t({"fish", "length m", "approach m/s", "gap mm"});
     json::Value list = json::Value::array();
     for (const screen::Limit& l : limits) {
@@ -274,15 +289,28 @@ int screen_command(Args& args, Streams& io) {
             .put("gap_m", l.gap);
         list.add(v);
     }
+    // a leaning rack faces the flow with more of its area, the approach square to it the same
+    double lean = bars ? 1 / std::sin(bars->angle * units::pi / 180) : 1;
     if (as_json) {
         json::Value v = document("screen");
         v.put("flow_m3_per_s", flow)
             .put("depth_m", depth)
             .put("approach_m_per_s", g.approach)
             .put("gap_m", g.gap)
-            .put("area_m2", size.area)
-            .put("width_m", size.width)
+            .put("area_m2", size.area * lean)
+            .put("width_m", size.width * lean)
             .put("fish", list);
+        if (bars) {
+            v.put("bar_gap_m", bars->gap)
+                .put("bar_thickness_m", bars->thickness)
+                .put("bar_shape", screen::shape_name(bars->shape))
+                .put("angle_degrees", bars->angle)
+                .put("open_share", screen::open_share(*bars))
+                .put("through_gaps_m_per_s", screen::through_gaps(*bars, g.approach))
+                .put("head_loss_m", screen::head_loss(*bars, g.approach))
+                .put("sweeping_m_per_s",
+                     screen::sweeping(*bars, g.approach / std::sin(bars->angle * units::pi / 180)));
+        }
         io.out << v.str();
         return ok;
     }
@@ -293,9 +321,27 @@ int screen_command(Args& args, Streams& io) {
                                        std::string(g.approach_by->key)},
                       {"gaps", "at most " + text::fixed(1000 * g.gap, 1) + " mm, for " +
                                    std::string(g.gap_by->key)},
-                      {"screen", units::show(size.area, Kind::area) + " wetted, " +
-                                     units::show(size.width, Kind::length) + " wide"},
+                      {"screen", units::show(size.area * lean, Kind::area) + " wetted, " +
+                                     units::show(size.width * lean, Kind::length) + " wide"},
                   });
+    if (bars) {
+        double along = g.approach / std::sin(bars->angle * units::pi / 180);
+        std::vector<std::pair<std::string, std::string>> rows{
+            {"bars", text::fixed(1000 * bars->thickness, 1) + " mm " +
+                         screen::shape_name(bars->shape) + " with " +
+                         text::fixed(1000 * bars->gap, 1) + " mm gaps"},
+            {"open", text::fixed(100 * screen::open_share(*bars), 0) + "% of the rack"},
+            {"through the gaps", units::show(screen::through_gaps(*bars, g.approach), Kind::speed)},
+            {"head lost", text::fixed(1000 * screen::head_loss(*bars, g.approach), 1) + " mm"},
+        };
+        if (bars->angle < 90) {
+            rows.emplace_back("sweeping", units::show(screen::sweeping(*bars, along), Kind::speed) +
+                                              " along the rack at " + text::fixed(bars->angle, 0) +
+                                              " degrees");
+        }
+        io.out << "\n";
+        facts(io.out, rows);
+    }
     io.out << "\n" << t.str();
     return ok;
 }

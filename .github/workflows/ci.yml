@@ -180,6 +180,7 @@ jobs:
           $bin tags examples/mill-brook-tags.csv --survival --svg out/survival.svg
           $bin screen --flow 2 --depth 1.6
           $bin screen --flow 2 --depth 1.6 --fish salmon:12cm --json > out/screen.json
+          $bin screen --flow 2 --depth 1.6 --bars 8mm --angle 30 --shape teardrop
           expect 2 $bin
           expect 2 $bin convert
           expect 2 $bin specise

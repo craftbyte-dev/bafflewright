@@ -83,3 +83,23 @@ TEST_CASE("screen sizes an intake's screen for the young fish it must keep out")
           bw::cli::usage);
     CHECK(run({"screen", "--flow", "2"}).code == bw::cli::usage);
 }
+
+TEST_CASE("screen with a rack of bars, square or leaning") {
+    Ran r =
+        run({"screen", "--flow", "2", "--depth", "1.6", "--fish", "salmon:12cm", "--bars", "8mm"});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, ContainsSubstring("bars              8.0 mm rectangular with 13.0 mm gaps"));
+    CHECK_THAT(r.out, ContainsSubstring("open              62% of the rack"));
+    CHECK_THAT(r.out, ContainsSubstring("head lost         "));
+    CHECK(r.out.find("sweeping") == std::string::npos);
+    Ran lean = run({"screen", "--flow", "2", "--depth", "1.6", "--fish", "salmon:12cm", "--bars",
+                    "8mm", "--angle", "30", "--shape", "teardrop", "--json"});
+    CHECK_THAT(lean.out, ContainsSubstring("\"bar_shape\": \"teardrop\""));
+    CHECK_THAT(lean.out, ContainsSubstring("\"sweeping_m_per_s\": "));
+    CHECK(
+        run({"screen", "--flow", "2", "--depth", "1.6", "--bars", "8mm", "--shape", "oval"}).code ==
+        bw::cli::usage);
+    CHECK(
+        run({"screen", "--flow", "2", "--depth", "1.6", "--bars", "8mm", "--angle", "120"}).code ==
+        bw::cli::usage);
+}

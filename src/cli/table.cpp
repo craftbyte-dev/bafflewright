@@ -179,12 +179,20 @@ constexpr std::array<Command, 27> commands{{
      "slot.",
      reach_command},
     {"screen", "the screen an intake needs to keep young fish out",
-     "--flow FLOW --depth LENGTH [--fish LIST] [--json]",
+     "--flow FLOW --depth LENGTH [--fish LIST] [--bars LENGTH] [--shape SHAPE] [--angle DEGREES] "
+     "[--json]",
      "Sizes the screen across an intake taking --flow with --depth of water at it, for young fish\n"
      "written as key:length, salmon:12cm,brown-trout:6cm,eel:7cm unless given: the water may come\n"
      "at the screen no faster than the slowest of them cruises, so they swim away from it, and "
      "its\n"
-     "gaps are no wider than the thinnest of them. Gives the wetted area and width that asks for.",
+     "gaps are no wider than the thinnest of them. Gives the wetted area and width that asks for.\n"
+     "--bars, a bar's thickness, makes the screen a rack with the gaps the fish ask for: gives "
+     "its\n"
+     "open area, the speed through its gaps and the head it loses by Kirschmer for bars of "
+     "--shape,\n"
+     "rectangular, rounded-front, rounded or teardrop. A rack leaning at --angle degrees to the "
+     "flow,\n"
+     "90 unless given, is the longer for it and sweeps fish along it to a bypass.",
      screen_command},
     {"site", "a weir's levels above and below it, and the head it holds, over the river's flows",
      "SITE [--json]",

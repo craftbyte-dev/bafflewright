@@ -5,7 +5,7 @@
 namespace bw::cli {
 namespace {
 
-constexpr std::array<Command, 27> commands{{
+constexpr std::array<Command, 28> commands{{
     {"assess", "the days of each fish's run the pass works for it and draws it in",
      "SITE [--attraction PCT] [--target PCT] [--csv] [--json]",
      "Works out the water through the site file's pass on every day of its flow record, and for\n"
@@ -18,6 +18,18 @@ constexpr std::array<Command, 27> commands{{
      "or too rough. Exits 3 when a fish finds it working on fewer than --target per cent, 90.\n"
      "--csv gives each fish's days and the days lost to each fault for a spreadsheet.",
      assess_command},
+    {"attraction",
+     "the pass's share of the river at its flows, the water it lacks to draw fish, and its "
+     "entrance jet",
+     "SITE [--share PCT] [--json]",
+     "Works out the flow through the site file's pass at seven of the river's flows over the "
+     "months\n"
+     "its fish run, from the one it is above on 95 per cent of their days to the one on 10, and\n"
+     "the more the pass needs to take --share per cent of the river, 5 unless given, as fish find\n"
+     "an entrance by the flow from it. Says whether the jet from the entrance is one every fish\n"
+     "notices, half its cruising speed, and the weakest swims into, four fifths of its burst.\n"
+     "Exits 3 when the pass lacks water at a flow.",
+     attraction_command},
     {"barrier", "how well each fish gets past a weir, a ford or a sill, as a survey scores it",
      "--drop LENGTH [--depth LENGTH] [--slope SLOPE] [--pool LENGTH] [--name NAME] [--fish LIST] "
      "[--temperature TEMP] [--json]",
@@ -285,7 +297,8 @@ constexpr std::array<Group, 7> groups{{
     {"the fish", {"species", "swim", "reach", "leap", "needs", "", "", ""}},
     {"water", {"weir", "slot", "opening", "pool", "screen", "", "", ""}},
     {"the river", {"site", "flows", "rating", "", "", "", "", ""}},
-    {"designing a pass", {"vslot", "weirs", "denil", "bypass", "profile", "assess", "", ""}},
+    {"designing a pass",
+     {"vslot", "weirs", "denil", "bypass", "profile", "assess", "attraction", ""}},
     {"barriers", {"barrier", "culvert", "network", "priority", "", "", "", ""}},
     {"watching it work", {"counts", "tags", "", "", "", "", "", ""}},
     {"about", {"convert", "units", "", "", "", "", "", ""}},

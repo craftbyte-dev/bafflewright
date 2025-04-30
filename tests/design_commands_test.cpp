@@ -197,3 +197,17 @@ TEST_CASE("culvert gives each fish's way through a road culvert") {
                ContainsSubstring("\"verdict\": \"too fast\""));
     CHECK(run({"culvert", "--length", "12"}).code == bw::cli::usage);
 }
+
+TEST_CASE("attraction gives the pass's share of the river and the water it lacks") {
+    Ran r = run({"attraction", example("mill-brook.ini")});
+    CHECK(r.code == bw::cli::findings);
+    CHECK_THAT(r.out, StartsWith("site          Mill Brook mill weir\n"
+                                 "wanted        5.0% of the river through the pass\n"));
+    CHECK_THAT(r.out, ContainsSubstring("flow  river m3/s  pass m3/s  share"));
+    CHECK_THAT(r.out, ContainsSubstring("\nQ95 "));
+    CHECK_THAT(r.out, ContainsSubstring("an attraction channel beside its entrance"));
+    Ran low = run({"attraction", example("mill-brook.ini"), "--share", "1", "--json"});
+    CHECK(low.code == bw::cli::ok);
+    CHECK_THAT(low.out, ContainsSubstring("\"extra_m3_per_s\": 0.0"));
+    CHECK(run({"attraction", example("mill-brook.ini"), "--share", "100"}).code == bw::cli::usage);
+}

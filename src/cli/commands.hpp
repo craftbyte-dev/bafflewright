@@ -70,6 +70,7 @@ design::Range site_range(const site::File& f, const std::vector<const species::S
 double temperature_option(Args& args);
 
 int assess_command(Args& args, Streams& io);
+int attraction_command(Args& args, Streams& io);
 int barrier_command(Args& args, Streams& io);
 int bypass_command(Args& args, Streams& io);
 int convert_command(Args& args, Streams& io);

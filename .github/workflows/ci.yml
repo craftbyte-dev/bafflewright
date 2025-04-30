@@ -181,6 +181,8 @@ jobs:
           $bin screen --flow 2 --depth 1.6
           $bin screen --flow 2 --depth 1.6 --fish salmon:12cm --json > out/screen.json
           $bin screen --flow 2 --depth 1.6 --bars 8mm --angle 30 --shape teardrop
+          expect 3 $bin attraction examples/mill-brook.ini
+          $bin attraction examples/mill-brook.ini --share 1 --json > out/attraction.json
           expect 2 $bin
           expect 2 $bin convert
           expect 2 $bin specise

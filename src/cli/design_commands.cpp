@@ -674,3 +674,79 @@ int culvert_command(Args& args, Streams& io) {
 }
 
 }  // namespace bw::cli
+
+namespace bw::cli {
+
+int attraction_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    double share = percent(args, "share", 0.05);
+    std::vector<std::string> words = args.finish(1, 1, "the site file");
+    site::File f = site::load(words[0]);
+    pass::Pass p = pass::of(f);
+    if (f.site.flows_path.empty()) {
+        throw InputError("the site file names no flow record, so the river's flows are not known");
+    }
+    flows::Record record = flows::load(f.site.flows_path);
+    flows::Record season = record.months(species::months_of(f.site.fish));
+    // the jet at the entrance must be one the fish notice and can swim into
+    double sensed = 0;
+    double strongest = 1e9;
+    for (const species::Species* s : f.site.fish) {
+        sensed = std::max(sensed, 0.5 * swim::cruising_speed(*s));
+        strongest = std::min(strongest, 0.8 * swim::burst_speed(*s, f.site.temperature));
+    }
+    text::Table t({"flow", "river m3/s", "pass m3/s", "share", "more needed", "jet m/s", "jet"});
+    json::Value list = json::Value::array();
+    int short_days = 0;
+    constexpr std::array<double, 7> at{0.95, 0.80, 0.70, 0.50, 0.30, 0.20, 0.10};
+    for (double q_share : at) {
+        double river = season.exceeded(q_share);
+        profile::Profile pr = profile::at(f.site, p, river);
+        double extra = std::max(0.0, share * river - pr.flow);
+        double jet = pr.slots.empty() ? 0 : pr.slots.back().jet;
+        std::string verdict = pr.slots.empty()  ? "none"
+                              : jet < sensed    ? "too weak to notice"
+                              : jet > strongest ? "too strong to enter"
+                                                : "good";
+        short_days += extra > 0 ? 1 : 0;
+        std::string name = "Q" + text::fixed(100 * q_share, 0);
+        t.row({name, text::fixed(river, 3), text::fixed(pr.flow, 3),
+               text::fixed(100 * pr.flow / river, 1) + "%", text::fixed(extra, 3),
+               text::fixed(jet, 2), verdict});
+        json::Value v = json::Value::object();
+        v.put("exceeded", name)
+            .put("river_m3_per_s", river)
+            .put("pass_m3_per_s", pr.flow)
+            .put("share", pr.flow / river)
+            .put("extra_m3_per_s", extra)
+            .put("entrance_jet_m_per_s", jet)
+            .put("jet", verdict);
+        list.add(v);
+    }
+    if (as_json) {
+        json::Value v = document("attraction");
+        v.put("site", f.site.name)
+            .put("share_wanted", share)
+            .put("jet_least_m_per_s", sensed)
+            .put("jet_most_m_per_s", strongest)
+            .put("flows", list);
+        io.out << v.str();
+        return short_days ? findings : ok;
+    }
+    facts(io.out, {
+                      {"site", f.site.name},
+                      {"wanted", text::fixed(100 * share, 1) + "% of the river through the pass"},
+                      {"entrance jet", units::show(sensed, Kind::speed) + " to " +
+                                           units::show(strongest, Kind::speed) +
+                                           ", noticed by every fish and entered by the weakest"},
+                  });
+    io.out << "\n" << t.str();
+    if (short_days) {
+        io.out << "\nThe pass needs more water to draw fish at " << short_days
+               << (short_days == 1 ? " flow" : " flows")
+               << " of the seven: an attraction channel beside its entrance.\n";
+    }
+    return short_days ? findings : ok;
+}
+
+}  // namespace bw::cli

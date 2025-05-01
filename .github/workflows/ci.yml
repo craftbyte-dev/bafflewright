@@ -183,6 +183,8 @@ jobs:
           $bin screen --flow 2 --depth 1.6 --bars 8mm --angle 30 --shape teardrop
           expect 3 $bin attraction examples/mill-brook.ini
           $bin attraction examples/mill-brook.ini --share 1 --json > out/attraction.json
+          $bin cost examples/mill-brook.ini
+          $bin cost examples/ford-weir.ini --concrete 600 --json > out/cost.json
           expect 2 $bin
           expect 2 $bin convert
           expect 2 $bin specise

@@ -5,7 +5,7 @@
 namespace bw::cli {
 namespace {
 
-constexpr std::array<Command, 28> commands{{
+constexpr std::array<Command, 29> commands{{
     {"assess", "the days of each fish's run the pass works for it and draws it in",
      "SITE [--attraction PCT] [--target PCT] [--csv] [--json]",
      "Works out the water through the site file's pass on every day of its flow record, and for\n"
@@ -59,6 +59,16 @@ constexpr std::array<Command, 28> commands{{
      "Reads a quantity, as 35cfs or 15cm, and gives it in every unit the program reads for its\n"
      "kind. A bare number needs --kind, one of the kinds bafflewright units lists.",
      convert_command},
+    {"cost", "what a site's pass takes to build and what it costs",
+     "SITE [--dig PRICE] [--concrete PRICE] [--shutters PRICE] [--contingency PCT] [--json]",
+     "Works out the quantities of the site file's pass as a concrete channel: the ground dug out,\n"
+     "the concrete of its floor, side walls and cross walls, and the shuttering, its walls as high "
+     "as\n"
+     "the deepest water over its flows and a freeboard of 0.3 m. Prices them at --dig a cubic "
+     "metre,\n"
+     "25 unless given, --concrete, 420, and --shutters a square metre, 55, and adds --contingency\n"
+     "per cent, 30, for design and what is not foreseen. Gives the cost for each metre of head.",
+     cost_command},
     {"counts", "the runs a fish counter saw: how many fish went up each year, and when",
      "COUNTS [--flows RECORD] [--fish LIST] [--csv] [--json]",
      "Reads a fish counter's daily counts, a date, a species and the fish that went up and came\n"
@@ -298,7 +308,7 @@ constexpr std::array<Group, 7> groups{{
     {"water", {"weir", "slot", "opening", "pool", "screen", "", "", ""}},
     {"the river", {"site", "flows", "rating", "", "", "", "", ""}},
     {"designing a pass",
-     {"vslot", "weirs", "denil", "bypass", "profile", "assess", "attraction", ""}},
+     {"vslot", "weirs", "denil", "bypass", "profile", "assess", "attraction", "cost"}},
     {"barriers", {"barrier", "culvert", "network", "priority", "", "", "", ""}},
     {"watching it work", {"counts", "tags", "", "", "", "", "", ""}},
     {"about", {"convert", "units", "", "", "", "", "", ""}},

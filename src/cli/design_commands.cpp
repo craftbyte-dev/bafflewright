@@ -4,6 +4,7 @@
 
 #include "bafflewright/assess.hpp"
 #include "bafflewright/bypass.hpp"
+#include "bafflewright/cost.hpp"
 #include "bafflewright/culvert.hpp"
 #include "bafflewright/denil.hpp"
 #include "bafflewright/design.hpp"
@@ -747,6 +748,76 @@ int attraction_command(Args& args, Streams& io) {
                << " of the seven: an attraction channel beside its entrance.\n";
     }
     return short_days ? findings : ok;
+}
+
+}  // namespace bw::cli
+
+namespace bw::cli {
+
+int cost_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    cost::Rates rates;
+    rates.concrete = args.number("concrete").value_or(rates.concrete);
+    rates.dig = args.number("dig").value_or(rates.dig);
+    rates.shutters = args.number("shutters").value_or(rates.shutters);
+    rates.contingency = percent(args, "contingency", rates.contingency);
+    std::vector<std::string> words = args.finish(1, 1, "the site file");
+    site::File f = site::load(words[0]);
+    pass::Pass p = pass::of(f);
+    // the deepest the water stands over a sill across the flows the pass must work over
+    double water = 0;
+    design::Range r = site_range(f, f.site.fish, 0.95, 0.10);
+    for (int i = 0; i <= 20; ++i) {
+        double q = r.low_flow * std::pow(r.high_flow / r.low_flow, i / 20.0);
+        for (const profile::Slot& s : profile::at(f.site, p, q).slots) {
+            water = std::max(water, s.depth);
+        }
+    }
+    if (!(water > 0)) {
+        throw InputError("the pass is dry over all its flows, so its walls have no height");
+    }
+    cost::Quantities quantities = cost::of(p, water);
+    cost::Price price = cost::price(quantities, rates);
+    double head = p.exit_floor - p.entrance_floor + p.step();
+    if (as_json) {
+        json::Value v = document("cost");
+        v.put("site", f.site.name)
+            .put("length_m", quantities.length)
+            .put("height_m", quantities.height)
+            .put("dig_m3", quantities.dig)
+            .put("concrete_m3", quantities.concrete())
+            .put("shutters_m2", quantities.shutters)
+            .put("dig", price.dig)
+            .put("concrete", price.concrete)
+            .put("shutters", price.shutters)
+            .put("works", price.works)
+            .put("total", price.total)
+            .put("per_metre_of_head", price.total / head);
+        io.out << v.str();
+        return ok;
+    }
+    text::Table t({"item", "quantity", "rate", "cost"});
+    t.row({"digging", text::fixed(quantities.dig, 0) + " m3", text::fixed(rates.dig, 0),
+           text::fixed(price.dig, 0)});
+    t.row({"concrete", text::fixed(quantities.concrete(), 1) + " m3",
+           text::fixed(rates.concrete, 0), text::fixed(price.concrete, 0)});
+    t.row({"shuttering", text::fixed(quantities.shutters, 0) + " m2",
+           text::fixed(rates.shutters, 0), text::fixed(price.shutters, 0)});
+    t.row({"the works", "", "", text::fixed(price.works, 0)});
+    t.row({"contingency", text::fixed(100 * rates.contingency, 0) + "%", "",
+           text::fixed(price.total - price.works, 0)});
+    t.row({"total", "", "", text::fixed(price.total, 0)});
+    facts(io.out, {
+                      {"site", f.site.name},
+                      {"pass", std::string(pass::type_name(p.type)) + ", " + m(quantities.length) +
+                                   " long, walls " + m(quantities.height) + " high"},
+                      {"concrete", text::fixed(quantities.floor, 1) + " m3 floor, " +
+                                       text::fixed(quantities.sides, 1) + " m3 side walls, " +
+                                       text::fixed(quantities.cross, 1) + " m3 cross walls"},
+                  });
+    io.out << "\n" << t.str() << "\n";
+    facts(io.out, {{"per metre of head", text::fixed(price.total / head, 0)}});
+    return ok;
 }
 
 }  // namespace bw::cli

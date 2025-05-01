@@ -22,6 +22,7 @@ add_library(bafflewright_core
   src/assess.cpp
   src/barrier.cpp
   src/bypass.cpp
+  src/cost.cpp
   src/counts.cpp
   src/csv.cpp
   src/culvert.cpp

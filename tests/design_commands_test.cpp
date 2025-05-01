@@ -211,3 +211,19 @@ TEST_CASE("attraction gives the pass's share of the river and the water it lacks
     CHECK_THAT(low.out, ContainsSubstring("\"extra_m3_per_s\": 0.0"));
     CHECK(run({"attraction", example("mill-brook.ini"), "--share", "100"}).code == bw::cli::usage);
 }
+
+TEST_CASE("cost prices the site's pass") {
+    Ran r = run({"cost", example("mill-brook.ini")});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("site      Mill Brook mill weir\n"
+                                 "pass      vertical-slot, 60.80 m long, walls "));
+    CHECK_THAT(r.out, ContainsSubstring("item         quantity  rate    cost"));
+    CHECK_THAT(r.out, ContainsSubstring("contingency  30%"));
+    CHECK_THAT(r.out, ContainsSubstring("per metre of head  "));
+    Ran dear = run(
+        {"cost", example("mill-brook.ini"), "--concrete", "600", "--contingency", "40", "--json"});
+    CHECK_THAT(dear.out, ContainsSubstring("\"total\": "));
+    Ran weirs = run({"cost", example("ford-weir.ini")});
+    CHECK_THAT(weirs.out, ContainsSubstring("pool-weir, 18.00 m long"));
+    CHECK(run({"cost", example("mill-brook.ini"), "--contingency", "100"}).code == bw::cli::usage);
+}

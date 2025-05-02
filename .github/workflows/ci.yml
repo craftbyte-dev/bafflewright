@@ -185,6 +185,9 @@ jobs:
           $bin attraction examples/mill-brook.ini --share 1 --json > out/attraction.json
           $bin cost examples/mill-brook.ini
           $bin cost examples/ford-weir.ini --concrete 600 --json > out/cost.json
+          $bin check examples/mill-brook.ini
+          $bin check examples/ford-weir.ini --json > out/check.json
+          $bin check --rules
           expect 2 $bin
           expect 2 $bin convert
           expect 2 $bin specise

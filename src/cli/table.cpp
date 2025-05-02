@@ -5,7 +5,7 @@
 namespace bw::cli {
 namespace {
 
-constexpr std::array<Command, 29> commands{{
+constexpr std::array<Command, 30> commands{{
     {"assess", "the days of each fish's run the pass works for it and draws it in",
      "SITE [--attraction PCT] [--target PCT] [--csv] [--json]",
      "Works out the water through the site file's pass on every day of its flow record, and for\n"
@@ -55,6 +55,13 @@ constexpr std::array<Command, 29> commands{{
      "each of --fish whether the water is deep and calm enough and slow enough to swim from one\n"
      "stone to the next; exits 3 when one is held back.",
      bypass_command},
+    {"check", "a site's pass checked against the rules a pass must keep", "SITE [--rules] [--json]",
+     "Checks the site file's pass against each rule: its steps, slots and pools against what its\n"
+     "fish need; its exit and entrance sills against the water above and below the weir at the "
+     "low\n"
+     "flow of the months they run; the head it climbs; and that the flow record holds a year and\n"
+     "every month the fish run. --rules lists the rules. Exits 3 when the pass breaks one.",
+     check_command},
     {"convert", "a quantity in every unit of its kind", "QUANTITY [--kind KIND] [--json]",
      "Reads a quantity, as 35cfs or 15cm, and gives it in every unit the program reads for its\n"
      "kind. A bare number needs --kind, one of the kinds bafflewright units lists.",
@@ -303,7 +310,7 @@ constexpr std::array<Command, 29> commands{{
      weirs_command},
 }};
 
-constexpr std::array<Group, 7> groups{{
+constexpr std::array<Group, 8> groups{{
     {"the fish", {"species", "swim", "reach", "leap", "needs", "", "", ""}},
     {"water", {"weir", "slot", "opening", "pool", "screen", "", "", ""}},
     {"the river", {"site", "flows", "rating", "", "", "", "", ""}},
@@ -311,6 +318,7 @@ constexpr std::array<Group, 7> groups{{
      {"vslot", "weirs", "denil", "bypass", "profile", "assess", "attraction", "cost"}},
     {"barriers", {"barrier", "culvert", "network", "priority", "", "", "", ""}},
     {"watching it work", {"counts", "tags", "", "", "", "", "", ""}},
+    {"reports", {"check", "", "", "", "", "", "", ""}},
     {"about", {"convert", "units", "", "", "", "", "", ""}},
 }};
 

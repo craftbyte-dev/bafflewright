@@ -14,6 +14,7 @@ add_executable(bafflewright_tests
   barrier_commands_test.cpp
   barrier_test.cpp
   bypass_test.cpp
+  check_test.cpp
   cli_test.cpp
   cost_test.cpp
   counts_test.cpp
@@ -35,6 +36,7 @@ add_executable(bafflewright_tests
   pass_test.cpp
   profile_test.cpp
   rating_test.cpp
+  report_commands_test.cpp
   river_commands_test.cpp
   screen_test.cpp
   site_test.cpp

@@ -22,6 +22,7 @@ add_library(bafflewright_core
   src/assess.cpp
   src/barrier.cpp
   src/bypass.cpp
+  src/check.cpp
   src/cost.cpp
   src/counts.cpp
   src/csv.cpp
@@ -67,6 +68,7 @@ add_library(bafflewright_cli
   src/cli/fish_commands.cpp
   src/cli/hydraulics_commands.cpp
   src/cli/monitoring_commands.cpp
+  src/cli/report_commands.cpp
   src/cli/river_commands.cpp
   src/cli/table.cpp)
 add_library(bafflewright::cli ALIAS bafflewright_cli)

@@ -5,7 +5,7 @@
 namespace bw::cli {
 namespace {
 
-constexpr std::array<Command, 30> commands{{
+constexpr std::array<Command, 31> commands{{
     {"assess", "the days of each fish's run the pass works for it and draws it in",
      "SITE [--attraction PCT] [--target PCT] [--csv] [--json]",
      "Works out the water through the site file's pass on every day of its flow record, and for\n"
@@ -207,6 +207,16 @@ constexpr std::array<Command, 30> commands{{
      "With --distance, gives the fastest water it gets that far up, as through a culvert or a "
      "slot.",
      reach_command},
+    {"report",
+     "a site's pass written up in Markdown: its fish, river, water, season, checks and cost",
+     "SITE [--out FILE]",
+     "Writes up the site file's pass as a Markdown document: the fish it is for and what they "
+     "need\n"
+     "of it, the flows it must work over, the water through it at the low, middle and high flows,\n"
+     "the days of each fish's run it works and draws it in, the rules it breaks and what it "
+     "costs.\n"
+     "--out writes it to a file.",
+     report_command},
     {"screen", "the screen an intake needs to keep young fish out",
      "--flow FLOW --depth LENGTH [--fish LIST] [--bars LENGTH] [--shape SHAPE] [--angle DEGREES] "
      "[--json]",
@@ -318,7 +328,7 @@ constexpr std::array<Group, 8> groups{{
      {"vslot", "weirs", "denil", "bypass", "profile", "assess", "attraction", "cost"}},
     {"barriers", {"barrier", "culvert", "network", "priority", "", "", "", ""}},
     {"watching it work", {"counts", "tags", "", "", "", "", "", ""}},
-    {"reports", {"check", "", "", "", "", "", "", ""}},
+    {"reports", {"check", "report", "", "", "", "", "", ""}},
     {"about", {"convert", "units", "", "", "", "", "", ""}},
 }};
 

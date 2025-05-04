@@ -1,5 +1,6 @@
 #include <cstdio>
 #include <fstream>
+#include <iterator>
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
@@ -44,4 +45,25 @@ TEST_CASE("check lists its rules") {
     CHECK_THAT(r.out, StartsWith("rule      says\nstep      no step between pools"));
     CHECK_THAT(run({"check", "--rules", "--json"}).out, ContainsSubstring("\"rule\": \"season\""));
     CHECK(run({"check"}).code == bw::cli::usage);
+}
+
+TEST_CASE("report writes a site's pass up in Markdown") {
+    Ran r = run({"report", example("mill-brook.ini")});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("# Mill Brook mill weir\n\nA vertical-slot pass of 20 slots"));
+    CHECK_THAT(r.out,
+               ContainsSubstring("## The fish\n\n| fish | runs | length | step | burst |\n"));
+    CHECK_THAT(r.out, ContainsSubstring("| Atlantic salmon | Apr to Dec | 0.90 m |"));
+    CHECK_THAT(r.out, ContainsSubstring("## The season"));
+    CHECK_THAT(r.out, ContainsSubstring("The pass keeps every rule."));
+    CHECK_THAT(r.out, ContainsSubstring("## Cost\n\nAbout "));
+    std::string path = "report-test.md";
+    Ran w = run({"report", example("ford-weir.ini"), "--out", path});
+    CHECK(w.out == "wrote " + path + "\n");
+    std::ifstream in(path);
+    std::string md((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    in.close();
+    std::remove(path.c_str());
+    CHECK_THAT(md, StartsWith("# Ford weir\n"));
+    CHECK(run({"report"}).code == bw::cli::usage);
 }

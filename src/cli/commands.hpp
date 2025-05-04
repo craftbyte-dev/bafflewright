@@ -89,6 +89,7 @@ int priority_command(Args& args, Streams& io);
 int profile_command(Args& args, Streams& io);
 int rating_command(Args& args, Streams& io);
 int reach_command(Args& args, Streams& io);
+int report_command(Args& args, Streams& io);
 int screen_command(Args& args, Streams& io);
 int site_command(Args& args, Streams& io);
 int slot_command(Args& args, Streams& io);

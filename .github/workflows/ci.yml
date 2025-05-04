@@ -188,6 +188,8 @@ jobs:
           $bin check examples/mill-brook.ini
           $bin check examples/ford-weir.ini --json > out/check.json
           $bin check --rules
+          $bin report examples/mill-brook.ini --out out/mill-brook.md
+          $bin report examples/ford-weir.ini > out/ford-weir.md
           expect 2 $bin
           expect 2 $bin convert
           expect 2 $bin specise

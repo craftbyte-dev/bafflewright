@@ -45,6 +45,7 @@ add_executable(bafflewright_tests
   swim_test.cpp
   telemetry_test.cpp
   text_test.cpp
+  topics_test.cpp
   units_test.cpp)
 target_link_libraries(bafflewright_tests PRIVATE bafflewright::cli Catch2::Catch2WithMain)
 target_include_directories(bafflewright_tests PRIVATE ${PROJECT_SOURCE_DIR}/src/cli)

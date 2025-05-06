@@ -190,6 +190,13 @@ jobs:
           $bin check --rules
           $bin report examples/mill-brook.ini --out out/mill-brook.md
           $bin report examples/ford-weir.ini > out/ford-weir.md
+          $bin explain
+          $bin explain vertical-slot
+          $bin explain --all > /dev/null
+          $bin explain --json > out/explain.json
+          expect 2 $bin explain slots
+          $bin completion > out/bafflewright.bash
+          bash -n out/bafflewright.bash
           expect 2 $bin
           expect 2 $bin convert
           expect 2 $bin specise

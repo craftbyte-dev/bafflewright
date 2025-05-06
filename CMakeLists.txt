@@ -46,6 +46,7 @@ add_library(bafflewright_core
   src/swim.cpp
   src/telemetry.cpp
   src/text.cpp
+  src/topics.cpp
   src/units.cpp)
 add_library(bafflewright::core ALIAS bafflewright_core)
 configure_file(cmake/templates/version.hpp.in
@@ -65,6 +66,7 @@ add_library(bafflewright_cli
   src/cli/cli.cpp
   src/cli/common.cpp
   src/cli/design_commands.cpp
+  src/cli/explain_commands.cpp
   src/cli/fish_commands.cpp
   src/cli/hydraulics_commands.cpp
   src/cli/monitoring_commands.cpp

@@ -5,7 +5,7 @@
 namespace bw::cli {
 namespace {
 
-constexpr std::array<Command, 31> commands{{
+constexpr std::array<Command, 33> commands{{
     {"assess", "the days of each fish's run the pass works for it and draws it in",
      "SITE [--attraction PCT] [--target PCT] [--csv] [--json]",
      "Works out the water through the site file's pass on every day of its flow record, and for\n"
@@ -62,6 +62,10 @@ constexpr std::array<Command, 31> commands{{
      "flow of the months they run; the head it climbs; and that the flow record holds a year and\n"
      "every month the fish run. --rules lists the rules. Exits 3 when the pass breaks one.",
      check_command},
+    {"completion", "a bash completion script for the program", "[bash]",
+     "Writes a script that completes the program's commands and each command's options in bash.\n"
+     "Load it with: source <(bafflewright completion)",
+     completion_command},
     {"convert", "a quantity in every unit of its kind", "QUANTITY [--kind KIND] [--json]",
      "Reads a quantity, as 35cfs or 15cm, and gives it in every unit the program reads for its\n"
      "kind. A bare number needs --kind, one of the kinds bafflewright units lists.",
@@ -110,6 +114,18 @@ constexpr std::array<Command, 31> commands{{
      "water\n"
      "before tiring at --temperature, with a resting pool between two flights.",
      denil_command},
+    {"explain", "short notes on the ideas the program rests on",
+     "[TOPIC] [--search WORD] [--all] [--json]",
+     "With no topic lists the topics; with one prints its note: how fast a fish swims and how "
+     "long\n"
+     "it holds a speed, the step between pools and the power a pool takes in, each kind of pass, "
+     "how\n"
+     "fish find a pass, flow duration and rating curves, barrier scores and the connectivity "
+     "index,\n"
+     "Kaplan and Meier's estimate and intake screens. --search lists the topics that mention a "
+     "word;\n"
+     "--all prints every note.",
+     explain_command},
     {"flows", "a river's flow record: its mean, the flows it is above and its months",
      "RECORD [--fish LIST] [--svg FILE] [--csv] [--json]",
      "Reads a record of daily mean flows, a date column and a flow column whose name may give its\n"
@@ -329,7 +345,7 @@ constexpr std::array<Group, 8> groups{{
     {"barriers", {"barrier", "culvert", "network", "priority", "", "", "", ""}},
     {"watching it work", {"counts", "tags", "", "", "", "", "", ""}},
     {"reports", {"check", "report", "", "", "", "", "", ""}},
-    {"about", {"convert", "units", "", "", "", "", "", ""}},
+    {"about", {"explain", "convert", "units", "completion", "", "", "", ""}},
 }};
 
 }  // namespace

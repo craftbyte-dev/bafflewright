@@ -24,6 +24,7 @@ add_executable(bafflewright_tests
   denil_test.cpp
   design_commands_test.cpp
   design_test.cpp
+  examples_test.cpp
   fish_commands_test.cpp
   flows_test.cpp
   hydraulics_commands_test.cpp

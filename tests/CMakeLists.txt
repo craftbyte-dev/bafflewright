@@ -15,6 +15,7 @@ add_executable(bafflewright_tests
   barrier_test.cpp
   bypass_test.cpp
   check_test.cpp
+  cli_fuzz_test.cpp
   cli_test.cpp
   cost_test.cpp
   counts_test.cpp

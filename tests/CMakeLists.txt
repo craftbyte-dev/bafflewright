@@ -38,6 +38,7 @@ add_executable(bafflewright_tests
   network_test.cpp
   pass_test.cpp
   profile_test.cpp
+  properties_test.cpp
   rating_test.cpp
   readme_test.cpp
   report_commands_test.cpp

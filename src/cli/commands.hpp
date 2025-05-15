@@ -61,6 +61,13 @@ double percent(Args& args, std::string_view name, double fallback);
 /// The fish a command is asked about: --fish, a list of keys, or `fallback` when not given.
 std::vector<const species::Species*> fish_option(Args& args, std::string_view fallback);
 
+/// The fish --fish names, or nothing when it is not given.
+std::optional<std::vector<const species::Species*>> optional_fish(Args& args);
+
+/// A slope from --slope, written as a share, a percentage or one in so many; `fallback` unless
+/// given.
+double slope_option(Args& args, double fallback);
+
 /// The flows a site's pass must work over for its fish, from the flow record its file names: an
 /// InputError when it names none.
 design::Range site_range(const site::File& f, const std::vector<const species::Species*>& fish,

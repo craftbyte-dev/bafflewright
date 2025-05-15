@@ -30,7 +30,7 @@ std::string q_name(double share) {
 int flows_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     bool as_csv = args.flag("csv");
-    auto fish = args.option("fish");
+    auto fish = optional_fish(args);
     auto svg_path = args.option("svg");
     std::vector<std::string> words = args.finish(1, 1, "the flow record");
     if (as_json && as_csv) {
@@ -40,13 +40,7 @@ int flows_command(Args& args, Streams& io) {
     flows::Record r = all;
     std::string season = "all year";
     if (fish) {
-        std::vector<const species::Species*> list;
-        try {
-            list = species::list(*fish);
-        } catch (const InputError& e) {
-            throw UsageError("--fish: " + e.detail());
-        }
-        unsigned mask = species::months_of(list);
+        unsigned mask = species::months_of(*fish);
         season = species::months(mask);
         r = all.months(mask);
     }

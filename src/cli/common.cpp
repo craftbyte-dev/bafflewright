@@ -4,6 +4,7 @@
 #include <string>
 
 #include "bafflewright/error.hpp"
+#include "bafflewright/hydraulics.hpp"
 #include "bafflewright/text.hpp"
 #include "bafflewright/units.hpp"
 #include "bafflewright/version.hpp"
@@ -54,12 +55,32 @@ double percent(Args& args, std::string_view name, double fallback) {
     return *v / 100;
 }
 
-std::vector<const species::Species*> fish_option(Args& args, std::string_view fallback) {
-    std::string keys = args.option("fish").value_or(std::string(fallback));
+std::optional<std::vector<const species::Species*>> optional_fish(Args& args) {
+    auto keys = args.option("fish");
+    if (!keys) {
+        return std::nullopt;
+    }
     try {
-        return species::list(keys);
+        return species::list(*keys);
     } catch (const InputError& e) {
         throw UsageError("--fish: " + e.detail());
+    }
+}
+
+std::vector<const species::Species*> fish_option(Args& args, std::string_view fallback) {
+    auto fish = optional_fish(args);
+    return fish ? *fish : species::list(fallback);
+}
+
+double slope_option(Args& args, double fallback) {
+    auto word = args.option("slope");
+    if (!word) {
+        return fallback;
+    }
+    try {
+        return hydraulics::parse_slope(*word);
+    } catch (const InputError& e) {
+        throw UsageError("--slope: " + e.detail());
     }
 }
 

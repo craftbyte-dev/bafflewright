@@ -117,17 +117,11 @@ int survival_table(const std::vector<telemetry::Step>& steps, bool as_json, bool
 int counts_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     bool as_csv = args.flag("csv");
-    auto fish_word = args.option("fish");
+    auto chosen = optional_fish(args);
     auto record_path = args.option("flows");
     std::vector<std::string> words = args.finish(1, 1, "the counts");
-    std::vector<const species::Species*> fish;
-    if (fish_word) {
-        try {
-            fish = species::list(*fish_word);
-        } catch (const InputError& e) {
-            throw UsageError("--fish: " + e.detail());
-        }
-    }
+    std::vector<const species::Species*> fish =
+        chosen.value_or(std::vector<const species::Species*>{});
     std::vector<counts::Count> counted = counts::load(words[0]);
     if (record_path) {
         return flow_bands(counted, fish, flows::load(*record_path), as_json, as_csv, io);

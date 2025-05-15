@@ -83,27 +83,41 @@ design::Range site_range(const site::File& f, const std::vector<const species::S
     return design::operating_range(f.site, record, species::months_of(fish), low, high);
 }
 
-int vslot_command(Args& args, Streams& io) {
-    bool as_json = args.flag("json");
-    bool as_ini = args.flag("ini");
-    auto fish_word = args.option("fish");
+namespace {
+
+// what sizing a pass for a site starts from: the site, the fish, the flows it must work over and
+// what the fish need of it
+struct Brief {
+    site::File file;
+    std::vector<const species::Species*> fish;
+    design::Range range;
+    needs::Needs needs;
+};
+
+Brief brief(Args& args) {
+    auto fish = optional_fish(args);
     double low = 1 - percent(args, "low", 0.05);
     double high = percent(args, "high", 0.10);
     std::vector<std::string> words = args.finish(1, 1, "the site file");
-    site::File f = site::load(words[0]);
-    std::vector<const species::Species*> fish = f.site.fish;
-    if (fish_word) {
-        try {
-            fish = species::list(*fish_word);
-        } catch (const InputError& e) {
-            throw UsageError("--fish: " + e.detail());
-        }
-    }
     if (!(low > high)) {
         throw UsageError("--low is the share of days under the low flow, --high over the high");
     }
-    design::Range r = site_range(f, fish, low, high);
-    needs::Needs n = needs::of(fish);
+    Brief b{site::load(words[0]), {}, {}, {}};
+    b.fish = fish ? *fish : b.file.site.fish;
+    b.range = site_range(b.file, b.fish, low, high);
+    b.needs = needs::of(b.fish);
+    return b;
+}
+
+}  // namespace
+
+int vslot_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    bool as_ini = args.flag("ini");
+    Brief b = brief(args);
+    const site::File& f = b.file;
+    const design::Range& r = b.range;
+    const needs::Needs& n = b.needs;
     double headwater = f.site.headwater(r.head_most_at);
     design::SlotPass p = design::vertical_slot(n, r.head_most, headwater);
     if (as_ini) {
@@ -362,24 +376,10 @@ namespace bw::cli {
 int weirs_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     bool as_ini = args.flag("ini");
-    auto fish_word = args.option("fish");
-    double low = 1 - percent(args, "low", 0.05);
-    double high = percent(args, "high", 0.10);
-    std::vector<std::string> words = args.finish(1, 1, "the site file");
-    site::File f = site::load(words[0]);
-    std::vector<const species::Species*> fish = f.site.fish;
-    if (fish_word) {
-        try {
-            fish = species::list(*fish_word);
-        } catch (const InputError& e) {
-            throw UsageError("--fish: " + e.detail());
-        }
-    }
-    if (!(low > high)) {
-        throw UsageError("--low is the share of days under the low flow, --high over the high");
-    }
-    design::Range r = site_range(f, fish, low, high);
-    needs::Needs n = needs::of(fish);
+    Brief b = brief(args);
+    const site::File& f = b.file;
+    const design::Range& r = b.range;
+    const needs::Needs& n = b.needs;
     design::WeirPass p = design::pool_weir(n, r.head_most, f.site.headwater(r.head_most_at));
     if (as_ini) {
         io.out << "[pass]\n"
@@ -449,7 +449,7 @@ namespace bw::cli {
 int denil_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     auto head = args.quantity("head", Kind::length);
-    auto slope_word = args.option("slope");
+    double slope = slope_option(args, 0.15);
     auto opening = args.quantity("opening", Kind::length);
     auto depth = args.quantity("depth", Kind::length);
     double temperature = temperature_option(args);
@@ -457,14 +457,6 @@ int denil_command(Args& args, Streams& io) {
     args.finish(0, 0);
     if (!head || !(*head > 0)) {
         throw UsageError("give --head, the head the pass climbs, more than nothing");
-    }
-    double slope = 0.15;
-    if (slope_word) {
-        try {
-            slope = hydraulics::parse_slope(*slope_word);
-        } catch (const InputError& e) {
-            throw UsageError("--slope: " + e.detail());
-        }
     }
     denil::Channel c{slope, opening.value_or(0.6), depth.value_or(0.6)};
     if (!(c.opening > 0) || !(c.depth > 0)) {
@@ -522,7 +514,7 @@ namespace bw::cli {
 int bypass_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     auto head = args.quantity("head", Kind::length);
-    auto slope_word = args.option("slope");
+    double slope = slope_option(args, 0.01);
     auto flow = args.quantity("flow", Kind::flow);
     auto bed = args.quantity("bed", Kind::length);
     double sides = args.number("sides").value_or(1.5);
@@ -536,14 +528,6 @@ int bypass_command(Args& args, Streams& io) {
     }
     if (stones && roughness) {
         throw UsageError("give --stones or --roughness, not both");
-    }
-    double slope = 0.01;
-    if (slope_word) {
-        try {
-            slope = hydraulics::parse_slope(*slope_word);
-        } catch (const InputError& e) {
-            throw UsageError("--slope: " + e.detail());
-        }
     }
     double n = roughness ? *roughness : bypass::strickler(stones.value_or(0.25));
     bypass::Channel c{*bed, sides, slope, n};
@@ -613,7 +597,7 @@ int culvert_command(Args& args, Streams& io) {
     auto length = args.quantity("length", Kind::length);
     auto span = args.quantity("span", Kind::length);
     auto flow = args.quantity("flow", Kind::flow);
-    auto slope_word = args.option("slope");
+    double slope = slope_option(args, 0.01);
     double roughness = args.number("roughness").value_or(0.015);
     double perch = args.quantity("perch", Kind::length).value_or(0);
     double pool = args.quantity("pool", Kind::length).value_or(1);
@@ -622,14 +606,6 @@ int culvert_command(Args& args, Streams& io) {
     args.finish(0, 0);
     if (!length || !span || !flow) {
         throw UsageError("give --length, --span and --flow");
-    }
-    double slope = 0.01;
-    if (slope_word) {
-        try {
-            slope = hydraulics::parse_slope(*slope_word);
-        } catch (const InputError& e) {
-            throw UsageError("--slope: " + e.detail());
-        }
     }
     culvert::Box b{*length, *span, slope, roughness, perch, pool};
     text::Table t({"fish", "leaps m", "reach m", "the culvert"});

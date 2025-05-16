@@ -135,7 +135,10 @@ jobs:
           expect 1 $bin flows examples/no-such-flows.csv
           $bin site examples/mill-brook.ini
           $bin site examples/mill-brook.ini --json > out/site.json
+          $bin site examples/ford-weir.ini --csv > out/site.csv
+          $bin site examples/mill-brook.ini --svg out/levels.svg
           $bin rating examples/mill-brook-gaugings.csv
+          $bin rating examples/mill-brook-gaugings.csv --svg out/rating.svg
           $bin rating examples/mill-brook-gaugings.csv --datum 10.1 --at 1,4,12 --json > out/rating.json
           $bin vslot examples/mill-brook.ini
           $bin vslot examples/mill-brook.ini --fish salmon,roach --json > out/vslot.json

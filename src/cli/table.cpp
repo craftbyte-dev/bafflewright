@@ -208,11 +208,12 @@ constexpr std::array<Command, 33> commands{{
      "either side of the weir.",
      profile_command},
     {"rating", "the rise of the water below a weir with the flow, fitted to gaugings",
-     "GAUGINGS [--datum LEVEL] [--at FLOWS] [--json]",
+     "GAUGINGS [--datum LEVEL] [--at FLOWS] [--svg FILE] [--json]",
      "Fits a rating of the form Q = a (h - z)^b to gaugings, a table with a level column and a\n"
      "flow column, by least squares on their logarithms, and gives the level of the water at each\n"
      "of --at flows, 0.5,1,2,5,10,20 m3/s unless given. The datum z, the level the river stops\n"
-     "flowing at, is the one that fits best unless --datum gives it.",
+     "flowing at, is the one that fits best unless --datum gives it.\n"
+     "--svg draws the rating through the gaugings to a file.",
      rating_command},
     {"reach", "how far a fish gets up running water, or the fastest water it gets up a run",
      "FISH (--water SPEED | --distance LENGTH) [--length LENGTH] [--temperature TEMP] [--json]",
@@ -250,11 +251,14 @@ constexpr std::array<Command, 33> commands{{
      "90 unless given, is the longer for it and sweeps fish along it to a bypass.",
      screen_command},
     {"site", "a weir's levels above and below it, and the head it holds, over the river's flows",
-     "SITE [--json]",
+     "SITE [--svg FILE] [--csv] [--json]",
      "Reads a site file, its weir, the rating of the water below it and the fish the river has,\n"
      "and gives the level of the water above the weir and below it and the head it holds at the\n"
      "flows its record is above on 5 to 95 per cent of the days; at 0.5 to 20 m3/s when the file\n"
-     "names no record.",
+     "names no record.\n"
+     "--csv gives the levels as a table for a spreadsheet; --svg draws them over the flows to a "
+     "file,\n"
+     "the weir's crest across them.",
      site_command},
     {"slot", "the flow and the jet through a vertical slot, and the fish that beat it",
      "--width LENGTH --depth LENGTH --drop LENGTH [--coefficient C] [--fish LIST] [--temperature "

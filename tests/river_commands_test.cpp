@@ -101,3 +101,29 @@ TEST_CASE("flows draws its duration curve") {
     CHECK(run({"flows", example("mill-brook-flows.csv"), "--svg", "no-such-folder/x.svg"}).code ==
           bw::cli::failed);
 }
+
+TEST_CASE("site as a table and drawn") {
+    Ran c = run({"site", example("mill-brook.ini"), "--csv"});
+    CHECK(c.code == bw::cli::ok);
+    CHECK_THAT(c.out, StartsWith("flow,m3/s,above m,below m,head m\nQ5,"));
+    std::string path = "site-test.svg";
+    CHECK(run({"site", example("mill-brook.ini"), "--svg", path}).code == bw::cli::ok);
+    std::ifstream in(path);
+    std::string svg((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    in.close();
+    std::remove(path.c_str());
+    CHECK_THAT(svg, ContainsSubstring("Levels at Mill Brook mill weir"));
+    CHECK_THAT(svg, ContainsSubstring(">crest</text>"));
+    CHECK_THAT(svg, ContainsSubstring(">below the weir</text>"));
+}
+
+TEST_CASE("rating draws its curve through the gaugings") {
+    std::string path = "rating-test.svg";
+    CHECK(run({"rating", example("mill-brook-gaugings.csv"), "--svg", path}).code == bw::cli::ok);
+    std::ifstream in(path);
+    std::string svg((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    in.close();
+    std::remove(path.c_str());
+    CHECK_THAT(svg, ContainsSubstring("Rating fitted to 12 gaugings"));
+    CHECK_THAT(svg, ContainsSubstring(">gaugings</text>"));
+}

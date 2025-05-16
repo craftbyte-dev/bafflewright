@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cmath>
 #include <string>
 
@@ -129,6 +130,7 @@ int rating_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     auto datum = args.quantity("datum", units::Kind::length);
     auto at = args.option("at");
+    auto svg_path = args.option("svg");
     std::vector<std::string> words = args.finish(1, 1, "the gaugings");
     std::vector<double> flows_at;
     for (const std::string& w : text::split(at.value_or("0.5,1,2,5,10,20"), ',')) {
@@ -142,7 +144,30 @@ int rating_command(Args& args, Streams& io) {
             throw UsageError("--at: " + e.detail());
         }
     }
-    rating::Fit f = rating::fit(rating::load(words[0]), datum);
+    std::vector<rating::Gauging> gaugings = rating::load(words[0]);
+    rating::Fit f = rating::fit(gaugings, datum);
+    if (svg_path) {
+        svg::Chart chart;
+        chart.title = "Rating fitted to " + std::to_string(gaugings.size()) + " gaugings";
+        chart.x_label = "flow m3/s";
+        chart.y_label = "level m";
+        svg::Series measured{"gaugings", {}, {}, svg::colour(1), true, false};
+        double most = 0;
+        for (const rating::Gauging& g : gaugings) {
+            measured.x.push_back(g.flow);
+            measured.y.push_back(g.level);
+            most = std::max(most, g.flow);
+        }
+        svg::Series curve{"rating", {}, {}, svg::colour(0), false, false};
+        for (int i = 0; i <= 50; ++i) {
+            double q = 1.1 * most * i / 50;
+            curve.x.push_back(q);
+            curve.y.push_back(f.rating.level(q));
+        }
+        chart.series.push_back(curve);
+        chart.series.push_back(measured);
+        save(*svg_path, chart.str());
+    }
     text::Table t({"flow m3/s", "level m"});
     json::Value levels = json::Value::array();
     for (double q : flows_at) {
@@ -181,8 +206,38 @@ int rating_command(Args& args, Streams& io) {
 
 namespace bw::cli {
 
+namespace {
+
+// the levels either side of the weir drawn over the flows from the least to the most given, a
+// little wider either way, with the crest across them
+std::string levels_svg(const site::Site& s, double least, double most) {
+    double from = std::min(least, most) * 0.8;
+    double to = std::max(least, most) * 1.25;
+    svg::Chart chart;
+    chart.title = "Levels at " + s.name;
+    chart.x_label = "river flow m3/s";
+    chart.y_label = "level m";
+    svg::Series above{"above the weir", {}, {}, svg::colour(0), false, false};
+    svg::Series below{"below the weir", {}, {}, svg::colour(1), false, false};
+    for (int i = 0; i <= 60; ++i) {
+        double q = from * std::pow(to / from, i / 60.0);
+        above.x.push_back(q);
+        above.y.push_back(s.headwater(q));
+        below.x.push_back(q);
+        below.y.push_back(s.tailwater(q));
+    }
+    chart.series.push_back(above);
+    chart.series.push_back(below);
+    chart.levels.push_back({s.weir.crest, "crest"});
+    return chart.str();
+}
+
+}  // namespace
+
 int site_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
+    bool as_csv = args.flag("csv");
+    auto svg_path = args.option("svg");
     std::vector<std::string> words = args.finish(1, 1, "the site file");
     site::File f = site::load(words[0]);
     const site::Site& s = f.site;
@@ -218,6 +273,13 @@ int site_command(Args& args, Streams& io) {
     for (const species::Species* sp : s.fish) {
         fish += (fish.empty() ? "" : ", ") + std::string(sp->key);
         fish_list.add(std::string(sp->key));
+    }
+    if (svg_path) {
+        save(*svg_path, levels_svg(s, at.front().second, at.back().second));
+    }
+    if (as_csv) {
+        io.out << t.csv();
+        return ok;
     }
     if (as_json) {
         json::Value v = document("site");

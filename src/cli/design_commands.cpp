@@ -72,6 +72,11 @@ std::string section_svg(const std::string& name, const pass::Pass& p, const prof
 
 }  // namespace
 
+temperature::Record site_water(const site::File& f) {
+    return f.site.temperatures_path.empty() ? temperature::Record()
+                                            : temperature::load(f.site.temperatures_path);
+}
+
 design::Range site_range(const site::File& f, const std::vector<const species::Species*>& fish,
                          double low, double high) {
     if (f.site.flows_path.empty()) {
@@ -296,7 +301,7 @@ int assess_command(Args& args, Streams& io) {
         throw InputError("the site file names no flow record, so the days are not known");
     }
     flows::Record record = flows::load(f.site.flows_path);
-    auto seasons = assess::season(f.site, p, record, attraction);
+    auto seasons = assess::season(f.site, p, record, attraction, site_water(f));
     text::Table t({"fish", "runs", "days", "works", "found", "lost to"});
     json::Value list = json::Value::array();
     int short_of = 0;
@@ -329,7 +334,7 @@ int assess_command(Args& args, Streams& io) {
     }
     if (as_csv) {
         text::Table c({"fish", "days", "works", "found", "dry", "drowned", "too steep",
-                       "too shallow", "too rough"});
+                       "too shallow", "too rough", "too fast"});
         for (const assess::Season& s : seasons) {
             std::vector<std::string> row{std::string(s.fish->key), std::to_string(s.days),
                                          std::to_string(s.works), std::to_string(s.found)};

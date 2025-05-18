@@ -45,6 +45,7 @@ add_library(bafflewright_core
   src/svg.cpp
   src/swim.cpp
   src/telemetry.cpp
+  src/temperature.cpp
   src/text.cpp
   src/topics.cpp
   src/units.cpp)

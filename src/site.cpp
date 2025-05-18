@@ -53,13 +53,19 @@ File parse(std::string_view text, const std::string& folder) {
         throw InputError("a site file has a [site] section");
     }
     s->only({"name", "flows", "crest", "weir_width", "weir_coefficient", "tail_datum", "tail_a",
-             "tail_b", "fish", "temperature"});
+             "tail_b", "fish", "temperature", "temperatures"});
     Site& site = f.site;
     site.name = s->get("name", "the weir");
     site.flows = s->get("flows");
     if (!site.flows.empty()) {
         std::filesystem::path p(site.flows);
         site.flows_path =
+            (p.is_relative() && !folder.empty() ? std::filesystem::path(folder) / p : p)
+                .generic_string();
+    }
+    if (s->has("temperatures")) {
+        std::filesystem::path p(s->get("temperatures"));
+        site.temperatures_path =
             (p.is_relative() && !folder.empty() ? std::filesystem::path(folder) / p : p)
                 .generic_string();
     }

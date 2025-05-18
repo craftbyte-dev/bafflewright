@@ -160,7 +160,7 @@ int report_command(Args& args, Streams& io) {
 
     md += "## The season\n\n";
     std::vector<std::vector<std::string>> seasons;
-    for (const assess::Season& x : assess::season(s, p, record)) {
+    for (const assess::Season& x : assess::season(s, p, record, 0.05, site_water(f))) {
         seasons.push_back({std::string(x.fish->key), std::to_string(x.days),
                            text::fixed(100 * x.share_working(), 0) + "%",
                            text::fixed(100 * x.share_found(), 0) + "%"});

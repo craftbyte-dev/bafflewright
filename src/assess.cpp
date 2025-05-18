@@ -1,20 +1,22 @@
 #include "bafflewright/assess.hpp"
 
+#include <algorithm>
 #include <array>
 #include <map>
 
 #include "bafflewright/error.hpp"
 #include "bafflewright/needs.hpp"
+#include "bafflewright/swim.hpp"
 
 namespace bw::assess {
 
 const char* fault_name(Fault f) {
-    constexpr std::array<const char*, 6> names{"works",     "dry",         "drowned",
-                                               "too steep", "too shallow", "too rough"};
+    constexpr std::array<const char*, 7> names{"works",       "dry",       "drowned", "too steep",
+                                               "too shallow", "too rough", "too fast"};
     return names[static_cast<std::size_t>(f)];
 }
 
-Fault judge(const profile::Profile& p, const species::Species& s) {
+Fault judge(const profile::Profile& p, const species::Species& s, double temperature) {
     if (p.dry) {
         return Fault::dry;
     }
@@ -35,11 +37,18 @@ Fault judge(const profile::Profile& p, const species::Species& s) {
     if (p.most_dissipation() > n.dissipation) {
         return Fault::rough;
     }
+    double jet = 0;
+    for (const profile::Slot& slot : p.slots) {
+        jet = std::max(jet, slot.jet);
+    }
+    if (jet > 0.8 * swim::burst_speed(s, temperature)) {
+        return Fault::fast;
+    }
     return Fault::none;
 }
 
 std::vector<Season> season(const site::Site& s, const pass::Pass& p, const flows::Record& r,
-                           double attraction) {
+                           double attraction, const temperature::Record& water) {
     if (!(attraction >= 0 && attraction < 1)) {
         throw InputError("the share of the river a pass must take is from 0 up to 1");
     }
@@ -63,7 +72,7 @@ std::vector<Season> season(const site::Site& s, const pass::Pass& p, const flows
                 pr = &at->second;
             }
             ++fish.days;
-            Fault fault = judge(*pr, *fish.fish);
+            Fault fault = judge(*pr, *fish.fish, water.on(d.date, s.temperature));
             ++fish.faults[static_cast<std::size_t>(fault)];
             if (fault == Fault::none) {
                 ++fish.works;

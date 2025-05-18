@@ -49,6 +49,7 @@ add_executable(bafflewright_tests
   svg_test.cpp
   swim_test.cpp
   telemetry_test.cpp
+  temperature_test.cpp
   text_test.cpp
   topics_test.cpp
   units_test.cpp)

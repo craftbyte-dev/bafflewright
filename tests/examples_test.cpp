@@ -14,6 +14,7 @@
 #include "bafflewright/rating.hpp"
 #include "bafflewright/site.hpp"
 #include "bafflewright/telemetry.hpp"
+#include "bafflewright/temperature.hpp"
 #include "run.hpp"
 
 namespace fs = std::filesystem;
@@ -70,13 +71,16 @@ TEST_CASE("every example table reads as its kind") {
             CHECK(bw::network::load(path).reaches().size() >= 2);
         } else if (kind == "counts") {
             CHECK_FALSE(bw::counts::runs(bw::counts::load(path)).empty());
+        } else if (kind == "temperatures") {
+            CHECK(bw::temperature::load(path).size() >= 365);
         } else if (kind == "tags") {
             CHECK_FALSE(bw::telemetry::load(path).empty());
         } else {
             FAIL("an example table of no kind the program reads: " << name);
         }
     }
-    CHECK(kinds == std::set<std::string>{"counts", "flows", "gaugings", "river", "tags"});
+    CHECK(kinds ==
+          std::set<std::string>{"counts", "flows", "gaugings", "river", "tags", "temperatures"});
 }
 
 TEST_CASE("every example site runs through the commands that take one") {

@@ -148,7 +148,7 @@ jobs:
           $bin profile examples/mill-brook.ini --flow 4 --csv > out/profile.csv
           $bin profile examples/mill-brook.ini --exceeded 90 --svg out/profile.svg
           expect 3 $bin profile examples/mill-brook.ini --flow 400
-          $bin assess examples/mill-brook.ini --target 10
+          $bin assess examples/mill-brook.ini --target 5
           $bin assess examples/mill-brook.ini --json > out/assess.json || [ $? -eq 3 ]
           $bin assess examples/mill-brook.ini --csv > out/assess.csv || [ $? -eq 3 ]
           $bin weirs examples/ford-weir.ini

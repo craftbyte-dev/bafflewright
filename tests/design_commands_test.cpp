@@ -66,7 +66,7 @@ TEST_CASE("profile says when the pass is dry or drowned") {
 }
 
 TEST_CASE("assess counts the days the pass works for each fish") {
-    Ran r = run({"assess", example("mill-brook.ini"), "--target", "10"});
+    Ran r = run({"assess", example("mill-brook.ini"), "--target", "5"});
     CHECK(r.code == bw::cli::ok);
     CHECK_THAT(r.out, StartsWith("site    Mill Brook mill weir\n"
                                  "pass    vertical-slot, 20 slots\n"
@@ -109,7 +109,7 @@ TEST_CASE("assess as a table for a spreadsheet") {
     Ran c = run({"assess", example("mill-brook.ini"), "--csv", "--target", "1"});
     CHECK(c.code == bw::cli::ok);
     CHECK_THAT(c.out, StartsWith("fish,days,works,found,dry,drowned,too steep,too shallow,too "
-                                 "rough\nsalmon,825,"));
+                                 "rough,too fast\nsalmon,825,"));
     CHECK(std::count(c.out.begin(), c.out.end(), '\n') == 7);
 }
 
@@ -226,4 +226,10 @@ TEST_CASE("cost prices the site's pass") {
     Ran weirs = run({"cost", example("ford-weir.ini")});
     CHECK_THAT(weirs.out, ContainsSubstring("pool-weir, 18.00 m long"));
     CHECK(run({"cost", example("mill-brook.ini"), "--contingency", "100"}).code == bw::cli::usage);
+}
+
+TEST_CASE("assess judges each day at the water's temperature that day") {
+    Ran r = run({"assess", example("mill-brook.ini"), "--target", "1", "--json"});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, ContainsSubstring("\"too fast\": "));
 }

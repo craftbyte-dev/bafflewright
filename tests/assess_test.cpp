@@ -23,20 +23,25 @@ pf::Profile with(double drop, double depth, double power) {
 TEST_CASE("a fish is judged by its own needs") {
     const sp::Species& salmon = sp::find("salmon");
     const sp::Species& roach = sp::find("roach");
-    CHECK(as::judge(with(0.18, 0.6, 120), salmon) == as::Fault::none);
-    CHECK(as::judge(with(0.18, 0.6, 120), roach) == as::Fault::steep);
-    CHECK(as::judge(with(0.08, 0.6, 120), roach) == as::Fault::rough);
-    CHECK(as::judge(with(0.08, 0.6, 90), roach) == as::Fault::none);
-    CHECK(as::judge(with(0.18, 0.4, 120), salmon) == as::Fault::shallow);
+    CHECK(as::judge(with(0.18, 0.6, 120), salmon, 10) == as::Fault::none);
+    CHECK(as::judge(with(0.18, 0.6, 120), roach, 10) == as::Fault::steep);
+    CHECK(as::judge(with(0.08, 0.6, 120), roach, 10) == as::Fault::rough);
+    CHECK(as::judge(with(0.08, 0.6, 90), roach, 10) == as::Fault::none);
+    CHECK(as::judge(with(0.18, 0.4, 120), salmon, 10) == as::Fault::shallow);
     // a hair over the step is still within it
-    CHECK(as::judge(with(0.2005, 0.6, 120), salmon) == as::Fault::none);
+    CHECK(as::judge(with(0.2005, 0.6, 120), salmon, 10) == as::Fault::none);
     pf::Profile dry = with(0.1, 0.6, 50);
     dry.dry = true;
-    CHECK(as::judge(dry, salmon) == as::Fault::dry);
+    CHECK(as::judge(dry, salmon, 10) == as::Fault::dry);
     pf::Profile drowned = with(0.1, 0.6, 50);
     drowned.drowned = true;
-    CHECK(as::judge(drowned, salmon) == as::Fault::drowned);
+    CHECK(as::judge(drowned, salmon, 10) == as::Fault::drowned);
     CHECK(std::string(as::fault_name(as::Fault::shallow)) == "too shallow");
+    // a jet of 1.5 m/s is beyond a bullhead, but not beyond a salmon in cold water
+    pf::Profile jet = with(0.04, 0.6, 50);
+    CHECK(as::judge(jet, sp::find("bullhead"), 4) == as::Fault::fast);
+    CHECK(as::judge(jet, salmon, 2) == as::Fault::none);
+    CHECK(std::string(as::fault_name(as::Fault::fast)) == "too fast");
 }
 
 TEST_CASE("the example pass over its fish's seasons") {
@@ -64,4 +69,17 @@ TEST_CASE("the example pass over its fish's seasons") {
     auto none = as::season(file.site, pass, record, 0);
     CHECK(none[0].found == none[0].works);
     CHECK_THROWS_AS(as::season(file.site, pass, record, 1.5), bw::InputError);
+}
+
+TEST_CASE("cold water through the season holds a weak swimmer back") {
+    auto file = bw::site::load(testing::example("mill-brook.ini"));
+    auto pass = bw::pass::of(file);
+    auto record = bw::flows::load(file.site.flows_path);
+    auto water = bw::temperature::load(file.site.temperatures_path);
+    auto warm = as::season(file.site, pass, record, 0.05);
+    auto daily = as::season(file.site, pass, record, 0.05, water);
+    REQUIRE(daily.size() == warm.size());
+    for (std::size_t i = 0; i < daily.size(); ++i) {
+        CHECK(daily[i].days == warm[i].days);
+    }
 }

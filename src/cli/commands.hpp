@@ -16,6 +16,7 @@
 #include "bafflewright/json.hpp"
 #include "bafflewright/site.hpp"
 #include "bafflewright/species.hpp"
+#include "bafflewright/temperature.hpp"
 
 namespace bw::cli {
 
@@ -72,6 +73,9 @@ double slope_option(Args& args, double fallback);
 /// InputError when it names none.
 design::Range site_range(const site::File& f, const std::vector<const species::Species*>& fish,
                          double low, double high);
+
+/// The daily water temperatures a site file names, or none.
+temperature::Record site_water(const site::File& f);
 
 /// The water's temperature from --temperature, 10 C unless given.
 double temperature_option(Args& args);

@@ -19,6 +19,8 @@ struct Site {
     /// The flow record's path, as the file gives it and as found from the file's folder.
     std::string flows;
     std::string flows_path;
+    /// The daily water temperature record's path, found the same way; empty when none is named.
+    std::string temperatures_path;
     rating::Weir weir;
     rating::Power tail;
     std::vector<const species::Species*> fish;

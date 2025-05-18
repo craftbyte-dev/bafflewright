@@ -16,7 +16,11 @@ constexpr std::array<Command, 33> commands{{
      "fish finds its entrance. Gives the days lost to each fault: dry, drowned, too steep, too "
      "shallow\n"
      "or too rough. Exits 3 when a fish finds it working on fewer than --target per cent, 90.\n"
-     "--csv gives each fish's days and the days lost to each fault for a spreadsheet.",
+     "--csv gives each fish's days and the days lost to each fault for a spreadsheet.\n"
+     "When the site file names a record of the water's daily temperatures, a fish is judged each\n"
+     "day at that day's temperature, and a day whose jets are faster than four fifths of its burst "
+     "is\n"
+     "lost as too fast.",
      assess_command},
     {"attraction",
      "the pass's share of the river at its flows, the water it lacks to draw fish, and its "

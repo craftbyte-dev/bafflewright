@@ -33,11 +33,16 @@ int flows_command(Args& args, Streams& io) {
     bool as_csv = args.flag("csv");
     auto fish = optional_fish(args);
     auto svg_path = args.option("svg");
+    double scale = args.number("scale").value_or(1);
+    double low_scale = args.number("low-flows").value_or(1);
     std::vector<std::string> words = args.finish(1, 1, "the flow record");
     if (as_json && as_csv) {
         throw UsageError("give --json or --csv, not both");
     }
-    flows::Record all = flows::load(words[0]);
+    if (!(scale > 0 && scale < 10) || !(low_scale > 0 && low_scale < 10)) {
+        throw UsageError("--scale and --low-flows are factors from more than 0 to under 10");
+    }
+    flows::Record all = flows::load(words[0]).scaled(scale, low_scale);
     flows::Record r = all;
     std::string season = "all year";
     if (fish) {

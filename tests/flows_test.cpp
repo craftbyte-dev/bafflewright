@@ -93,3 +93,18 @@ TEST_CASE("the example record and its duration curve") {
     CHECK_THROWS_WITH(fl::load("no-such-flows.csv"), ContainsSubstring("no-such-flows.csv"));
     CHECK_THROWS_AS(fl::duration_curve(r, 1), bw::InputError);
 }
+
+TEST_CASE("a record scaled drier, its low flows most") {
+    fl::Record r = nine();
+    fl::Record dry = r.scaled(0.8);
+    CHECK_THAT(dry.mean(), WithinAbs(4, 1e-12));
+    CHECK(dry.name() == "nine");
+    // with the low flows taken down by half again at the very least flow, the median stays put
+    fl::Record drought = r.scaled(1, 0.5);
+    CHECK_THAT(drought.exceeded(0.5), WithinAbs(5, 1e-12));
+    // the least flow, 1, lies 0.8 of the way down to nothing: 1 x (1 - 0.5 x 0.8)
+    CHECK_THAT(drought.least(), WithinAbs(0.6, 1e-12));
+    CHECK(drought.most() == 9);
+    CHECK_THROWS_AS(r.scaled(0), bw::InputError);
+    CHECK_THROWS_AS(r.scaled(1, 12), bw::InputError);
+}

@@ -294,13 +294,18 @@ int assess_command(Args& args, Streams& io) {
     bool as_csv = args.flag("csv");
     double attraction = percent(args, "attraction", 0.05);
     double target = percent(args, "target", 0.90);
+    double scale = args.number("scale").value_or(1);
+    double low_scale = args.number("low-flows").value_or(1);
     std::vector<std::string> words = args.finish(1, 1, "the site file");
+    if (!(scale > 0 && scale < 10) || !(low_scale > 0 && low_scale < 10)) {
+        throw UsageError("--scale and --low-flows are factors from more than 0 to under 10");
+    }
     site::File f = site::load(words[0]);
     pass::Pass p = pass::of(f);
     if (f.site.flows_path.empty()) {
         throw InputError("the site file names no flow record, so the days are not known");
     }
-    flows::Record record = flows::load(f.site.flows_path);
+    flows::Record record = flows::load(f.site.flows_path).scaled(scale, low_scale);
     auto seasons = assess::season(f.site, p, record, attraction, site_water(f));
     text::Table t({"fish", "runs", "days", "works", "found", "lost to"});
     json::Value list = json::Value::array();

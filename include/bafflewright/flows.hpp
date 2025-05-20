@@ -48,6 +48,11 @@ class Record {
     /// The days in a set of months, bit 0 for January.
     Record months(unsigned mask) const;
 
+    /// The record with every flow times a factor, as a drier or wetter future would give it, and
+    /// its low flows times a second factor more, as a drought deepens them most: a flow below the
+    /// record's median is scaled by `factor` and then by `low` in proportion to how far below.
+    Record scaled(double factor, double low = 1) const;
+
   private:
     std::vector<Day> days_;
     std::vector<double> sorted_;

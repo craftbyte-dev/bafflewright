@@ -120,6 +120,24 @@ std::pair<std::size_t, std::string> flow_column(const csv::Table& table) {
     return {flow_col, unit};
 }
 
+Record Record::scaled(double factor, double low) const {
+    if (!(factor > 0 && factor < 10) || !(low > 0 && low < 10)) {
+        throw InputError("a flow is scaled by more than nothing and less than ten times");
+    }
+    double median = exceeded(0.5);
+    std::vector<Day> out;
+    for (const Day& d : days_) {
+        double q = d.flow * factor;
+        if (d.flow < median && median > 0) {
+            // the lower the flow, the more of the low flow factor it takes
+            double depth = 1 - d.flow / median;
+            q *= 1 + (low - 1) * depth;
+        }
+        out.push_back({d.date, q});
+    }
+    return Record(std::move(out), name_);
+}
+
 Record read(const csv::Table& table, const std::string& name) {
     std::size_t date_col = table.column("date");
     auto [flow_col, unit] = flow_column(table);

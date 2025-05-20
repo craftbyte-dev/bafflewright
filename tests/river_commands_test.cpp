@@ -2,7 +2,9 @@
 #include <cstdio>
 #include <fstream>
 #include <iterator>
+#include <string>
 
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
@@ -126,4 +128,17 @@ TEST_CASE("rating draws its curve through the gaugings") {
     std::remove(path.c_str());
     CHECK_THAT(svg, ContainsSubstring("Rating fitted to 12 gaugings"));
     CHECK_THAT(svg, ContainsSubstring(">gaugings</text>"));
+}
+
+TEST_CASE("flows of a drier river") {
+    Ran now = run({"flows", example("mill-brook-flows.csv"), "--json"});
+    Ran dry = run({"flows", example("mill-brook-flows.csv"), "--scale", "0.5", "--json"});
+    auto mean = [](const std::string& out) {
+        auto at = out.find("\"mean_m3_per_s\": ") + 17;
+        return std::stod(out.substr(at, out.find(',', at) - at));
+    };
+    CHECK(mean(dry.out) == Catch::Approx(mean(now.out) / 2).epsilon(1e-9));
+    Ran drought = run({"flows", example("mill-brook-flows.csv"), "--low-flows", "0.5"});
+    CHECK(drought.code == bw::cli::ok);
+    CHECK(run({"flows", example("mill-brook-flows.csv"), "--scale", "20"}).code == bw::cli::usage);
 }

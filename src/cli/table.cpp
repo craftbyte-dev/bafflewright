@@ -7,7 +7,8 @@ namespace {
 
 constexpr std::array<Command, 33> commands{{
     {"assess", "the days of each fish's run the pass works for it and draws it in",
-     "SITE [--attraction PCT] [--target PCT] [--csv] [--json]",
+     "SITE [--attraction PCT] [--target PCT] [--scale FACTOR] [--low-flows FACTOR] [--csv] "
+     "[--json]",
      "Works out the water through the site file's pass on every day of its flow record, and for\n"
      "each of its fish over the days of the months it runs, counts the days the pass lets it "
      "through\n"
@@ -20,7 +21,12 @@ constexpr std::array<Command, 33> commands{{
      "When the site file names a record of the water's daily temperatures, a fish is judged each\n"
      "day at that day's temperature, and a day whose jets are faster than four fifths of its burst "
      "is\n"
-     "lost as too fast.",
+     "lost as too fast.\n"
+     "--scale takes every flow in the record times a factor, as a drier or wetter future would "
+     "give\n"
+     "it, and --low-flows takes the flows under the median down by a second factor more, most at "
+     "the\n"
+     "lowest, as a drought deepens them.",
      assess_command},
     {"attraction",
      "the pass's share of the river at its flows, the water it lacks to draw fish, and its "
@@ -131,14 +137,15 @@ constexpr std::array<Command, 33> commands{{
      "--all prints every note.",
      explain_command},
     {"flows", "a river's flow record: its mean, the flows it is above and its months",
-     "RECORD [--fish LIST] [--svg FILE] [--csv] [--json]",
+     "RECORD [--fish LIST] [--scale FACTOR] [--low-flows FACTOR] [--svg FILE] [--csv] [--json]",
      "Reads a record of daily mean flows, a date column and a flow column whose name may give its\n"
      "unit as flow l/s, and gives its mean, least and most, the flows exceeded on 5 to 95 per "
      "cent\n"
      "of its days and the mean of each month. With --fish, the figures are of the days in the "
      "months\n"
      "those fish migrate, the flows a pass must work at. --csv gives the duration curve alone.\n"
-     "--svg draws the duration curve to a file, with the mean, Q95 and Q10 marked.",
+     "--svg draws the duration curve to a file, with the mean, Q95 and Q10 marked.\n"
+     "--scale and --low-flows take the record drier or wetter as assess does.",
      flows_command},
     {"leap", "how high a fish leaps, and whether it clears a fall",
      "FISH [--fall LENGTH] [--angle DEGREES] [--temperature TEMP] [--json]",

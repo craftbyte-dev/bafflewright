@@ -233,3 +233,13 @@ TEST_CASE("assess judges each day at the water's temperature that day") {
     CHECK(r.code == bw::cli::ok);
     CHECK_THAT(r.out, ContainsSubstring("\"too fast\": "));
 }
+
+TEST_CASE("assess over a drier river") {
+    Ran now = run({"assess", example("ford-weir.ini"), "--target", "1", "--json"});
+    Ran dry = run({"assess", example("ford-weir.ini"), "--target", "1", "--scale", "0.7",
+                   "--low-flows", "0.6", "--json"});
+    CHECK(now.code == bw::cli::ok);
+    CHECK(dry.code == bw::cli::ok);
+    CHECK(now.out != dry.out);
+    CHECK(run({"assess", example("ford-weir.ini"), "--scale", "0"}).code == bw::cli::usage);
+}

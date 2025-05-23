@@ -137,6 +137,8 @@ jobs:
           $bin site examples/mill-brook.ini --json > out/site.json
           $bin site examples/ford-weir.ini --csv > out/site.csv
           $bin site examples/mill-brook.ini --svg out/levels.svg
+          $bin spates examples/mill-brook-flows.csv
+          $bin spates examples/mill-brook-flows.csv --fish salmon --json > out/spates.json
           $bin rating examples/mill-brook-gaugings.csv
           $bin rating examples/mill-brook-gaugings.csv --svg out/rating.svg
           $bin rating examples/mill-brook-gaugings.csv --datum 10.1 --at 1,4,12 --json > out/rating.json

@@ -70,6 +70,23 @@ Record read(const csv::Table& table, const std::string& name = "");
 /// Reads a record from a file.
 Record load(const std::string& path);
 
+/// A spate: a rise of the river that salmon and sea trout wait for to run, from the day it rose
+/// above its threshold to the last day before it fell back below it.
+struct Spate {
+    date::Date start;
+    date::Date peak;
+    date::Date end;
+    double base;
+    double most;
+    long days() const { return date::between(start, end) + 1; }
+};
+
+/// The spates in a record: a day whose flow rises from the day before to `rise` times the least
+/// of the week before it or more, and above the record's median, starts one; it lasts while the
+/// flow stays above half way between that least and its peak. Days missing from the record end a
+/// spate.
+std::vector<Spate> spates(const Record& r, double rise = 2);
+
 /// The flow exceeded on each share as a curve, for a chart: pairs of share and flow.
 std::vector<std::pair<double, double>> duration_curve(const Record& r, int points = 21);
 

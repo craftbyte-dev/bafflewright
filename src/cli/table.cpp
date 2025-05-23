@@ -5,7 +5,7 @@
 namespace bw::cli {
 namespace {
 
-constexpr std::array<Command, 33> commands{{
+constexpr std::array<Command, 34> commands{{
     {"assess", "the days of each fish's run the pass works for it and draws it in",
      "SITE [--attraction PCT] [--target PCT] [--scale FACTOR] [--low-flows FACTOR] [--csv] "
      "[--json]",
@@ -279,6 +279,16 @@ constexpr std::array<Command, 33> commands{{
      "and the speed of the jet the drop gives. Says for each of --fish whether its burst at\n"
      "--temperature beats the jet. Exits 3 when one does not.",
      slot_command},
+    {"spates",
+     "the spates in a river's flow record, the rises salmon and sea trout wait for to run",
+     "RECORD [--rise FACTOR] [--fish LIST] [--csv] [--json]",
+     "Finds each spate in a flow record: a day the river rises to --rise times the least flow of\n"
+     "the week before or more, 2 unless given, and above its median, and the days it stays above "
+     "half\n"
+     "way between that least and its peak. Gives each spate's days and flows, and how many came "
+     "each\n"
+     "month and each year. --fish keeps the spates that rose in the months those fish run.",
+     spates_command},
     {"species", "the fish a pass is built for, or one of them in full",
      "[FISH] [--group GROUP] [--month MONTH] [--temperature TEMP] [--json]",
      "With no fish, lists every fish the program knows: its design length, the step between\n"
@@ -354,7 +364,7 @@ constexpr std::array<Command, 33> commands{{
 constexpr std::array<Group, 8> groups{{
     {"the fish", {"species", "swim", "reach", "leap", "needs", "", "", ""}},
     {"water", {"weir", "slot", "opening", "pool", "screen", "", "", ""}},
-    {"the river", {"site", "flows", "rating", "", "", "", "", ""}},
+    {"the river", {"site", "flows", "rating", "spates", "", "", "", ""}},
     {"designing a pass",
      {"vslot", "weirs", "denil", "bypass", "profile", "assess", "attraction", "cost"}},
     {"barriers", {"barrier", "culvert", "network", "priority", "", "", "", ""}},

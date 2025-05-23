@@ -142,3 +142,15 @@ TEST_CASE("flows of a drier river") {
     CHECK(drought.code == bw::cli::ok);
     CHECK(run({"flows", example("mill-brook-flows.csv"), "--scale", "20"}).code == bw::cli::usage);
 }
+
+TEST_CASE("spates lists the rises of the river") {
+    Ran r = run({"spates", example("mill-brook-flows.csv")});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("record    mill-brook-flows.csv\nseason    all year\nspates    "));
+    CHECK_THAT(r.out, ContainsSubstring("rose        peak        fell        days"));
+    Ran salmon = run({"spates", example("mill-brook-flows.csv"), "--fish", "salmon", "--json"});
+    CHECK_THAT(salmon.out, ContainsSubstring("\"season\": \"Apr to Dec\""));
+    Ran csv = run({"spates", example("mill-brook-flows.csv"), "--rise", "3", "--csv"});
+    CHECK_THAT(csv.out, StartsWith("rose,peak,fell,days,from m3/s,to m3/s\n"));
+    CHECK(run({"spates", example("mill-brook-flows.csv"), "--rise", "1"}).code == bw::cli::usage);
+}

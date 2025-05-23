@@ -311,3 +311,76 @@ int site_command(Args& args, Streams& io) {
 }
 
 }  // namespace bw::cli
+
+namespace bw::cli {
+
+int spates_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    bool as_csv = args.flag("csv");
+    double rise = args.number("rise").value_or(2);
+    auto fish = optional_fish(args);
+    std::vector<std::string> words = args.finish(1, 1, "the flow record");
+    if (!(rise > 1 && rise < 100)) {
+        throw UsageError("--rise is the factor a spate rises by, more than 1");
+    }
+    flows::Record r = flows::load(words[0]);
+    unsigned mask = fish ? species::months_of(*fish) : 0xFFFu;
+    std::vector<flows::Spate> kept;
+    for (const flows::Spate& s : flows::spates(r, rise)) {
+        if ((mask >> (s.start.month - 1)) & 1u) {
+            kept.push_back(s);
+        }
+    }
+    text::Table t({"rose", "peak", "fell", "days", "from m3/s", "to m3/s"});
+    json::Value list = json::Value::array();
+    std::array<int, 12> by_month{};
+    for (const flows::Spate& s : kept) {
+        t.row({s.start.str(), s.peak.str(), s.end.str(), std::to_string(s.days()),
+               text::fixed(s.base, 2), text::fixed(s.most, 2)});
+        ++by_month[static_cast<std::size_t>(s.start.month - 1)];
+        json::Value v = json::Value::object();
+        v.put("start", s.start.str())
+            .put("peak", s.peak.str())
+            .put("end", s.end.str())
+            .put("days", static_cast<int>(s.days()))
+            .put("base_m3_per_s", s.base)
+            .put("peak_m3_per_s", s.most);
+        list.add(v);
+    }
+    if (as_csv) {
+        io.out << t.csv();
+        return ok;
+    }
+    double years = static_cast<double>(r.span()) / 365.25;
+    if (as_json) {
+        json::Value v = document("spates");
+        v.put("record", r.name())
+            .put("rise", rise)
+            .put("season", species::months(mask))
+            .put("spates_a_year", static_cast<double>(kept.size()) / years)
+            .put("spates", list);
+        io.out << v.str();
+        return ok;
+    }
+    std::string months;
+    for (std::size_t m = 0; m < 12; ++m) {
+        if (by_month[m]) {
+            months += (months.empty() ? "" : ", ") + std::string(month_names[m]) + " " +
+                      std::to_string(by_month[m]);
+        }
+    }
+    facts(io.out, {
+                      {"record", r.name()},
+                      {"season", species::months(mask)},
+                      {"spates", std::to_string(kept.size()) + ", " +
+                                     text::fixed(static_cast<double>(kept.size()) / years, 1) +
+                                     " a year, rising " + text::fixed(rise, 1) + " times or more"},
+                      {"by month", months.empty() ? "-" : months},
+                  });
+    if (!kept.empty()) {
+        io.out << "\n" << t.str();
+    }
+    return ok;
+}
+
+}  // namespace bw::cli

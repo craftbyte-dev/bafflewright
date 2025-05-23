@@ -106,6 +106,7 @@ int report_command(Args& args, Streams& io);
 int screen_command(Args& args, Streams& io);
 int site_command(Args& args, Streams& io);
 int slot_command(Args& args, Streams& io);
+int spates_command(Args& args, Streams& io);
 int species_command(Args& args, Streams& io);
 int swim_command(Args& args, Streams& io);
 int tags_command(Args& args, Streams& io);

@@ -108,3 +108,25 @@ TEST_CASE("a record scaled drier, its low flows most") {
     CHECK_THROWS_AS(r.scaled(0), bw::InputError);
     CHECK_THROWS_AS(r.scaled(1, 12), bw::InputError);
 }
+
+TEST_CASE("the spates in a record") {
+    // a steady 2, a rise to 10 and 12, a fall, then a smaller rise to 3
+    double q[] = {2, 2, 2, 2, 2, 2, 2, 2, 10, 12, 8, 6, 2, 2, 2, 3, 2};
+    std::vector<fl::Day> days;
+    for (int i = 0; i < 17; ++i) {
+        days.push_back({{2024, 10, i + 1}, q[i]});
+    }
+    auto s = fl::spates(fl::Record(days));
+    REQUIRE(s.size() == 1);
+    CHECK(s[0].start == bw::date::Date{2024, 10, 9});
+    CHECK(s[0].peak == bw::date::Date{2024, 10, 10});
+    // it lasts while above (2 + 12) / 2 = 7
+    CHECK(s[0].end == bw::date::Date{2024, 10, 11});
+    CHECK(s[0].days() == 3);
+    CHECK(s[0].base == 2);
+    CHECK(s[0].most == 12);
+    // a lower bar finds the small rise to 3 too
+    CHECK(fl::spates(fl::Record(days), 1.4).size() == 2);
+    CHECK_THROWS_AS(fl::spates(fl::Record(days), 1), bw::InputError);
+    CHECK(fl::spates(fl::load(testing::example("mill-brook-flows.csv"))).size() > 10);
+}

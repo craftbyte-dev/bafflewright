@@ -167,6 +167,47 @@ Record load(const std::string& path) {
     }
 }
 
+std::vector<Spate> spates(const Record& r, double rise) {
+    if (!(rise > 1) || !std::isfinite(rise)) {
+        throw InputError("a spate rises more than once the flow before it");
+    }
+    const std::vector<Day>& d = r.days();
+    double median = r.exceeded(0.5);
+    std::vector<Spate> out;
+    std::size_t i = 1;
+    while (i < d.size()) {
+        // the least flow of the week before, on days the record holds
+        double base = d[i - 1].flow;
+        for (std::size_t k = i; k-- > 0;) {
+            if (date::between(d[k].date, d[i].date) > 7) {
+                break;
+            }
+            base = std::min(base, d[k].flow);
+        }
+        // a spate rises: the falling limb of the last one, though still high, starts none
+        bool rising = d[i].flow > d[i - 1].flow;
+        if (!(rising && d[i].flow >= rise * base && d[i].flow > median && base > 0)) {
+            ++i;
+            continue;
+        }
+        Spate s{d[i].date, d[i].date, d[i].date, base, d[i].flow};
+        std::size_t j = i + 1;
+        for (; j < d.size(); ++j) {
+            if (date::between(d[j - 1].date, d[j].date) != 1 || d[j].flow <= (base + s.most) / 2) {
+                break;
+            }
+            if (d[j].flow > s.most) {
+                s.most = d[j].flow;
+                s.peak = d[j].date;
+            }
+            s.end = d[j].date;
+        }
+        out.push_back(s);
+        i = j;
+    }
+    return out;
+}
+
 std::vector<std::pair<double, double>> duration_curve(const Record& r, int points) {
     if (points < 2) {
         throw InputError("a curve has two points or more");

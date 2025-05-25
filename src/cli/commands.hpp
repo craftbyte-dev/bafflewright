@@ -91,6 +91,7 @@ int cost_command(Args& args, Streams& io);
 int counts_command(Args& args, Streams& io);
 int culvert_command(Args& args, Streams& io);
 int denil_command(Args& args, Streams& io);
+int eel_command(Args& args, Streams& io);
 int explain_command(Args& args, Streams& io);
 int flows_command(Args& args, Streams& io);
 int leap_command(Args& args, Streams& io);

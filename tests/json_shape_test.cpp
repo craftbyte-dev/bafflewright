@@ -224,6 +224,7 @@ TEST_CASE("every command's document parses and says what wrote it") {
         {"vslot", site},
         {"weirs", ford},
         {"denil", "--head", "3"},
+        {"eel", "--head", "2"},
         {"bypass", "--head", "2.4", "--flow", "1.1", "--bed", "1"},
         {"profile", site},
         {"profile", ford},

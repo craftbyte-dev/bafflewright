@@ -8,6 +8,7 @@
 #include "bafflewright/culvert.hpp"
 #include "bafflewright/denil.hpp"
 #include "bafflewright/design.hpp"
+#include "bafflewright/eel.hpp"
 #include "bafflewright/error.hpp"
 #include "bafflewright/flows.hpp"
 #include "bafflewright/hydraulics.hpp"
@@ -804,6 +805,67 @@ int cost_command(Args& args, Streams& io) {
     io.out << "\n" << t.str() << "\n";
     facts(io.out, {{"per metre of head", text::fixed(price.total / head, 0)}});
     return ok;
+}
+
+}  // namespace bw::cli
+
+namespace bw::cli {
+
+int eel_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    auto head = args.quantity("head", Kind::length);
+    double angle = args.number("angle").value_or(30);
+    double width = args.quantity("width", Kind::length).value_or(0.3);
+    std::string substrate = args.option("substrate").value_or("bristle");
+    double least = args.quantity("least", Kind::length).value_or(0.07);
+    double most = args.quantity("most", Kind::length).value_or(0.4);
+    args.finish(0, 0);
+    if (!head) {
+        throw UsageError("give --head, the head the ramp climbs");
+    }
+    const eel::Kind* k = nullptr;
+    try {
+        k = &eel::named(substrate);
+    } catch (const InputError& e) {
+        throw UsageError("--substrate: " + e.detail());
+    }
+    eel::Plan p = eel::plan({*head, angle, width, k->substrate}, least, most);
+    bool fine = p.serves && !p.too_steep;
+    if (as_json) {
+        json::Value v = document("eel");
+        v.put("head_m", *head)
+            .put("angle_degrees", angle)
+            .put("width_m", width)
+            .put("substrate", std::string(k->name))
+            .put("length_m", p.length)
+            .put("rests", p.rests)
+            .put("flow_m3_per_s", p.flow)
+            .put("climb_s", p.climb_time)
+            .put("too_steep", p.too_steep)
+            .put("serves", p.serves);
+        io.out << v.str();
+        return fine ? ok : findings;
+    }
+    std::vector<std::pair<std::string, std::string>> rows{
+        {"ramp", m(p.length) + " along its slope at " + text::fixed(angle, 0) + " degrees, " +
+                     m(width) + " wide"},
+        {"substrate", std::string(k->name) + ", for eels of " + m(k->least) + " to " + m(k->most) +
+                          ", laid at " + text::fixed(k->steepest, 0) + " degrees at most"},
+        {"wetted by", text::fixed(1000 * p.flow, 2) + " L/s"},
+        {"resting places",
+         std::to_string(p.rests) + ", one every " + text::fixed(eel::between_rests, 0) + " m"},
+        {"climb", units::duration(p.climb_time) + " for an eel without a rest"},
+    };
+    if (p.too_steep) {
+        rows.emplace_back("too steep",
+                          "lay it at " + text::fixed(k->steepest, 0) + " degrees or less");
+    }
+    if (!p.serves) {
+        rows.emplace_back(
+            "eels", m(least) + " to " + m(most) + " are not all served by " + std::string(k->name));
+    }
+    facts(io.out, rows);
+    return fine ? ok : findings;
 }
 
 }  // namespace bw::cli

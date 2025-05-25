@@ -30,6 +30,7 @@ add_library(bafflewright_core
   src/date.cpp
   src/denil.cpp
   src/design.cpp
+  src/eel.cpp
   src/flows.cpp
   src/hydraulics.cpp
   src/ini.cpp

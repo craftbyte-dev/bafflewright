@@ -203,6 +203,8 @@ jobs:
           expect 2 $bin explain slots
           $bin completion > out/bafflewright.bash
           bash -n out/bafflewright.bash
+          $bin eel --head 2
+          expect 3 $bin eel --head 4 --substrate small-studs --json
           expect 2 $bin
           expect 2 $bin convert
           expect 2 $bin specise

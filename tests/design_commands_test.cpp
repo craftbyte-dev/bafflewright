@@ -243,3 +243,20 @@ TEST_CASE("assess over a drier river") {
     CHECK(now.out != dry.out);
     CHECK(run({"assess", example("ford-weir.ini"), "--scale", "0"}).code == bw::cli::usage);
 }
+
+TEST_CASE("eel lays a ramp for eels over a weir") {
+    Ran r = run({"eel", "--head", "2"});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out,
+               StartsWith("ramp            4.00 m along its slope at 30 degrees, 0.30 m wide\n"));
+    CHECK_THAT(r.out, ContainsSubstring("wetted by       1.20 L/s"));
+    Ran steep = run(
+        {"eel", "--head", "2", "--substrate", "large-studs", "--angle", "40", "--least", "15cm"});
+    CHECK(steep.code == bw::cli::findings);
+    CHECK_THAT(steep.out, ContainsSubstring("lay it at 35 degrees or less"));
+    Ran small = run({"eel", "--head", "4", "--substrate", "small-studs", "--json"});
+    CHECK(small.code == bw::cli::findings);
+    CHECK_THAT(small.out, ContainsSubstring("\"serves\": false"));
+    CHECK(run({"eel"}).code == bw::cli::usage);
+    CHECK(run({"eel", "--head", "2", "--substrate", "moss"}).code == bw::cli::usage);
+}

@@ -5,7 +5,7 @@
 namespace bw::cli {
 namespace {
 
-constexpr std::array<Command, 34> commands{{
+constexpr std::array<Command, 35> commands{{
     {"assess", "the days of each fish's run the pass works for it and draws it in",
      "SITE [--attraction PCT] [--target PCT] [--scale FACTOR] [--low-flows FACTOR] [--csv] "
      "[--json]",
@@ -124,6 +124,17 @@ constexpr std::array<Command, 34> commands{{
      "water\n"
      "before tiring at --temperature, with a resting pool between two flights.",
      denil_command},
+    {"eel", "an eel ramp over a weir: its length, substrate, resting places and wetting flow",
+     "--head LENGTH [--angle DEGREES] [--width LENGTH] [--substrate NAME] [--least LENGTH] [--most "
+     "LENGTH] [--json]",
+     "Lays a ramp eels climb over --head at --angle degrees, 30 unless given, --width wide, 0.3 "
+     "m,\n"
+     "lined with --substrate: bristle, small-studs, large-studs or mixed-studs. Gives its length\n"
+     "along its slope, the resting places an eel needs on it, the water that wets it and the time "
+     "an\n"
+     "eel takes to climb it. Says whether the substrate serves eels from --least to --most long,\n"
+     "7 to 40 cm, at that angle; exits 3 when it does not.",
+     eel_command},
     {"explain", "short notes on the ideas the program rests on",
      "[TOPIC] [--search WORD] [--all] [--json]",
      "With no topic lists the topics; with one prints its note: how fast a fish swims and how "
@@ -367,7 +378,7 @@ constexpr std::array<Group, 8> groups{{
     {"the river", {"site", "flows", "rating", "spates", "", "", "", ""}},
     {"designing a pass",
      {"vslot", "weirs", "denil", "bypass", "profile", "assess", "attraction", "cost"}},
-    {"barriers", {"barrier", "culvert", "network", "priority", "", "", "", ""}},
+    {"barriers", {"barrier", "culvert", "network", "priority", "eel", "", "", ""}},
     {"watching it work", {"counts", "tags", "", "", "", "", "", ""}},
     {"reports", {"check", "report", "", "", "", "", "", ""}},
     {"about", {"explain", "convert", "units", "completion", "", "", "", ""}},

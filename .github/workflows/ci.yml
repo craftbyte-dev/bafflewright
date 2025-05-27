@@ -205,6 +205,8 @@ jobs:
           bash -n out/bafflewright.bash
           $bin eel --head 2
           expect 3 $bin eel --head 4 --substrate small-studs --json
+          $bin lock --head 6
+          $bin lock --head 6 --area 30m2 --valve 0.4 --peak 900 --json > out/lock.json
           expect 2 $bin
           expect 2 $bin convert
           expect 2 $bin specise

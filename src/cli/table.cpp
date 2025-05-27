@@ -5,7 +5,7 @@
 namespace bw::cli {
 namespace {
 
-constexpr std::array<Command, 35> commands{{
+constexpr std::array<Command, 36> commands{{
     {"assess", "the days of each fish's run the pass works for it and draws it in",
      "SITE [--attraction PCT] [--target PCT] [--scale FACTOR] [--low-flows FACTOR] [--csv] "
      "[--json]",
@@ -168,6 +168,18 @@ constexpr std::array<Command, 35> commands{{
      "fall.\n"
      "Exits 3 when the fall is too high, or the fish does not leap at all.",
      leap_command},
+    {"lock", "a fish lock's cycle and the fish it lifts in a day",
+     "--head LENGTH [--area AREA] [--depth LENGTH] [--valve AREA] [--attract TIME] [--exit TIME] "
+     "[--density N] [--peak N] [--json]",
+     "Works out a fish lock lifting fish --head from the water below a dam to the water above: a\n"
+     "chamber of --area, 20 m2 unless given, with --depth of water when empty, 1.5 m, filled and\n"
+     "emptied through a valve of --valve, 0.25 m2, under a falling head. Its cycle stands open\n"
+     "--attract seconds to draw fish in, 1800, and full --exit seconds to let them out, 900. Gives "
+     "the\n"
+     "cycles a day and the fish it lifts at --density fish to the cubic metre, 2; with --peak, "
+     "the\n"
+     "busiest day's fish, exits 3 when it lifts fewer.",
+     lock_command},
     {"needs", "what a pass must give the fish it is built for, and the fish that sets each figure",
      "[--fish LIST] [--json]",
      "Gives the largest step between pools, the most power a pool may take in, the narrowest\n"
@@ -378,7 +390,7 @@ constexpr std::array<Group, 8> groups{{
     {"the river", {"site", "flows", "rating", "spates", "", "", "", ""}},
     {"designing a pass",
      {"vslot", "weirs", "denil", "bypass", "profile", "assess", "attraction", "cost"}},
-    {"barriers", {"barrier", "culvert", "network", "priority", "eel", "", "", ""}},
+    {"barriers", {"barrier", "culvert", "network", "priority", "eel", "lock", "", ""}},
     {"watching it work", {"counts", "tags", "", "", "", "", "", ""}},
     {"reports", {"check", "report", "", "", "", "", "", ""}},
     {"about", {"explain", "convert", "units", "completion", "", "", "", ""}},

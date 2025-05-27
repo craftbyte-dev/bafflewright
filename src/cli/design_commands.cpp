@@ -12,6 +12,7 @@
 #include "bafflewright/error.hpp"
 #include "bafflewright/flows.hpp"
 #include "bafflewright/hydraulics.hpp"
+#include "bafflewright/lock.hpp"
 #include "bafflewright/needs.hpp"
 #include "bafflewright/pass.hpp"
 #include "bafflewright/profile.hpp"
@@ -29,6 +30,14 @@ using units::Kind;
 
 std::string m(double v) {
     return units::show(v, Kind::length);
+}
+
+double needed_length(Args& args, std::string_view name) {
+    auto v = args.quantity(name, Kind::length);
+    if (!v) {
+        throw UsageError("give --" + std::string(name));
+    }
+    return *v;
 }
 
 std::string level(double v) {
@@ -866,6 +875,55 @@ int eel_command(Args& args, Streams& io) {
     }
     facts(io.out, rows);
     return fine ? ok : findings;
+}
+
+}  // namespace bw::cli
+
+namespace bw::cli {
+
+int lock_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    double head = needed_length(args, "head");
+    double area = args.quantity("area", Kind::area).value_or(20);
+    double depth = args.quantity("depth", Kind::length).value_or(1.5);
+    double valve = args.quantity("valve", Kind::area).value_or(0.25);
+    double attract = args.quantity("attract", Kind::time).value_or(1800);
+    double exit = args.quantity("exit", Kind::time).value_or(900);
+    double density = args.number("density").value_or(2);
+    auto peak = args.number("peak");
+    args.finish(0, 0);
+    lock::Chamber c{area, depth, head, valve};
+    lock::Cycle cy = lock::cycle(c, attract, exit);
+    double lifts = lock::capacity(c, cy, density);
+    bool short_of = peak && *peak > lifts;
+    if (as_json) {
+        json::Value v = document("lock");
+        v.put("head_m", head)
+            .put("area_m2", area)
+            .put("depth_m", depth)
+            .put("valve_m2", valve)
+            .put("fill_s", cy.fill)
+            .put("cycle_s", cy.total())
+            .put("cycles_a_day", lock::cycles_a_day(cy))
+            .put("fish_a_day", lifts);
+        io.out << v.str();
+        return short_of ? findings : ok;
+    }
+    std::vector<std::pair<std::string, std::string>> rows{
+        {"chamber", units::show(area, Kind::area) + ", " + m(depth) + " of water when empty"},
+        {"lifts", m(head) + " through a valve of " + units::show(valve, Kind::area)},
+        {"fills in", units::duration(cy.fill) + ", empties in as long"},
+        {"cycle", units::duration(cy.total()) + ": " + units::duration(cy.attract) +
+                      " drawing fish in, " + units::duration(cy.exit) + " letting them out"},
+        {"a day", text::fixed(lock::cycles_a_day(cy), 0) + " cycles, " + text::fixed(lifts, 0) +
+                      " fish at " + text::fixed(density, 1) + " to the cubic metre"},
+    };
+    if (peak) {
+        rows.emplace_back("busiest day", text::fixed(*peak, 0) + " fish, " +
+                                             (short_of ? "more than it lifts" : "within it"));
+    }
+    facts(io.out, rows);
+    return short_of ? findings : ok;
 }
 
 }  // namespace bw::cli

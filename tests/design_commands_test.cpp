@@ -260,3 +260,18 @@ TEST_CASE("eel lays a ramp for eels over a weir") {
     CHECK(run({"eel"}).code == bw::cli::usage);
     CHECK(run({"eel", "--head", "2", "--substrate", "moss"}).code == bw::cli::usage);
 }
+
+TEST_CASE("lock gives a fish lock's cycle and the fish it lifts in a day") {
+    Ran r = run({"lock", "--head", "6"});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("chamber   20.0 m2, 1.50 m of water when empty\n"));
+    CHECK_THAT(r.out, ContainsSubstring("fills in  "));
+    Ran busy = run({"lock", "--head", "6", "--peak", "5000", "--json"});
+    CHECK(busy.code == bw::cli::findings);
+    CHECK_THAT(busy.out, ContainsSubstring("\"cycles_a_day\": "));
+    Ran quick =
+        run({"lock", "--head", "6", "--attract", "10min", "--exit", "5min", "--peak", "50"});
+    CHECK_THAT(quick.out, ContainsSubstring("busiest day  50 fish, within it"));
+    CHECK(run({"lock"}).code == bw::cli::usage);
+    CHECK(run({"lock", "--head", "6", "--valve", "30"}).code == bw::cli::failed);
+}

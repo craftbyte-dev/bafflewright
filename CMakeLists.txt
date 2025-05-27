@@ -35,6 +35,7 @@ add_library(bafflewright_core
   src/hydraulics.cpp
   src/ini.cpp
   src/json.cpp
+  src/lock.cpp
   src/needs.cpp
   src/network.cpp
   src/pass.cpp

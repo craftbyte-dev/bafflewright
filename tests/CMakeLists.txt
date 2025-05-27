@@ -34,6 +34,7 @@ add_executable(bafflewright_tests
   ini_test.cpp
   json_shape_test.cpp
   json_test.cpp
+  lock_test.cpp
   monitoring_commands_test.cpp
   needs_test.cpp
   network_test.cpp

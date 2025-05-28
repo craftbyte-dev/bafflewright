@@ -1,3 +1,8 @@
+#include <cstdio>
+#include <fstream>
+#include <iterator>
+#include <string>
+
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
@@ -55,4 +60,26 @@ TEST_CASE("priority chooses the barriers to ease within a budget") {
     CHECK_THAT(none.out, ContainsSubstring("The budget eases no barrier."));
     CHECK(run({"priority", river}).code == bw::cli::usage);
     CHECK(run({"priority", river, "--budget", "100", "--to", "2"}).code == bw::cli::usage);
+}
+
+TEST_CASE("network draws the river as a tree of reaches") {
+    std::string path = "river-test.svg";
+    Ran r =
+        run({"network", testing::example("mill-brook-river.csv"), "--fish", "chub", "--svg", path});
+    CHECK(r.code == bw::cli::ok);
+    std::ifstream in(path);
+    std::string svg((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    in.close();
+    std::remove(path.c_str());
+    CHECK_THAT(svg, ContainsSubstring("Reaches and barriers for chub"));
+    CHECK_THAT(svg, ContainsSubstring(">west moor</text>"));
+    CHECK_THAT(svg, ContainsSubstring("mill weir 0.0"));
+    // a box for each reach and an arrow for each but the mouth
+    std::size_t boxes = 0;
+    for (std::size_t at = svg.find("rx=\"6\""); at != std::string::npos;
+         at = svg.find("rx=\"6\"", at + 1)) {
+        ++boxes;
+    }
+    CHECK(boxes == 9);
+    CHECK_THAT(svg, ContainsSubstring("#b0413e"));
 }

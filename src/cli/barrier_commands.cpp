@@ -4,6 +4,7 @@
 #include "bafflewright/error.hpp"
 #include "bafflewright/hydraulics.hpp"
 #include "bafflewright/network.hpp"
+#include "bafflewright/svg.hpp"
 #include "bafflewright/text.hpp"
 #include "bafflewright/units.hpp"
 #include "commands.hpp"
@@ -82,12 +83,65 @@ int barrier_command(Args& args, Streams& io) {
 
 namespace bw::cli {
 
+namespace {
+
+// the river as a tree from its mouth on the left: each reach a box in a column as far from the
+// mouth as it lies, its rows taken in turn by the reaches at its head, the barrier at its foot
+// and its passability for a fish under its name; red where none get past, amber where some do
+std::string river_svg(const network::Network& n, const species::Species& fish,
+                      const std::vector<double>& pass) {
+    std::size_t count = n.reaches().size();
+    std::vector<std::vector<std::size_t>> above(count);
+    for (std::size_t i = 0; i < count; ++i) {
+        if (i != n.mouth()) {
+            above[n.parent(i)].push_back(i);
+        }
+    }
+    svg::Diagram d;
+    d.title = "Reaches and barriers for " + std::string(fish.name);
+    std::vector<std::size_t> box(count);
+    int next_row = 0;
+    // depth first, so a reach's head waters lie in the rows beside and below it
+    std::vector<std::pair<std::size_t, int>> stack{{n.mouth(), 0}};
+    while (!stack.empty()) {
+        auto [i, column] = stack.back();
+        stack.pop_back();
+        const network::Reach& r = n.reaches()[i];
+        std::string note = text::fixed(r.length / 1000, 1) + " km";
+        std::string colour = "#2e7d32";
+        if (r.barrier) {
+            note += ", " + r.barrier->name + " " + text::fixed(pass[i], 1);
+            colour = pass[i] <= 0 ? "#b0413e" : pass[i] < 1 ? "#c7841a" : colour;
+        }
+        box[i] = d.boxes.size();
+        d.boxes.push_back({r.name, note, column, next_row, colour});
+        if (above[i].empty()) {
+            ++next_row;
+        }
+        for (auto it = above[i].rbegin(); it != above[i].rend(); ++it) {
+            stack.emplace_back(*it, column + 1);
+        }
+    }
+    for (std::size_t i = 0; i < count; ++i) {
+        if (i != n.mouth()) {
+            d.arrows.emplace_back(box[n.parent(i)], box[i]);
+        }
+    }
+    return d.str();
+}
+
+}  // namespace
+
 int network_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     double temperature = temperature_option(args);
     auto fish = fish_option(args, "salmon,sea-trout,brown-trout,chub,eel");
+    auto svg_path = args.option("svg");
     std::vector<std::string> words = args.finish(1, 1, "the river file");
     network::Network n = network::load(words[0]);
+    if (svg_path) {
+        save(*svg_path, river_svg(n, *fish.front(), n.passabilities(*fish.front(), temperature)));
+    }
     // each barrier's passability for each fish, and each fish's indexes
     std::vector<std::vector<double>> pass;
     for (const species::Species* f : fish) {

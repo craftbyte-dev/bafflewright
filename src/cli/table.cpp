@@ -191,7 +191,7 @@ constexpr std::array<Command, 36> commands{{
      needs_command},
     {"network",
      "every barrier on a river scored for each fish, and how connected the river is for it",
-     "RIVER [--fish LIST] [--temperature TEMP] [--json]",
+     "RIVER [--fish LIST] [--temperature TEMP] [--svg FILE] [--json]",
      "Reads a river as a table of reaches, each with the reach it runs into and the barrier at "
      "its\n"
      "foot, and scores each barrier for each of --fish as barrier does. Gives for each fish the\n"
@@ -199,7 +199,10 @@ constexpr std::array<Command, 36> commands{{
      "100:\n"
      "for fish that come in from the sea, and for fish that live their lives in the river and "
      "move\n"
-     "between any two of its reaches.",
+     "between any two of its reaches.\n"
+     "--svg draws the river to a file as a tree of reaches from its mouth, each barrier marked "
+     "with\n"
+     "its passability for the first of --fish.",
      network_command},
     {"opening", "the flow and the jet through an opening under water",
      "--area AREA --drop LENGTH [--coefficient C] [--fish LIST] [--temperature TEMP] [--json]",

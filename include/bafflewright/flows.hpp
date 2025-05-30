@@ -87,6 +87,17 @@ struct Spate {
 /// spate.
 std::vector<Spate> spates(const Record& r, double rise = 2);
 
+/// Each year's least mean flow over `days` days running, the dry spell a river's fish and its
+/// pass's exit must come through, for the years the record holds all of such a run in.
+std::vector<std::pair<int, double>> annual_minima(const Record& r, int days = 7);
+
+/// The share of a river's flow that comes from the ground rather than straight off the land after
+/// rain, by the Institute of Hydrology's method: the least flow of each five days, those well
+/// under their neighbours taken as turning points of the base flow, and the base flow the line
+/// between them, never above the flow. Throws InputError for a record without a gap-free run long
+/// enough for two turning points.
+double base_flow_index(const Record& r);
+
 /// The flow exceeded on each share as a curve, for a chart: pairs of share and flow.
 std::vector<std::pair<double, double>> duration_curve(const Record& r, int points = 21);
 

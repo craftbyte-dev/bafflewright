@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <map>
 #include <numeric>
 
 #include "bafflewright/error.hpp"
@@ -206,6 +207,86 @@ std::vector<Spate> spates(const Record& r, double rise) {
         i = j;
     }
     return out;
+}
+
+namespace {
+
+// the runs of the record without a missing day
+std::vector<std::vector<Day>> unbroken(const Record& r) {
+    std::vector<std::vector<Day>> out;
+    for (const Day& d : r.days()) {
+        if (out.empty() || date::between(out.back().back().date, d.date) != 1) {
+            out.emplace_back();
+        }
+        out.back().push_back(d);
+    }
+    return out;
+}
+
+}  // namespace
+
+std::vector<std::pair<int, double>> annual_minima(const Record& r, int days) {
+    if (days < 1 || days > 365) {
+        throw InputError("a dry spell is from 1 to 365 days");
+    }
+    std::map<int, double> least;
+    for (const std::vector<Day>& run : unbroken(r)) {
+        double sum = 0;
+        for (std::size_t i = 0; i < run.size(); ++i) {
+            sum += run[i].flow;
+            if (i >= static_cast<std::size_t>(days)) {
+                sum -= run[i - static_cast<std::size_t>(days)].flow;
+            }
+            if (i + 1 >= static_cast<std::size_t>(days)) {
+                int year = run[i].date.year;
+                double mean = sum / days;
+                auto [it, fresh] = least.emplace(year, mean);
+                if (!fresh) {
+                    it->second = std::min(it->second, mean);
+                }
+            }
+        }
+    }
+    return {least.begin(), least.end()};
+}
+
+double base_flow_index(const Record& r) {
+    double base_sum = 0;
+    double flow_sum = 0;
+    for (const std::vector<Day>& run : unbroken(r)) {
+        // the least flow of each block of five days, and where it lies
+        std::vector<std::pair<std::size_t, double>> blocks;
+        for (std::size_t start = 0; start + 5 <= run.size(); start += 5) {
+            std::size_t at = start;
+            for (std::size_t k = start; k < start + 5; ++k) {
+                if (run[k].flow < run[at].flow) {
+                    at = k;
+                }
+            }
+            blocks.emplace_back(at, run[at].flow);
+        }
+        std::vector<std::size_t> turning;
+        for (std::size_t b = 1; b + 1 < blocks.size(); ++b) {
+            double m = 0.9 * blocks[b].second;
+            if (m < blocks[b - 1].second && m < blocks[b + 1].second) {
+                turning.push_back(blocks[b].first);
+            }
+        }
+        for (std::size_t t = 1; t < turning.size(); ++t) {
+            std::size_t a = turning[t - 1];
+            std::size_t b = turning[t];
+            for (std::size_t k = a; k < b; ++k) {
+                double share = static_cast<double>(k - a) / static_cast<double>(b - a);
+                double line = run[a].flow + share * (run[b].flow - run[a].flow);
+                base_sum += std::min(line, run[k].flow);
+                flow_sum += run[k].flow;
+            }
+        }
+    }
+    if (!(flow_sum > 0)) {
+        throw InputError("the record has no run long enough to find its base flow in");
+    }
+    return base_sum / flow_sum;
 }
 
 std::vector<std::pair<double, double>> duration_curve(const Record& r, int points) {

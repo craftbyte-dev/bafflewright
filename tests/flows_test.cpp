@@ -130,3 +130,46 @@ TEST_CASE("the spates in a record") {
     CHECK_THROWS_AS(fl::spates(fl::Record(days), 1), bw::InputError);
     CHECK(fl::spates(fl::load(testing::example("mill-brook-flows.csv"))).size() > 10);
 }
+
+TEST_CASE("each year's driest week") {
+    std::vector<fl::Day> days;
+    long start = bw::date::Date{2023, 12, 20}.serial();
+    for (long d = 0; d < 40; ++d) {
+        // a dip to 1 for a week in early January, 5 otherwise
+        double q = (d >= 15 && d < 22) ? 1 : 5;
+        days.push_back({bw::date::from_serial(start + d), q});
+    }
+    auto m = fl::annual_minima(fl::Record(days));
+    REQUIRE(m.size() == 2);
+    CHECK(m[0].first == 2023);
+    CHECK(m[0].second == 5);
+    CHECK(m[1].first == 2024);
+    CHECK_THAT(m[1].second, WithinAbs(1, 1e-12));
+    CHECK_THROWS_AS(fl::annual_minima(fl::Record(days), 0), bw::InputError);
+}
+
+TEST_CASE("the share of a river's flow from the ground") {
+    // a steady flow is all base flow
+    std::vector<fl::Day> steady;
+    long start = bw::date::Date{2023, 1, 1}.serial();
+    for (long d = 0; d < 200; ++d) {
+        // a gentle wave, so the blocks' minima turn
+        steady.push_back(
+            {bw::date::from_serial(start + d), 3 + std::sin(static_cast<double>(d) / 9.0)});
+    }
+    double still = fl::base_flow_index(fl::Record(steady));
+    CHECK(still > 0.8);
+    CHECK(still <= 1);
+    // spates on top of it lower the share
+    std::vector<fl::Day> flashy = steady;
+    for (std::size_t d = 10; d < flashy.size(); d += 25) {
+        flashy[d].flow += 30;
+        flashy[d + 1].flow += 12;
+    }
+    CHECK(fl::base_flow_index(fl::Record(flashy)) < still - 0.1);
+    std::vector<fl::Day> brief{{{2023, 1, 1}, 1}, {{2023, 1, 2}, 1}};
+    CHECK_THROWS_AS(fl::base_flow_index(fl::Record(brief)), bw::InputError);
+    double example = fl::base_flow_index(fl::load(testing::example("mill-brook-flows.csv")));
+    CHECK(example > 0.2);
+    CHECK(example < 0.9);
+}

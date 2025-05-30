@@ -384,3 +384,54 @@ int spates_command(Args& args, Streams& io) {
 }
 
 }  // namespace bw::cli
+
+namespace bw::cli {
+
+int lowflow_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    auto days = args.whole("days", 1, 365).value_or(7);
+    std::vector<std::string> words = args.finish(1, 1, "the flow record");
+    flows::Record r = flows::load(words[0]);
+    auto minima = flows::annual_minima(r, days);
+    double bfi = flows::base_flow_index(r);
+    double sum = 0;
+    for (const auto& m : minima) {
+        sum += m.second;
+    }
+    double mean = minima.empty() ? 0 : sum / static_cast<double>(minima.size());
+    std::string spell = std::to_string(days) + "-day";
+    if (as_json) {
+        json::Value v = document("lowflow");
+        json::Value list = json::Value::array();
+        for (const auto& [year, q] : minima) {
+            json::Value y = json::Value::object();
+            y.put("year", year).put("least_mean_m3_per_s", q);
+            list.add(y);
+        }
+        v.put("record", r.name())
+            .put("days", days)
+            .put("q95_m3_per_s", r.exceeded(0.95))
+            .put("q99_m3_per_s", r.exceeded(0.99))
+            .put("mean_annual_minimum_m3_per_s", mean)
+            .put("base_flow_index", bfi)
+            .put("years", list);
+        io.out << v.str();
+        return ok;
+    }
+    facts(io.out,
+          {
+              {"record", r.name()},
+              {"Q95", units::show(r.exceeded(0.95), units::Kind::flow)},
+              {"Q99", units::show(r.exceeded(0.99), units::Kind::flow)},
+              {"mean " + spell + " least", units::show(mean, units::Kind::flow)},
+              {"base flow index", text::fixed(bfi, 2) + ", the share of the flow from the ground"},
+          });
+    text::Table t({"year", "least " + spell + " mean m3/s"});
+    for (const auto& [year, q] : minima) {
+        t.row({std::to_string(year), text::fixed(q, 3)});
+    }
+    io.out << "\n" << t.str();
+    return ok;
+}
+
+}  // namespace bw::cli

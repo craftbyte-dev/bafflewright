@@ -5,7 +5,7 @@
 namespace bw::cli {
 namespace {
 
-constexpr std::array<Command, 36> commands{{
+constexpr std::array<Command, 37> commands{{
     {"assess", "the days of each fish's run the pass works for it and draws it in",
      "SITE [--attraction PCT] [--target PCT] [--scale FACTOR] [--low-flows FACTOR] [--csv] "
      "[--json]",
@@ -180,6 +180,15 @@ constexpr std::array<Command, 36> commands{{
      "the\n"
      "busiest day's fish, exits 3 when it lifts fewer.",
      lock_command},
+    {"lowflow",
+     "a river's low flows: its driest spells each year and the share of its flow from the ground",
+     "RECORD [--days N] [--json]",
+     "Gives the flows a record is above on 95 and 99 per cent of its days, each year's least mean\n"
+     "flow over --days days running, 7 unless given, and their mean, and the base flow index by "
+     "the\n"
+     "Institute of Hydrology's method: the share of the river's flow from the ground rather than\n"
+     "straight off the land after rain, high in a chalk stream and low in a flashy upland one.",
+     lowflow_command},
     {"needs", "what a pass must give the fish it is built for, and the fish that sets each figure",
      "[--fish LIST] [--json]",
      "Gives the largest step between pools, the most power a pool may take in, the narrowest\n"
@@ -390,7 +399,7 @@ constexpr std::array<Command, 36> commands{{
 constexpr std::array<Group, 8> groups{{
     {"the fish", {"species", "swim", "reach", "leap", "needs", "", "", ""}},
     {"water", {"weir", "slot", "opening", "pool", "screen", "", "", ""}},
-    {"the river", {"site", "flows", "rating", "spates", "", "", "", ""}},
+    {"the river", {"site", "flows", "rating", "spates", "lowflow", "", "", ""}},
     {"designing a pass",
      {"vslot", "weirs", "denil", "bypass", "profile", "assess", "attraction", "cost"}},
     {"barriers", {"barrier", "culvert", "network", "priority", "eel", "lock", "", ""}},

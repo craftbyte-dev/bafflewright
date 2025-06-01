@@ -89,3 +89,12 @@ TEST_CASE("tags gives the share still below the top over the hours") {
     std::remove(path.c_str());
     CHECK_THAT(svg, ContainsSubstring("Fish still below the top of the pass"));
 }
+
+TEST_CASE("tags gives how well each antenna sees the fish") {
+    Ran r = run({"tags", example("mill-brook-tags.csv"), "--antennas"});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("antenna   went by  seen  efficiency\napproach  "));
+    CHECK_THAT(r.out, ContainsSubstring("no antenna lies beyond it"));
+    CHECK_THAT(run({"tags", example("mill-brook-tags.csv"), "--antennas", "--json"}).out,
+               ContainsSubstring("\"antenna\": \"entrance\""));
+}

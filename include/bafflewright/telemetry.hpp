@@ -71,6 +71,19 @@ struct Efficiency {
 
 Efficiency efficiency(const std::vector<Track>& t);
 
+/// How well an antenna sees the fish that pass it: of the tags known to have gone by it, because
+/// an antenna further up saw them, the share it saw itself. The exit's cannot be known, as no
+/// antenna lies beyond it.
+struct Seen {
+    std::string antenna;
+    int known;
+    int seen;
+    double share() const { return known ? static_cast<double>(seen) / known : 0; }
+};
+
+/// The approach antenna's and the entrance antenna's efficiency, in that order.
+std::vector<Seen> antenna_efficiency(const std::vector<Detection>& d, const Antennas& a);
+
 /// A step of Kaplan and Meier's estimate of the share of fish still below the top of the pass,
 /// hours after first coming to the weir: at each time a fish got through, the fish still being
 /// watched and the share left. A fish never seen to get through is watched until last seen, and

@@ -181,6 +181,7 @@ int tags_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     bool as_csv = args.flag("csv");
     bool survival = args.flag("survival");
+    bool antennas = args.flag("antennas");
     auto svg_path = args.option("svg");
     telemetry::Antennas a;
     a.approach = text::lower(args.option("approach").value_or(a.approach));
@@ -190,7 +191,31 @@ int tags_command(Args& args, Streams& io) {
     if (a.approach == a.entrance || a.entrance == a.exit || a.approach == a.exit) {
         throw UsageError("the approach, entrance and exit are three antennas");
     }
-    auto tracks = telemetry::tracks(telemetry::load(words[0]), a);
+    std::vector<telemetry::Detection> detections = telemetry::load(words[0]);
+    auto tracks = telemetry::tracks(detections, a);
+    if (antennas) {
+        text::Table t({"antenna", "went by", "seen", "efficiency"});
+        json::Value list = json::Value::array();
+        for (const telemetry::Seen& s : telemetry::antenna_efficiency(detections, a)) {
+            t.row({s.antenna, std::to_string(s.known), std::to_string(s.seen),
+                   s.known ? text::fixed(100 * s.share(), 0) + "%" : "-"});
+            json::Value v = json::Value::object();
+            v.put("antenna", s.antenna).put("went_by", s.known).put("seen", s.seen);
+            if (s.known) {
+                v.put("efficiency", s.share());
+            }
+            list.add(v);
+        }
+        if (as_json) {
+            json::Value v = document("antennas");
+            v.put("antennas", list);
+            io.out << v.str();
+            return ok;
+        }
+        io.out << t.str()
+               << "\nThe exit's efficiency cannot be known: no antenna lies beyond it.\n";
+        return ok;
+    }
     if (survival || svg_path) {
         auto steps = telemetry::kaplan_meier(tracks);
         if (svg_path) {

@@ -110,3 +110,21 @@ TEST_CASE("the share still below the top, by Kaplan and Meier") {
     CHECK_FALSE(te::median_time({{1, 4, 1, 0.75}}).has_value());
     CHECK_THROWS_AS(te::kaplan_meier({}), bw::InputError);
 }
+
+TEST_CASE("how well each antenna sees the fish that pass it") {
+    std::vector<te::Detection> d{
+        {"A", "approach", 1}, {"A", "entrance", 2}, {"A", "exit", 3}, {"B", "entrance", 4},
+        {"B", "exit", 5},     {"C", "approach", 6}, {"C", "exit", 7}, {"D", "approach", 8},
+    };
+    auto seen = te::antenna_efficiency(d, {});
+    REQUIRE(seen.size() == 2);
+    // A, B and C went by the approach; it saw A and C
+    CHECK(seen[0].antenna == "approach");
+    CHECK(seen[0].known == 3);
+    CHECK(seen[0].seen == 2);
+    CHECK_THAT(seen[0].share(), WithinAbs(2.0 / 3, 1e-12));
+    // A, B and C left the top, so went by the entrance; it saw A and B
+    CHECK(seen[1].known == 3);
+    CHECK(seen[1].seen == 2);
+    CHECK(te::Seen{"x", 0, 0}.share() == 0);
+}

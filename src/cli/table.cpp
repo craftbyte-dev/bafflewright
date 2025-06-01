@@ -344,8 +344,8 @@ constexpr std::array<Command, 37> commands{{
      "--length is the fish's own length, its kind's design length unless given.",
      swim_command},
     {"tags", "how well tagged fish found the pass and got through it, and how long it took them",
-     "DETECTIONS [--approach NAME] [--entrance NAME] [--exit NAME] [--survival] [--svg FILE] "
-     "[--csv] [--json]",
+     "DETECTIONS [--approach NAME] [--entrance NAME] [--exit NAME] [--survival] [--antennas] "
+     "[--svg FILE] [--csv] [--json]",
      "Reads detections of tagged fish, a tag, an antenna and a time, and follows each tag past "
      "the\n"
      "antenna below the weir, the one in the pass's entrance and the one at its exit, named "
@@ -359,7 +359,10 @@ constexpr std::array<Command, 37> commands{{
      "top\n"
      "over the hours after they came to the weir, those never seen to pass watched until last "
      "seen;\n"
-     "--svg draws it to a file.",
+     "--svg draws it to a file.\n"
+     "--antennas gives instead how well the approach and entrance antennas see the fish that go "
+     "by\n"
+     "them: of the tags an antenna further up saw, the share it saw too.",
      tags_command},
     {"units", "the units every kind of quantity may be written in", "[--json]",
      "Lists each kind of quantity the program reads, the unit a bare number is taken in, and\n"
@@ -396,13 +399,13 @@ constexpr std::array<Command, 37> commands{{
      weirs_command},
 }};
 
-constexpr std::array<Group, 8> groups{{
+constexpr std::array<Group, 9> groups{{
     {"the fish", {"species", "swim", "reach", "leap", "needs", "", "", ""}},
     {"water", {"weir", "slot", "opening", "pool", "screen", "", "", ""}},
     {"the river", {"site", "flows", "rating", "spates", "lowflow", "", "", ""}},
-    {"designing a pass",
-     {"vslot", "weirs", "denil", "bypass", "profile", "assess", "attraction", "cost"}},
-    {"barriers", {"barrier", "culvert", "network", "priority", "eel", "lock", "", ""}},
+    {"designing a pass", {"vslot", "weirs", "profile", "assess", "attraction", "cost", "", ""}},
+    {"other ways up", {"denil", "bypass", "eel", "lock", "", "", "", ""}},
+    {"barriers", {"barrier", "culvert", "network", "priority", "", "", "", ""}},
     {"watching it work", {"counts", "tags", "", "", "", "", "", ""}},
     {"reports", {"check", "report", "", "", "", "", "", ""}},
     {"about", {"explain", "convert", "units", "completion", "", "", "", ""}},

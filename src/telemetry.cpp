@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdio>
 #include <map>
+#include <set>
 #include <utility>
 
 #include "bafflewright/date.hpp"
@@ -144,6 +145,30 @@ Efficiency efficiency(const std::vector<Track>& tracks) {
     e.passage = e.entered ? static_cast<double>(e.exited) / e.entered : 0;
     e.overall = static_cast<double>(e.exited) / e.approached;
     return e;
+}
+
+std::vector<Seen> antenna_efficiency(const std::vector<Detection>& detections, const Antennas& a) {
+    // the antennas each tag was seen at
+    std::map<std::string, std::set<std::string>> at;
+    for (const Detection& d : detections) {
+        at[d.tag].insert(d.antenna);
+    }
+    Seen approach{a.approach, 0, 0};
+    Seen entrance{a.entrance, 0, 0};
+    for (const auto& [tag, seen] : at) {
+        bool by_approach = seen.count(a.approach) > 0;
+        bool by_entrance = seen.count(a.entrance) > 0;
+        bool by_exit = seen.count(a.exit) > 0;
+        if (by_entrance || by_exit) {
+            ++approach.known;
+            approach.seen += by_approach ? 1 : 0;
+        }
+        if (by_exit) {
+            ++entrance.known;
+            entrance.seen += by_entrance ? 1 : 0;
+        }
+    }
+    return {approach, entrance};
 }
 
 std::vector<Step> kaplan_meier(const std::vector<Track>& tracks) {

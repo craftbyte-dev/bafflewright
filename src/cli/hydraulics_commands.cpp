@@ -60,7 +60,41 @@ int weir_command(Args& args, Streams& io) {
     auto flow = args.quantity("flow", Kind::flow);
     auto below = args.quantity("below", Kind::length);
     double c = coefficient_option(args, 0.62);
+    auto heads = args.option("heads");
     args.finish(0, 0);
+    if (heads) {
+        // a table of the flow over the weir at each of a list of heads
+        if (head || flow || below) {
+            throw UsageError("--heads gives a table of its own: no --head, --flow or --below");
+        }
+        text::Table t({"head m", "flow m3/s", "L/s a metre", "over the crest m/s"});
+        json::Value list = json::Value::array();
+        for (const std::string& w : text::split(*heads, ',')) {
+            double h = 0;
+            try {
+                h = units::parse(w, Kind::length);
+            } catch (const InputError& e) {
+                throw UsageError("--heads: " + e.detail());
+            }
+            if (!(h > 0)) {
+                throw UsageError("--heads are more than nothing");
+            }
+            double q = hydraulics::weir_flow(width, h, c);
+            t.row({text::fixed(h, 3), text::fixed(q, 3), text::fixed(1000 * q / width, 0),
+                   text::fixed(q / (width * h), 2)});
+            json::Value v = json::Value::object();
+            v.put("head_m", h).put("flow_m3_per_s", q);
+            list.add(v);
+        }
+        if (as_json) {
+            json::Value v = document("weir");
+            v.put("width_m", width).put("coefficient", c).put("heads", list);
+            io.out << v.str();
+            return ok;
+        }
+        io.out << t.str();
+        return ok;
+    }
     if (head.has_value() == flow.has_value()) {
         throw UsageError("give --head, to find the flow, or --flow, to find the head");
     }

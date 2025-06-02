@@ -380,13 +380,15 @@ constexpr std::array<Command, 37> commands{{
      "the design as a [pass] section for the site file.",
      vslot_command},
     {"weir", "the flow over a weir, or the head a flow stands at over it",
-     "--width LENGTH (--head LENGTH | --flow FLOW) [--below LENGTH] [--coefficient C] [--json]",
+     "--width LENGTH (--head LENGTH | --flow FLOW | --heads LIST) [--below LENGTH] [--coefficient "
+     "C] [--json]",
      "Gives the flow over a weir of --width running free with --head over its crest, by Poleni's\n"
      "formula with a discharge --coefficient of 0.62 unless given, or the head a --flow stands "
      "at.\n"
      "--below, the water's height over the crest on the weir's lower side, drowns it, and the "
      "flow\n"
-     "is cut by Villemonte's share.",
+     "is cut by Villemonte's share.\n"
+     "--heads gives instead a table of the flow over the weir at each of a list of heads.",
      weir_command},
     {"weirs", "a pool and weir pass sized for a site and its fish",
      "SITE [--fish LIST] [--low PCT] [--high PCT] [--ini] [--json]",

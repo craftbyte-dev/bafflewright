@@ -121,6 +121,7 @@ jobs:
           $bin needs
           $bin needs --fish salmon,barbel,roach,eel --json > out/needs.json
           $bin weir --width 18 --head 0.3
+          $bin weir --width 18 --heads 0.1,0.2,0.3,0.5
           $bin weir --width 18 --head 0.3 --below 0.15 --json > out/weir.json
           $bin slot --width 0.3 --depth 1 --drop 0.15
           $bin slot --width 0.3 --depth 1 --drop 0.15 --json > out/slot.json

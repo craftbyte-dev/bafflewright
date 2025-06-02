@@ -1,3 +1,5 @@
+#include <algorithm>
+
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
@@ -102,4 +104,16 @@ TEST_CASE("screen with a rack of bars, square or leaning") {
     CHECK(
         run({"screen", "--flow", "2", "--depth", "1.6", "--bars", "8mm", "--angle", "120"}).code ==
         bw::cli::usage);
+}
+
+TEST_CASE("weir gives a table over a list of heads") {
+    Ran r = run({"weir", "--width", "18", "--heads", "0.1,0.3,50cm"});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("head m  flow m3/s  L/s a metre  over the crest m/s\n"));
+    CHECK_THAT(r.out, ContainsSubstring("\n 0.300      5.414          301"));
+    CHECK(std::count(r.out.begin(), r.out.end(), '\n') == 4);
+    CHECK_THAT(run({"weir", "--width", "18", "--heads", "0.1", "--json"}).out,
+               ContainsSubstring("\"heads\": ["));
+    CHECK(run({"weir", "--width", "18", "--heads", "0.1", "--head", "0.2"}).code == bw::cli::usage);
+    CHECK(run({"weir", "--width", "18", "--heads", "0,0.1"}).code == bw::cli::usage);
 }

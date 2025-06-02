@@ -225,19 +225,37 @@ int profile_command(Args& args, Streams& io) {
     }
     profile::Profile pr = profile::at(f.site, p, river);
     needs::Needs n = needs::of(f.site.fish);
-    text::Table t({"slot", "sill m", "above m", "depth m", "step m", "jet m/s", "pool W/m3"});
+    std::vector<std::string> heading{"slot",   "sill m",  "above m",  "depth m",
+                                     "step m", "jet m/s", "pool W/m3"};
+    if (pr.notches) {
+        heading.emplace_back("over the notch");
+    }
+    text::Table t(heading);
     json::Value slots = json::Value::array();
     for (std::size_t k = 0; k < pr.slots.size(); ++k) {
         const profile::Slot& s = pr.slots[k];
         std::string power = k < pr.pools.size() ? text::fixed(pr.pools[k].dissipation, 0) : "";
-        t.row({std::to_string(k + 1), text::fixed(s.sill, 3), text::fixed(s.above, 3),
-               text::fixed(s.depth, 3), text::fixed(s.drop, 3), text::fixed(s.jet, 2), power});
+        std::vector<std::string> row{std::to_string(k + 1),
+                                     text::fixed(s.sill, 3),
+                                     text::fixed(s.above, 3),
+                                     text::fixed(s.depth, 3),
+                                     text::fixed(s.drop, 3),
+                                     text::fixed(s.jet, 2),
+                                     power};
+        if (pr.notches) {
+            // the water below over the crest drowns the notch, and fish swim through
+            row.emplace_back(s.below > s.sill ? "streams" : "plunges");
+        }
+        t.row(row);
         json::Value r = json::Value::object();
         r.put("sill_m", s.sill)
             .put("above_m", s.above)
             .put("depth_m", s.depth)
             .put("drop_m", s.drop)
             .put("jet_m_per_s", s.jet);
+        if (pr.notches) {
+            r.put("streaming", s.below > s.sill);
+        }
         if (k < pr.pools.size()) {
             r.put("pool_dissipation_w_per_m3", pr.pools[k].dissipation);
         }

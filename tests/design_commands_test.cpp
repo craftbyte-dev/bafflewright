@@ -275,3 +275,13 @@ TEST_CASE("lock gives a fish lock's cycle and the fish it lifts in a day") {
     CHECK(run({"lock"}).code == bw::cli::usage);
     CHECK(run({"lock", "--head", "6", "--valve", "30"}).code == bw::cli::failed);
 }
+
+TEST_CASE("profile says whether each notch of a pool and weir pass streams or plunges") {
+    Ran r = run({"profile", example("ford-weir.ini"), "--exceeded", "50"});
+    CHECK_THAT(r.out, ContainsSubstring("pool W/m3  over the notch"));
+    CHECK_THAT(r.out, ContainsSubstring("streams"));
+    Ran slots = run({"profile", example("mill-brook.ini")});
+    CHECK(slots.out.find("over the notch") == std::string::npos);
+    CHECK_THAT(run({"profile", example("ford-weir.ini"), "--json"}).out,
+               ContainsSubstring("\"streaming\": "));
+}

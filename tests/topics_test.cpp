@@ -69,7 +69,7 @@ TEST_CASE("completion writes a bash completion script") {
         CHECK_THAT(c.out, ContainsSubstring("        " + name + ") COMPREPLY="));
     }
     CHECK_THAT(c.out, ContainsSubstring("weir) COMPREPLY=($(compgen -W \"--width --head --flow "
-                                        "--below --coefficient --json --help\""));
+                                        "--heads --below --coefficient --json --help\""));
     CHECK(run({"completion", "bash"}).out == c.out);
     CHECK(run({"completion", "zsh"}).code == bw::cli::usage);
 }

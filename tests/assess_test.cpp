@@ -12,7 +12,7 @@ namespace sp = bw::species;
 namespace {
 
 pf::Profile with(double drop, double depth, double power) {
-    pf::Profile p{13, 11, 0.2, {}, {}, false, false, false};
+    pf::Profile p{13, 11, 0.2, {}, {}, false, false, false, false};
     p.slots.push_back({12.5, 13, 13 - drop, depth, drop, 1.5});
     p.pools.push_back({13 - drop, depth, 3.6, power});
     return p;

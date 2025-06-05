@@ -5,13 +5,14 @@
 
 #include "bafflewright/design.hpp"
 #include "bafflewright/error.hpp"
+#include "bafflewright/hydraulics.hpp"
 #include "bafflewright/text.hpp"
 #include "bafflewright/units.hpp"
 
 namespace bw::pass {
 namespace {
 
-constexpr std::array<const char*, 2> type_names{"vertical-slot", "pool-weir"};
+constexpr std::array<const char*, 3> type_names{"vertical-slot", "pool-weir", "bypass"};
 
 Type type_of(const ini::Section& s) {
     std::string t = text::lower(s.get("type", "vertical-slot"));
@@ -42,10 +43,57 @@ double Pass::sill(int k) const {
 }
 
 double Pass::length() const {
+    if (channel) {
+        return (exit_floor - entrance_floor) / channel->slope;
+    }
     return pools() * (pool_length + design::wall);
 }
 
+namespace {
+
+Pass read_bypass(const ini::Section& s) {
+    s.only(
+        {"type", "bed", "sides", "slope", "stones", "roughness", "exit_floor", "entrance_floor"});
+    Pass p{};
+    p.type = Type::bypass;
+    p.slots = 2;
+    bypass::Channel c{};
+    c.bed = site::quantity(s, "bed", units::Kind::length);
+    c.sides = site::number(s, "sides", 1.5);
+    try {
+        c.slope = hydraulics::parse_slope(s.get("slope", "1%"));
+    } catch (const InputError& e) {
+        throw InputError("slope: " + e.detail(), s.line("slope"));
+    }
+    if (s.has("stones") && s.has("roughness")) {
+        throw InputError("give stones or roughness, not both", s.line("roughness"));
+    }
+    try {
+        c.roughness = s.has("roughness") ? site::number(s, "roughness", 0)
+                                         : bypass::strickler(site::number(s, "stones", 0.25));
+        bypass::Channel(c).normal_depth(1);
+    } catch (const InputError& e) {
+        throw InputError(e.detail(), s.line());
+    }
+    p.channel = c;
+    p.slot = c.bed;
+    p.exit_floor = site::quantity(s, "exit_floor", units::Kind::length);
+    p.entrance_floor = site::quantity(s, "entrance_floor", units::Kind::length);
+    if (!(p.entrance_floor < p.exit_floor)) {
+        throw InputError("the entrance's floor is below the exit's", s.line("entrance_floor"));
+    }
+    p.pool_length = p.length();
+    p.pool_width = c.top(0.5);
+    p.coefficient = 0.75;
+    return p;
+}
+
+}  // namespace
+
 Pass read(const ini::Section& s) {
+    if (type_of(s) == Type::bypass) {
+        return read_bypass(s);
+    }
     s.only({"type", "slots", "slot", "pool_length", "pool_width", "exit_floor", "entrance_floor",
             "coefficient", "pool_depth"});
     Pass p{};

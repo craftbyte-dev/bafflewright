@@ -17,7 +17,7 @@ namespace {
 
 // eleven slots 0.2 m apart from a sill at 12.5 m, 0.3 m wide, in pools 3 by 2.4 m
 bw::pass::Pass eleven() {
-    return {bw::pass::Type::vertical_slot, 11, 0.3, 3.0, 2.4, 12.5, 10.5, 0.75, 0};
+    return {bw::pass::Type::vertical_slot, 11, 0.3, 3.0, 2.4, 12.5, 10.5, 0.75, 0, std::nullopt};
 }
 
 }  // namespace
@@ -83,7 +83,7 @@ namespace {
 
 // six weirs 0.15 m apart with 0.4 m notches, pools 2.5 by 2 m and 1 m deep under the crests
 bw::pass::Pass weirs() {
-    return {bw::pass::Type::pool_weir, 6, 0.4, 2.5, 2.0, 12.5, 11.75, 0.62, 1.0};
+    return {bw::pass::Type::pool_weir, 6, 0.4, 2.5, 2.0, 12.5, 11.75, 0.62, 1.0, std::nullopt};
 }
 
 }  // namespace
@@ -129,4 +129,23 @@ TEST_CASE("high water below drowns the lower weirs") {
     pf::Profile dry = pf::through(weirs(), 12.4, 11.0);
     CHECK(dry.dry);
     CHECK(dry.least_notch() == 0);
+}
+
+TEST_CASE("the water down a bypass") {
+    bw::pass::Pass p{};
+    p.type = bw::pass::Type::bypass;
+    p.slots = 2;
+    p.channel = bw::bypass::Channel{1.2, 1.5, 0.0125, 0.036};
+    p.exit_floor = 12.6;
+    p.entrance_floor = 10.6;
+    pf::Profile f = pf::through(p, 13.1, 10.9);
+    CHECK(f.channel);
+    REQUIRE(f.slots.size() == 1);
+    CHECK_THAT(f.flow, WithinRel(p.channel->flow(0.5), 1e-12));
+    CHECK_THAT(f.least_depth(), WithinAbs(0.5, 1e-12));
+    CHECK(f.most_drop() == 0);
+    CHECK_THAT(f.most_dissipation(),
+               WithinRel(999.7 * 9.80665 * 0.0125 * f.flow / p.channel->area(0.5), 1e-12));
+    CHECK(pf::through(p, 12.5, 10).dry);
+    CHECK(pf::through(p, 13.1, 13.2).drowned);
 }

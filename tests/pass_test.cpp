@@ -92,3 +92,23 @@ TEST_CASE("a pool and weir pass's pools lie deeper than its notches") {
         "exit_floor = 12.5\nentrance_floor = 11.75\npool_depth = 1\n";
     CHECK_THAT(message(slots), ContainsSubstring("no pool_depth"));
 }
+
+TEST_CASE("a bypass read from its section") {
+    ps::Pass p = read(
+        "[pass]\ntype = bypass\nbed = 1.2\nslope = 1:80\nstones = 0.2\n"
+        "exit_floor = 12.6\nentrance_floor = 10.6\n");
+    CHECK(p.type == ps::Type::bypass);
+    REQUIRE(p.channel.has_value());
+    CHECK_THAT(p.channel->slope, WithinAbs(1.0 / 80, 1e-12));
+    CHECK_THAT(p.length(), WithinAbs(160, 1e-9));
+    CHECK(p.channel->sides == 1.5);
+    CHECK(std::string(ps::type_name(p.type)) == "bypass");
+    CHECK_THAT(message("[pass]\ntype = bypass\nbed = 1\nstones = 0.2\nroughness = 0.04\n"
+                       "exit_floor = 12\nentrance_floor = 11\n"),
+               ContainsSubstring("stones or roughness, not both"));
+    CHECK_THAT(message("[pass]\ntype = bypass\nbed = 1\nslope = flat\n"
+                       "exit_floor = 12\nentrance_floor = 11\n"),
+               ContainsSubstring("line 10: slope: a slope is written"));
+    CHECK_THAT(message("[pass]\ntype = bypass\nbed = 1\nslots = 4\n"),
+               ContainsSubstring("has no key slots"));
+}

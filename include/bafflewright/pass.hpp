@@ -1,15 +1,17 @@
 #pragma once
 
+#include <optional>
 #include <string>
 #include <vector>
 
+#include "bafflewright/bypass.hpp"
 #include "bafflewright/ini.hpp"
 #include "bafflewright/site.hpp"
 
 namespace bw::pass {
 
 /// The kinds of pass the program knows.
-enum class Type { vertical_slot, pool_weir };
+enum class Type { vertical_slot, pool_weir, bypass };
 
 /// A pass as a site file's [pass] section gives it: a channel of pools from the exit at its top,
 /// in the water above the weir, to the entrance at its foot, in the water below. Slot k, from 0 at
@@ -29,6 +31,10 @@ struct Pass {
     /// pass's pools are deeper than their notches. Nothing in a vertical slot pass, whose pools'
     /// floors are its slots' sills.
     double pool_depth;
+    /// A nature-like bypass's channel: its bed, banks, slope and roughness; the exit is its inlet
+    /// and the entrance its outfall, and it has two slots, one at either end, for the rest of the
+    /// program to read its floors by.
+    std::optional<bypass::Channel> channel;
 
     /// The floor of the pool above slot k, k from 1.
     double floor(int k) const { return sill(k) - pool_depth; }

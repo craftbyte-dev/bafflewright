@@ -40,6 +40,9 @@ struct Profile {
     bool drowned;
     /// The slots are notches over weirs, and their depths the heads over the notches' crests.
     bool notches = false;
+    /// The pass is a bypass channel: one slot stands for its length, its depth the channel's and
+    /// its jet the water's speed down it, and one pool for its water, taking in rho g S V.
+    bool channel = false;
 
     double most_drop() const;
     /// The shallowest water in the pass: in any pool or slot, but over notches, which are judged

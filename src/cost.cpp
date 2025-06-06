@@ -11,6 +11,18 @@ Quantities of(const pass::Pass& p, double water) {
     if (!(water > 0) || !std::isfinite(water)) {
         throw InputError("the water in a pass's pools is more than nothing deep");
     }
+    if (p.channel) {
+        const bypass::Channel& c = *p.channel;
+        Quantities q{};
+        q.length = p.length();
+        q.height = water + freeboard;
+        q.dig = q.length * (c.area(q.height) + 0.5 * c.wetted(q.height));
+        q.stone = q.length * 0.5 * c.wetted(water);
+        // the inlet's sill: as wide as the channel's top, a metre long and half a metre deep
+        q.floor = c.top(q.height) * 1.0 * 0.5;
+        q.shutters = 2 * c.top(q.height) * 0.5;
+        return q;
+    }
     Quantities q{};
     q.length = p.length();
     // a pool and weir pass's pools lie deeper than its notches
@@ -29,7 +41,7 @@ Quantities of(const pass::Pass& p, double water) {
 }
 
 Price price(const Quantities& q, const Rates& r) {
-    if (!(r.dig >= 0) || !(r.concrete >= 0) || !(r.shutters >= 0) ||
+    if (!(r.dig >= 0) || !(r.concrete >= 0) || !(r.shutters >= 0) || !(r.stone >= 0) ||
         !(r.contingency >= 0 && r.contingency < 5)) {
         throw InputError("prices are nothing or more, and the contingency under five times");
     }
@@ -37,7 +49,8 @@ Price price(const Quantities& q, const Rates& r) {
     p.dig = q.dig * r.dig;
     p.concrete = q.concrete() * r.concrete;
     p.shutters = q.shutters * r.shutters;
-    p.works = p.dig + p.concrete + p.shutters;
+    p.stone = q.stone * r.stone;
+    p.works = p.dig + p.concrete + p.shutters + p.stone;
     p.total = p.works * (1 + r.contingency);
     return p;
 }

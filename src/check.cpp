@@ -35,15 +35,17 @@ std::vector<Finding> run(const site::Site& s, const pass::Pass& p,
                          const std::optional<flows::Record>& record) {
     std::vector<Finding> out;
     needs::Needs n = needs::of(s.fish);
-    if (p.step() > n.drop + 1e-3) {
+    // a bypass has no steps, slots or pools to check
+    if (!p.channel && p.step() > n.drop + 1e-3) {
         out.push_back({"step", "the pass steps " + m(p.step()) + " at each slot; " + n.drop_by +
                                    " climbs " + m(n.drop)});
     }
-    if (p.slot < n.slot - 1e-3) {
+    if (!p.channel && p.slot < n.slot - 1e-3) {
         out.push_back(
             {"slot", "the slots are " + m(p.slot) + " wide; " + n.slot_by + " needs " + m(n.slot)});
     }
-    if (p.pool_length < n.pool_length - 1e-3 || p.pool_width < n.pool_width - 1e-3) {
+    if (!p.channel &&
+        (p.pool_length < n.pool_length - 1e-3 || p.pool_width < n.pool_width - 1e-3)) {
         out.push_back({"pools", "the pools are " + m(p.pool_length) + " by " + m(p.pool_width) +
                                     "; " + n.pool_by + " needs " + m(n.pool_length) + " by " +
                                     m(n.pool_width)});
@@ -84,7 +86,7 @@ std::vector<Finding> run(const site::Site& s, const pass::Pass& p,
         out.push_back({"crest", "the water below, " + m(below) + ", stands over the crest, " +
                                     m(s.weir.crest) + ", even at the low flow"});
     }
-    double climbs = p.slots * p.step();
+    double climbs = p.climbs();
     if (climbs + 1e-3 < above - below) {
         out.push_back({"head", "the pass climbs " + m(climbs) + " but the weir holds " +
                                    m(above - below) + " at the low flow"});

@@ -212,6 +212,10 @@ jobs:
           expect 3 $bin eel --head 4 --substrate small-studs --json
           $bin lock --head 6
           $bin lock --head 6 --area 30m2 --valve 0.4 --peak 900 --json > out/lock.json
+          $bin profile examples/lowmoor.ini --exceeded 95
+          $bin check examples/lowmoor.ini
+          $bin cost examples/lowmoor.ini
+          $bin report examples/lowmoor.ini > out/lowmoor.md
           expect 2 $bin
           expect 2 $bin convert
           expect 2 $bin specise

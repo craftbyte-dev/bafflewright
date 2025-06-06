@@ -285,3 +285,15 @@ TEST_CASE("profile says whether each notch of a pool and weir pass streams or pl
     CHECK_THAT(run({"profile", example("ford-weir.ini"), "--json"}).out,
                ContainsSubstring("\"streaming\": "));
 }
+
+TEST_CASE("a bypass through the commands that take a site") {
+    Ran p = run({"profile", example("lowmoor.ini"), "--exceeded", "95"});
+    CHECK(p.code == bw::cli::ok);
+    CHECK_THAT(p.out, ContainsSubstring("channel  229.50 m at 1:150 (0.7%)"));
+    CHECK(p.out.find("slot  sill m") == std::string::npos);
+    CHECK(run({"check", example("lowmoor.ini")}).code == bw::cli::ok);
+    Ran c = run({"cost", example("lowmoor.ini")});
+    CHECK_THAT(c.out, ContainsSubstring("\nstone  "));
+    Ran a = run({"assess", example("lowmoor.ini"), "--target", "50"});
+    CHECK(a.code == bw::cli::ok);
+}

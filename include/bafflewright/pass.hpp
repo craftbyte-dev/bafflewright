@@ -50,6 +50,9 @@ struct Pass {
 
     /// The length over its pools, m.
     double length() const;
+
+    /// The fall the pass climbs from the water in its entrance to the water at its exit, m.
+    double climbs() const { return channel ? exit_floor - entrance_floor : slots * step(); }
 };
 
 /// The name of a type, as a site file writes it: vertical-slot, pool-weir.

@@ -14,6 +14,8 @@ struct Quantities {
     double floor;
     double sides;
     double cross;
+    /// The stone a bypass's bed and banks are lined with, m3.
+    double stone = 0;
     double concrete() const { return floor + sides + cross; }
     /// The faces shuttered, m2.
     double shutters;
@@ -24,7 +26,9 @@ inline constexpr double floor_thickness = 0.3;
 inline constexpr double side_thickness = 0.3;
 inline constexpr double freeboard = 0.3;
 
-/// The quantities for a pass whose water stands at most `water` deep in its pools. The channel is
+/// The quantities for a pass whose water stands at most `water` deep in its pools. A bypass is
+/// dug to its section with a freeboard, lined with half a metre of stone, and given a concrete
+/// sill at its inlet. The channel is
 /// dug out to its floor's underside and a metre wider than it; a cross wall is solid save for its
 /// slot or notch.
 Quantities of(const pass::Pass& p, double water);
@@ -34,6 +38,7 @@ struct Rates {
     double dig = 25;
     double concrete = 420;
     double shutters = 55;
+    double stone = 85;
     /// The share added for design, the site's setting up and what is not foreseen.
     double contingency = 0.30;
 };
@@ -43,6 +48,7 @@ struct Price {
     double dig;
     double concrete;
     double shutters;
+    double stone;
     double works;
     double total;
 };

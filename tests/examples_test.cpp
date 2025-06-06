@@ -48,8 +48,9 @@ TEST_CASE("every example site file reads with its pass and its flows") {
         CHECK(bw::check::run(f.site, p, r).empty());
         ++read;
     }
-    CHECK(read == 2);
-    CHECK(flows == std::set<std::string>{"mill-brook-flows.csv", "ford-weir-flows.csv"});
+    CHECK(read == 3);
+    CHECK(flows == std::set<std::string>{"mill-brook-flows.csv", "ford-weir-flows.csv",
+                                         "lowmoor-flows.csv"});
 }
 
 TEST_CASE("every example table reads as its kind") {

@@ -52,3 +52,20 @@ TEST_CASE("a pass priced") {
     r.contingency = -0.1;
     CHECK_THROWS_AS(co::price(q, r), bw::InputError);
 }
+
+TEST_CASE("a bypass is dug, lined with stone and given a sill") {
+    bw::pass::Pass p{};
+    p.type = bw::pass::Type::bypass;
+    p.slots = 2;
+    p.channel = bw::bypass::Channel{0.5, 1, 1.0 / 150, 0.0376};
+    p.exit_floor = 30.69;
+    p.entrance_floor = 29.16;
+    co::Quantities q = co::of(p, 0.5);
+    CHECK_THAT(q.length, WithinAbs(1.53 * 150, 1e-6));
+    CHECK(q.stone > 0);
+    CHECK(q.cross == 0);
+    co::Price price = co::price(q, co::Rates{});
+    CHECK_THAT(price.stone, WithinAbs(q.stone * 85, 1e-9));
+    CHECK_THAT(price.works,
+               WithinAbs(price.dig + price.concrete + price.shutters + price.stone, 1e-9));
+}

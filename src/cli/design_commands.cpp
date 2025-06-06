@@ -302,6 +302,20 @@ int profile_command(Args& args, Streams& io) {
         io.out << "\nThe water below stands as high as above: the weir and the pass are drowned.\n";
         return findings;
     }
+    if (pr.channel) {
+        // a bypass has no slots to list: its water is alike all the way down
+        const profile::Slot& s = pr.slots.front();
+        io.out << "\n";
+        facts(io.out,
+              {
+                  {"channel", m(p.length()) + " at " + hydraulics::show_slope(p.channel->slope)},
+                  {"depth", m(s.depth) + ", " + m(n.depth) + " at least"},
+                  {"speed", units::show(s.jet, Kind::speed)},
+                  {"power", units::show(pr.most_dissipation(), Kind::dissipation) + ", " +
+                                units::show(n.dissipation, Kind::dissipation) + " at most"},
+              });
+        return fails ? findings : ok;
+    }
     io.out << "\n" << t.str() << "\n";
     facts(io.out,
           {
@@ -817,6 +831,10 @@ int cost_command(Args& args, Streams& io) {
            text::fixed(rates.concrete, 0), text::fixed(price.concrete, 0)});
     t.row({"shuttering", text::fixed(quantities.shutters, 0) + " m2",
            text::fixed(rates.shutters, 0), text::fixed(price.shutters, 0)});
+    if (quantities.stone > 0) {
+        t.row({"stone", text::fixed(quantities.stone, 0) + " m3", text::fixed(rates.stone, 0),
+               text::fixed(price.stone, 0)});
+    }
     t.row({"the works", "", "", text::fixed(price.works, 0)});
     t.row({"contingency", text::fixed(100 * rates.contingency, 0) + "%", "",
            text::fixed(price.total - price.works, 0)});

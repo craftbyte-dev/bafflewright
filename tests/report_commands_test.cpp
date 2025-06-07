@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cstdio>
 #include <fstream>
 #include <iterator>
@@ -66,4 +67,18 @@ TEST_CASE("report writes a site's pass up in Markdown") {
     std::remove(path.c_str());
     CHECK_THAT(md, StartsWith("# Ford weir\n"));
     CHECK(run({"report"}).code == bw::cli::usage);
+}
+
+TEST_CASE("compare sets several sites' passes side by side") {
+    Ran r = run(
+        {"compare", example("mill-brook.ini"), example("ford-weir.ini"), example("lowmoor.ini")});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("site                  pass           length m"));
+    CHECK_THAT(r.out, ContainsSubstring("\nMill Brook mill weir  vertical-slot"));
+    CHECK_THAT(r.out, ContainsSubstring("\nLowmoor weir          bypass"));
+    Ran c = run({"compare", example("mill-brook.ini"), example("ford-weir.ini"), "--csv"});
+    CHECK(std::count(c.out.begin(), c.out.end(), '\n') == 3);
+    CHECK_THAT(run({"compare", example("mill-brook.ini"), example("lowmoor.ini"), "--json"}).out,
+               ContainsSubstring("\"share_working\": "));
+    CHECK(run({"compare", example("mill-brook.ini")}).code == bw::cli::usage);
 }

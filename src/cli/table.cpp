@@ -5,7 +5,7 @@
 namespace bw::cli {
 namespace {
 
-constexpr std::array<Command, 37> commands{{
+constexpr std::array<Command, 38> commands{{
     {"assess", "the days of each fish's run the pass works for it and draws it in",
      "SITE [--attraction PCT] [--target PCT] [--scale FACTOR] [--low-flows FACTOR] [--csv] "
      "[--json]",
@@ -72,6 +72,14 @@ constexpr std::array<Command, 37> commands{{
      "flow of the months they run; the head it climbs; and that the flow record holds a year and\n"
      "every month the fish run. --rules lists the rules. Exits 3 when the pass breaks one.",
      check_command},
+    {"compare", "several sites' passes side by side: their length, flow, season, rules and cost",
+     "SITE SITE... [--csv] [--json]",
+     "Sets the passes of two site files or more, up to twelve, side by side: each pass's kind, "
+     "its\n"
+     "length and the fall it climbs, the river's median flow and the flow through the pass at it,\n"
+     "the mean share of its fish's days it works, the rules it breaks and what it costs at the\n"
+     "program's standing rates.",
+     compare_command},
     {"completion", "a bash completion script for the program", "[bash]",
      "Writes a script that completes the program's commands and each command's options in bash.\n"
      "Load it with: source <(bafflewright completion)",
@@ -409,7 +417,7 @@ constexpr std::array<Group, 9> groups{{
     {"other ways up", {"denil", "bypass", "eel", "lock", "", "", "", ""}},
     {"barriers", {"barrier", "culvert", "network", "priority", "", "", "", ""}},
     {"watching it work", {"counts", "tags", "", "", "", "", "", ""}},
-    {"reports", {"check", "report", "", "", "", "", "", ""}},
+    {"reports", {"check", "report", "compare", "", "", "", "", ""}},
     {"about", {"explain", "convert", "units", "completion", "", "", "", ""}},
 }};
 

@@ -243,6 +243,7 @@ TEST_CASE("every command's document parses and says what wrote it") {
         {"tags", example("mill-brook-tags.csv"), "--survival"},
         {"check", site},
         {"check", "--rules"},
+        {"compare", site, ford},
         {"explain"},
         {"units"},
     };

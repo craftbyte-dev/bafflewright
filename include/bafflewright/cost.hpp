@@ -26,11 +26,10 @@ inline constexpr double floor_thickness = 0.3;
 inline constexpr double side_thickness = 0.3;
 inline constexpr double freeboard = 0.3;
 
-/// The quantities for a pass whose water stands at most `water` deep in its pools. A bypass is
-/// dug to its section with a freeboard, lined with half a metre of stone, and given a concrete
-/// sill at its inlet. The channel is
-/// dug out to its floor's underside and a metre wider than it; a cross wall is solid save for its
-/// slot or notch.
+/// The quantities for a pass whose water stands at most `water` deep in its pools. A concrete
+/// channel is dug out to its floor's underside and a metre wider than it, and a cross wall is
+/// solid save for its slot or notch. A bypass is dug to its section with a freeboard, lined with
+/// half a metre of stone, and given a concrete sill at its inlet.
 Quantities of(const pass::Pass& p, double water);
 
 /// The prices the quantities are priced at, in the money a user works in.

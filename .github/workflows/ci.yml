@@ -216,6 +216,8 @@ jobs:
           $bin check examples/lowmoor.ini
           $bin cost examples/lowmoor.ini
           $bin report examples/lowmoor.ini > out/lowmoor.md
+          $bin compare examples/mill-brook.ini examples/ford-weir.ini examples/lowmoor.ini
+          $bin compare examples/mill-brook.ini examples/lowmoor.ini --json > out/compare.json
           expect 2 $bin
           expect 2 $bin convert
           expect 2 $bin specise

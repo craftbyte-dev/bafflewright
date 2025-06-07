@@ -197,3 +197,65 @@ int report_command(Args& args, Streams& io) {
 }
 
 }  // namespace bw::cli
+
+namespace bw::cli {
+
+int compare_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    bool as_csv = args.flag("csv");
+    std::vector<std::string> words = args.finish(2, 12, "two site files");
+    text::Table t({"site", "pass", "length m", "climbs m", "Q50 m3/s", "pass m3/s", "works",
+                   "rules broken", "cost"});
+    json::Value list = json::Value::array();
+    for (const std::string& path : words) {
+        site::File f = site::load(path);
+        pass::Pass p = pass::of(f);
+        if (f.site.flows_path.empty()) {
+            throw InputError(path + " names no flow record, so its pass cannot be compared");
+        }
+        flows::Record record = flows::load(f.site.flows_path);
+        double median = record.exceeded(0.5);
+        profile::Profile pr = profile::at(f.site, p, median);
+        // the mean over the fish of the share of their days the pass works
+        double works = 0;
+        auto seasons = assess::season(f.site, p, record, 0.05, site_water(f));
+        for (const assess::Season& s : seasons) {
+            works += s.share_working();
+        }
+        works /= static_cast<double>(seasons.size());
+        std::size_t broken = check::run(f.site, p, record).size();
+        double water = 0.5;
+        for (const profile::Slot& sl : pr.slots) {
+            water = std::max(water, sl.depth);
+        }
+        double price = cost::price(cost::of(p, water), cost::Rates{}).total;
+        t.row({f.site.name, pass::type_name(p.type), text::fixed(p.length(), 1),
+               text::fixed(p.climbs(), 2), text::fixed(median, 3), text::fixed(pr.flow, 3),
+               text::fixed(100 * works, 0) + "%", std::to_string(broken), text::fixed(price, 0)});
+        json::Value v = json::Value::object();
+        v.put("site", f.site.name)
+            .put("pass", pass::type_name(p.type))
+            .put("length_m", p.length())
+            .put("climbs_m", p.climbs())
+            .put("median_flow_m3_per_s", median)
+            .put("pass_flow_m3_per_s", pr.flow)
+            .put("share_working", works)
+            .put("rules_broken", static_cast<int>(broken))
+            .put("cost", price);
+        list.add(v);
+    }
+    if (as_csv) {
+        io.out << t.csv();
+        return ok;
+    }
+    if (as_json) {
+        json::Value v = document("compare");
+        v.put("sites", list);
+        io.out << v.str();
+        return ok;
+    }
+    io.out << t.str();
+    return ok;
+}
+
+}  // namespace bw::cli

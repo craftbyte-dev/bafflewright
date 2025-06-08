@@ -11,11 +11,14 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
+#include "bafflewright/culvert.hpp"
 #include "bafflewright/flows.hpp"
 #include "bafflewright/hydraulics.hpp"
+#include "bafflewright/lock.hpp"
 #include "bafflewright/network.hpp"
 #include "bafflewright/profile.hpp"
 #include "bafflewright/rating.hpp"
+#include "bafflewright/screen.hpp"
 #include "bafflewright/swim.hpp"
 
 using Catch::Matchers::WithinRel;
@@ -152,5 +155,91 @@ TEST_CASE("easing barriers never makes a river less connected, and every set bea
         CHECK(g.cost <= budget + 1e-9);
         CHECK(e.cost <= budget + 1e-9);
         CHECK(e.after >= g.after - 1e-9);
+    }
+}
+
+TEST_CASE("a bypass runs deeper and faster with more water above it") {
+    for (int i = 0; i < 50; ++i) {
+        bw::pass::Pass p{};
+        p.type = bw::pass::Type::bypass;
+        p.slots = 2;
+        p.channel = bw::bypass::Channel{uniform(0.3, 3), uniform(0, 3), uniform(0.002, 0.05),
+                                        uniform(0.025, 0.08)};
+        p.exit_floor = 20;
+        p.entrance_floor = 20 - uniform(0.5, 3);
+        double tail = p.entrance_floor + uniform(0, 0.5);
+        double low = 20 + uniform(0.05, 0.5);
+        double high = low + uniform(0.01, 0.5);
+        bw::profile::Profile a = bw::profile::through(p, low, tail);
+        bw::profile::Profile b = bw::profile::through(p, high, tail);
+        CHECK(b.flow > a.flow);
+        CHECK(b.slots.front().jet >= a.slots.front().jet);
+        CHECK(b.least_depth() > a.least_depth());
+        // and its water never stands deeper than the water above stands over its inlet
+        CHECK(a.least_depth() <= low - p.exit_floor + 1e-12);
+    }
+}
+
+TEST_CASE("a spate never ends before it starts, and lies within the record") {
+    std::vector<bw::flows::Day> days;
+    long start = bw::date::Date{2021, 1, 1}.serial();
+    double q = 2;
+    for (long d = 0; d < 700; ++d) {
+        q = 0.8 * q + 0.4 + (uniform(0, 1) < 0.05 ? uniform(5, 30) : 0);
+        days.push_back({bw::date::from_serial(start + d), q});
+    }
+    bw::flows::Record r(days);
+    auto spates = bw::flows::spates(r);
+    CHECK_FALSE(spates.empty());
+    for (std::size_t i = 0; i < spates.size(); ++i) {
+        const auto& s = spates[i];
+        CHECK(s.start <= s.peak);
+        CHECK(s.peak <= s.end);
+        CHECK(s.most > s.base);
+        if (i > 0) {
+            CHECK(spates[i - 1].end < s.start);
+        }
+    }
+    double bfi = bw::flows::base_flow_index(r);
+    CHECK(bfi > 0);
+    CHECK(bfi <= 1);
+}
+
+TEST_CASE("a screen's head loss grows with the approach and shrinks with wider gaps") {
+    for (int i = 0; i < 100; ++i) {
+        bw::screen::Bars b{uniform(0.002, 0.05), uniform(0.002, 0.02),
+                           static_cast<bw::screen::Shape>(i % 4), uniform(10, 90)};
+        double v = uniform(0.05, 1);
+        double loss = bw::screen::head_loss(b, v);
+        CHECK(bw::screen::head_loss(b, v * 1.1) > loss);
+        bw::screen::Bars wider = b;
+        wider.gap *= 1.5;
+        CHECK(bw::screen::head_loss(wider, v) < loss);
+        CHECK(bw::screen::open_share(b) > 0);
+        CHECK(bw::screen::open_share(b) < 1);
+    }
+}
+
+TEST_CASE("a lock fills slower for a higher head and lifts fewer fish a day for it") {
+    for (int i = 0; i < 100; ++i) {
+        bw::lock::Chamber c{uniform(5, 60), uniform(0.5, 3), uniform(1, 30), uniform(0.05, 1)};
+        bw::lock::Chamber higher = c;
+        higher.head *= 1.5;
+        CHECK(bw::lock::fill_time(higher) > bw::lock::fill_time(c));
+        double attract = uniform(0, 3600);
+        double exit = uniform(0, 1800);
+        auto slow = bw::lock::cycle(higher, attract, exit);
+        auto quick = bw::lock::cycle(c, attract, exit);
+        CHECK(bw::lock::capacity(higher, slow, 2) <= bw::lock::capacity(c, quick, 2));
+    }
+}
+
+TEST_CASE("a culvert's water runs faster and shallower on a steeper barrel") {
+    for (int i = 0; i < 100; ++i) {
+        bw::culvert::Box b{uniform(5, 60), uniform(0.6, 4), uniform(0.001, 0.03), 0.015, 0, 1};
+        double q = uniform(0.1, 5);
+        bw::culvert::Box steeper = b;
+        steeper.slope *= 2;
+        CHECK(bw::culvert::depth(steeper, q) < bw::culvert::depth(b, q));
     }
 }

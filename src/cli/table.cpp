@@ -5,7 +5,7 @@
 namespace bw::cli {
 namespace {
 
-constexpr std::array<Command, 38> commands{{
+constexpr std::array<Command, 39> commands{{
     {"assess", "the days of each fish's run the pass works for it and draws it in",
      "SITE [--attraction PCT] [--target PCT] [--scale FACTOR] [--low-flows FACTOR] [--csv] "
      "[--json]",
@@ -197,6 +197,14 @@ constexpr std::array<Command, 38> commands{{
      "Institute of Hydrology's method: the share of the river's flow from the ground rather than\n"
      "straight off the land after rain, high in a chalk stream and low in a flashy upland one.",
      lowflow_command},
+    {"months",
+     "a site's pass month by month: the fish running, the flows, the water and the days it works",
+     "SITE [--csv] [--json]",
+     "Gives for each month the fish of the site file that run in it, the river's median flow and\n"
+     "the flow through the pass at it, the water's mean temperature, from the site's record when "
+     "it\n"
+     "names one, and the share of the month's days the pass lets every running fish through.",
+     months_command},
     {"needs", "what a pass must give the fish it is built for, and the fish that sets each figure",
      "[--fish LIST] [--json]",
      "Gives the largest step between pools, the most power a pool may take in, the narrowest\n"
@@ -413,7 +421,8 @@ constexpr std::array<Group, 9> groups{{
     {"the fish", {"species", "swim", "reach", "leap", "needs", "", "", ""}},
     {"water", {"weir", "slot", "opening", "pool", "screen", "", "", ""}},
     {"the river", {"site", "flows", "rating", "spates", "lowflow", "", "", ""}},
-    {"designing a pass", {"vslot", "weirs", "profile", "assess", "attraction", "cost", "", ""}},
+    {"designing a pass",
+     {"vslot", "weirs", "profile", "assess", "months", "attraction", "cost", ""}},
     {"other ways up", {"denil", "bypass", "eel", "lock", "", "", "", ""}},
     {"barriers", {"barrier", "culvert", "network", "priority", "", "", "", ""}},
     {"watching it work", {"counts", "tags", "", "", "", "", "", ""}},

@@ -98,6 +98,7 @@ int flows_command(Args& args, Streams& io);
 int leap_command(Args& args, Streams& io);
 int lock_command(Args& args, Streams& io);
 int lowflow_command(Args& args, Streams& io);
+int months_command(Args& args, Streams& io);
 int needs_command(Args& args, Streams& io);
 int network_command(Args& args, Streams& io);
 int opening_command(Args& args, Streams& io);

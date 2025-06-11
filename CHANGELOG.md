@@ -1,6 +1,6 @@
 # Changes
 
-## 0.2.0, 2025-06-09
+## 0.2.0, 2025-06-08
 
 - A nature-like bypass may be a site's pass: its water, checks and cost.
 - Daily water temperatures in a site file: a fish is judged each day at that day's water.

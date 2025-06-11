@@ -231,6 +231,7 @@ TEST_CASE("every command's document parses and says what wrote it") {
         {"profile", site},
         {"profile", ford},
         {"assess", site},
+        {"months", site},
         {"attraction", site},
         {"cost", site},
         {"barrier", "--drop", "0.6", "--pool", "1"},

@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <cmath>
+#include <map>
 #include <string>
 
 #include "bafflewright/assess.hpp"
@@ -960,6 +961,84 @@ int lock_command(Args& args, Streams& io) {
     }
     facts(io.out, rows);
     return short_of ? findings : ok;
+}
+
+}  // namespace bw::cli
+
+namespace bw::cli {
+
+int months_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    bool as_csv = args.flag("csv");
+    std::vector<std::string> words = args.finish(1, 1, "the site file");
+    site::File f = site::load(words[0]);
+    pass::Pass p = pass::of(f);
+    if (f.site.flows_path.empty()) {
+        throw InputError("the site file names no flow record, so its months are not known");
+    }
+    flows::Record record = flows::load(f.site.flows_path);
+    temperature::Record water = site_water(f);
+    constexpr std::array<const char*, 12> names{"Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                                                "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+    text::Table t({"month", "running", "river m3/s", "pass m3/s", "water C", "works"});
+    json::Value list = json::Value::array();
+    std::map<double, profile::Profile> worked;
+    for (int m = 1; m <= 12; ++m) {
+        std::string running;
+        for (const species::Species* s : f.site.fish) {
+            if (species::migrates(*s, m)) {
+                running += (running.empty() ? "" : ",") + std::string(s->key);
+            }
+        }
+        flows::Record month = record.months(1u << (m - 1));
+        double median = month.exceeded(0.5);
+        profile::Profile mid = profile::at(f.site, p, median);
+        // the share of the month's days the pass lets every running fish through
+        int days = 0;
+        int good = 0;
+        for (const flows::Day& d : month.days()) {
+            auto at = worked.find(d.flow);
+            if (at == worked.end()) {
+                at = worked.emplace(d.flow, profile::at(f.site, p, d.flow)).first;
+            }
+            bool all = true;
+            for (const species::Species* s : f.site.fish) {
+                if (species::migrates(*s, m) &&
+                    assess::judge(at->second, *s, water.on(d.date, f.site.temperature)) !=
+                        assess::Fault::none) {
+                    all = false;
+                }
+            }
+            ++days;
+            good += all ? 1 : 0;
+        }
+        double t_mean = water.monthly_mean(m, f.site.temperature);
+        std::string share = running.empty() ? "-" : text::fixed(100.0 * good / days, 0) + "%";
+        t.row({names[static_cast<std::size_t>(m - 1)], running.empty() ? "-" : running,
+               text::fixed(median, 3), text::fixed(mid.flow, 3), text::fixed(t_mean, 1), share});
+        json::Value v = json::Value::object();
+        v.put("month", m)
+            .put("median_flow_m3_per_s", median)
+            .put("pass_flow_m3_per_s", mid.flow)
+            .put("water_c", t_mean);
+        if (!running.empty()) {
+            v.put("share_working", static_cast<double>(good) / days);
+        }
+        list.add(v);
+    }
+    if (as_csv) {
+        io.out << t.csv();
+        return ok;
+    }
+    if (as_json) {
+        json::Value v = document("months");
+        v.put("site", f.site.name).put("months", list);
+        io.out << v.str();
+        return ok;
+    }
+    io.out << f.site.name << ", " << pass::type_name(p.type) << " pass, month by month\n\n"
+           << t.str();
+    return ok;
 }
 
 }  // namespace bw::cli

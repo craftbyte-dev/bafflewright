@@ -297,3 +297,15 @@ TEST_CASE("a bypass through the commands that take a site") {
     Ran a = run({"assess", example("lowmoor.ini"), "--target", "50"});
     CHECK(a.code == bw::cli::ok);
 }
+
+TEST_CASE("months gives the pass month by month") {
+    Ran r = run({"months", example("mill-brook.ini")});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("Mill Brook mill weir, vertical-slot pass, month by month\n\n"));
+    CHECK_THAT(r.out, ContainsSubstring("\nJan    -  "));
+    CHECK_THAT(r.out, ContainsSubstring("\nOct    salmon,sea-trout,brown-trout"));
+    Ran c = run({"months", example("ford-weir.ini"), "--csv"});
+    CHECK(std::count(c.out.begin(), c.out.end(), '\n') == 13);
+    CHECK_THAT(run({"months", example("lowmoor.ini"), "--json"}).out,
+               ContainsSubstring("\"month\": 12"));
+}

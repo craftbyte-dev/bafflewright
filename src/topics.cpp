@@ -128,6 +128,58 @@ const std::vector<Topic>& all() {
          "slowest of them cruises, so they swim away, and its gaps are no wider than the thinnest "
          "of them.\n"
          "A rack of bars loses beta (t / s)^(4/3) v^2 / 2g of head, by Kirschmer."},
+        {"spates", "Spates",
+         "Salmon and sea trout gather below a weir and wait for a spate, a rise of the river "
+         "after\n"
+         "rain, to run. The program takes a spate to start on a day the flow rises to twice the "
+         "least\n"
+         "of the week before, above the median, and to last while it stays above half way back "
+         "down to\n"
+         "that least. A pass must work at the high flows of a spate, as that is when most fish "
+         "come."},
+        {"base-flow", "Base flow and low flows",
+         "A river's base flow is the water that comes from the ground rather than straight off "
+         "the\n"
+         "land. The Institute of Hydrology's method takes the least flow of each five days, keeps\n"
+         "those well under their neighbours as turning points and draws the base flow between "
+         "them. A\n"
+         "chalk stream's base flow index is near 0.9, a flashy upland stream's near 0.3. The "
+         "driest\n"
+         "week of each year says how low the water above a weir falls, and so how high a pass's "
+         "exit\n"
+         "must not stand."},
+        {"cold-water", "Cold water",
+         "A fish's muscle is slow in cold water: its burst halves for every ten degrees colder "
+         "than 15\n"
+         "C. A pass whose jets a dace swims in May may hold it back in February. With a record of "
+         "the\n"
+         "water's daily temperatures in its site file, assess judges each day at that day's water "
+         "and\n"
+         "loses a day whose jets are faster than four fifths of the fish's burst."},
+        {"eel-ramps", "Eel ramps",
+         "Young eels climb rather than swim. An eel pass is a narrow ramp lined with bristles or\n"
+         "studs, kept wet by a trickle, laid at up to 45 degrees for bristle and 35 for studs. "
+         "Small\n"
+         "studs serve elvers, large ones older eels; an eel rests every few metres, and a long "
+         "ramp\n"
+         "has resting places or is broken by boxes."},
+        {"fish-locks", "Fish locks",
+         "At a high dam a lock lifts fish rather than letting them climb. Its chamber stands open "
+         "at\n"
+         "the foot to draw them in, is filled through a valve until it stands level with the "
+         "water\n"
+         "above, and stands full while they swim out. The time to fill under a falling head is 2 "
+         "A\n"
+         "sqrt(H) over Cd a sqrt(2g), and the fish it lifts in a day are its cycles times the fish "
+         "one\n"
+         "holds."},
+        {"channels", "Bypass channels in a site file",
+         "A site's pass may be a bypass: a [pass] section of type bypass with its bed, banks, "
+         "slope\n"
+         "and stones, and the floors of its inlet and outfall. Its water runs as deep all the way "
+         "down\n"
+         "as it stands over the inlet, unless the water below backs up over the outfall, and the\n"
+         "program judges its depth, speed and power, as it does a pool's."},
     };
     return topics;
 }

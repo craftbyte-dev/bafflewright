@@ -31,7 +31,9 @@ TEST_CASE("every topic has a name, a title and a note of whole lines") {
             start = end + 1;
         }
     }
-    CHECK(bw::topics::all().size() == 16);
+    CHECK(bw::topics::all().size() == 22);
+    CHECK(bw::topics::find("eel-ramps").has_value());
+    CHECK(bw::topics::search("Institute of Hydrology").size() == 1);
     CHECK(bw::topics::find(" Burst ").has_value());
     CHECK(bw::topics::find("kaplan-meier").has_value());
     CHECK_FALSE(bw::topics::find("kaplan").has_value());
@@ -71,5 +73,11 @@ TEST_CASE("completion writes a bash completion script") {
     CHECK_THAT(c.out, ContainsSubstring("weir) COMPREPLY=($(compgen -W \"--width --head --flow "
                                         "--heads --below --coefficient --json --help\""));
     CHECK(run({"completion", "bash"}).out == c.out);
+    // the words a command takes are offered too
+    CHECK_THAT(c.out, ContainsSubstring("explain) COMPREPLY=($(compgen -W \"--search --all --json "
+                                        "--help burst endurance"));
+    CHECK_THAT(c.out, ContainsSubstring(" spates base-flow cold-water"));
+    CHECK_THAT(c.out, ContainsSubstring("leap) COMPREPLY=($(compgen -W \"--fall --angle "
+                                        "--temperature --json --help salmon sea-trout"));
     CHECK(run({"completion", "zsh"}).code == bw::cli::usage);
 }

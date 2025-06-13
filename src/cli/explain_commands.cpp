@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "bafflewright/cli.hpp"
+#include "bafflewright/species.hpp"
 #include "bafflewright/text.hpp"
 #include "bafflewright/topics.hpp"
 #include "commands.hpp"
@@ -111,6 +112,17 @@ int completion_command(Args& args, Streams& io) {
             }
         }
         options.emplace_back("--help");
+        // the words a command takes as well as its options: explain's topics, the fish
+        if (c.name == "explain") {
+            for (const topics::Topic& t : topics::all()) {
+                options.emplace_back(t.name);
+            }
+        } else if (c.name == "species" || c.name == "swim" || c.name == "reach" ||
+                   c.name == "leap") {
+            for (const species::Species& f : species::all()) {
+                options.emplace_back(f.key);
+            }
+        }
         std::string list;
         for (const std::string& o : options) {
             list += (list.empty() ? "" : " ") + o;

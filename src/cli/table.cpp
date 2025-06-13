@@ -149,11 +149,11 @@ constexpr std::array<Command, 39> commands{{
      "long\n"
      "it holds a speed, the step between pools and the power a pool takes in, each kind of pass, "
      "how\n"
-     "fish find a pass, flow duration and rating curves, barrier scores and the connectivity "
-     "index,\n"
-     "Kaplan and Meier's estimate and intake screens. --search lists the topics that mention a "
-     "word;\n"
-     "--all prints every note.",
+     "fish find a pass, flow duration and rating curves, spates, low and base flows and cold "
+     "water,\n"
+     "barrier scores and the connectivity index, Kaplan and Meier's estimate, intake screens, eel\n"
+     "ramps and fish locks. --search lists the topics that mention a word; --all prints every "
+     "note.",
      explain_command},
     {"flows", "a river's flow record: its mean, the flows it is above and its months",
      "RECORD [--fish LIST] [--scale FACTOR] [--low-flows FACTOR] [--svg FILE] [--csv] [--json]",

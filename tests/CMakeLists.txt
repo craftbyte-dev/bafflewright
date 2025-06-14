@@ -54,7 +54,8 @@ add_executable(bafflewright_tests
   temperature_test.cpp
   text_test.cpp
   topics_test.cpp
-  units_test.cpp)
+  units_test.cpp
+  ways_commands_test.cpp)
 target_link_libraries(bafflewright_tests PRIVATE bafflewright::cli Catch2::Catch2WithMain)
 target_include_directories(bafflewright_tests PRIVATE ${PROJECT_SOURCE_DIR}/src/cli)
 target_compile_definitions(bafflewright_tests PRIVATE

@@ -75,7 +75,8 @@ add_library(bafflewright_cli
   src/cli/monitoring_commands.cpp
   src/cli/report_commands.cpp
   src/cli/river_commands.cpp
-  src/cli/table.cpp)
+  src/cli/table.cpp
+  src/cli/ways_commands.cpp)
 add_library(bafflewright::cli ALIAS bafflewright_cli)
 target_link_libraries(bafflewright_cli PUBLIC bafflewright::core)
 bafflewright_warnings(bafflewright_cli)

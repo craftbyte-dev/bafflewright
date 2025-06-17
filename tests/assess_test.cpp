@@ -12,7 +12,7 @@ namespace sp = bw::species;
 namespace {
 
 pf::Profile with(double drop, double depth, double power) {
-    pf::Profile p{13, 11, 0.2, {}, {}, false, false, false, false};
+    pf::Profile p{13, 11, 0.2, {}, {}, false, false, false, false, 0};
     p.slots.push_back({12.5, 13, 13 - drop, depth, drop, 1.5});
     p.pools.push_back({13 - drop, depth, 3.6, power});
     return p;
@@ -82,4 +82,13 @@ TEST_CASE("cold water through the season holds a weak swimmer back") {
     for (std::size_t i = 0; i < daily.size(); ++i) {
         CHECK(daily[i].days == warm[i].days);
     }
+}
+
+TEST_CASE("a fish must swim a channel's run without rest") {
+    pf::Profile p{13, 11, 0.3, {}, {}, false, false, false, true, 40};
+    p.slots.push_back({12.5, 13, 11.5, 0.5, 0, 1.3});
+    p.pools.push_back({13, 0.5, 20, 60});
+    // a salmon cruises faster than the water; a chub tires short of forty metres
+    CHECK(as::judge(p, sp::find("salmon"), 10) == as::Fault::none);
+    CHECK(as::judge(p, sp::find("dace"), 6) == as::Fault::fast);
 }

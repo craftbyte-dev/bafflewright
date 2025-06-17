@@ -294,14 +294,13 @@ int profile_command(Args& args, Streams& io) {
         // a bypass has no slots to list: its water is alike all the way down
         const profile::Slot& s = pr.slots.front();
         io.out << "\n";
-        facts(io.out,
-              {
-                  {"channel", m(p.length()) + " at " + hydraulics::show_slope(p.channel->slope)},
-                  {"depth", m(s.depth) + ", " + m(n.depth) + " at least"},
-                  {"speed", units::show(s.jet, Kind::speed)},
-                  {"power", units::show(pr.most_dissipation(), Kind::dissipation) + ", " +
-                                units::show(n.dissipation, Kind::dissipation) + " at most"},
-              });
+        facts(io.out, {
+                          {"channel", m(p.length()) + " at " + hydraulics::show_slope(p.slope())},
+                          {"depth", m(s.depth) + ", " + m(n.depth) + " at least"},
+                          {"speed", units::show(s.jet, Kind::speed)},
+                          {"power", units::show(pr.most_dissipation(), Kind::dissipation) + ", " +
+                                        units::show(n.dissipation, Kind::dissipation) + " at most"},
+                      });
         return fails ? findings : ok;
     }
     io.out << "\n" << t.str() << "\n";

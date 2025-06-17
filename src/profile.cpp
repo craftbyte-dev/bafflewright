@@ -4,6 +4,7 @@
 #include <cmath>
 #include <limits>
 
+#include "bafflewright/denil.hpp"
 #include "bafflewright/error.hpp"
 #include "bafflewright/hydraulics.hpp"
 #include "bafflewright/units.hpp"
@@ -76,7 +77,7 @@ double climb(const pass::Pass& p, double tailwater, double flow, std::vector<Slo
 }
 
 Profile over_weirs(const pass::Pass& p, double headwater, double tailwater) {
-    Profile out{headwater, tailwater, 0, {}, {}, false, false, true, false};
+    Profile out{headwater, tailwater, 0, {}, {}, false, false, true, false, 0};
     if (headwater <= p.sill(0)) {
         out.dry = true;
         return out;
@@ -114,7 +115,7 @@ Profile over_weirs(const pass::Pass& p, double headwater, double tailwater) {
 // the water down a bypass: it runs at the depth it stands at over the inlet, as deep all the way
 // down, unless the water below backs up over its outfall deeper still
 Profile down_channel(const pass::Pass& p, double headwater, double tailwater) {
-    Profile out{headwater, tailwater, 0, {}, {}, false, false, false, true};
+    Profile out{headwater, tailwater, 0, {}, {}, false, false, false, true, 10};
     double depth = headwater - p.exit_floor;
     if (depth <= 0) {
         out.dry = true;
@@ -132,6 +133,32 @@ Profile down_channel(const pass::Pass& p, double headwater, double tailwater) {
     double volume = c.area(depth) * p.length();
     out.pools.push_back(
         {headwater, depth, volume, units::water * units::gravity * c.slope * speed});
+    return out;
+}
+
+// the water down a Denil channel: as deep over the baffles' openings as it stands over the top
+// one, its flow by Larinier's fit, and the power the whole fall spends in its water
+Profile down_baffles(const pass::Pass& p, double headwater, double tailwater) {
+    Profile out{headwater, tailwater, 0, {}, {}, false, false, false, true, p.length() / p.flights};
+    double depth = headwater - p.exit_floor;
+    if (depth <= 0) {
+        out.dry = true;
+        return out;
+    }
+    if (tailwater >= headwater) {
+        out.drowned = true;
+        return out;
+    }
+    denil::Channel c = *p.baffles;
+    c.depth = depth;
+    out.flow = denil::flow(c);
+    double speed = denil::speed(c);
+    double below = std::max(p.entrance_floor + depth, tailwater);
+    out.slots.push_back({p.exit_floor, headwater, below, depth, 0, speed});
+    double volume = p.pool_width * depth * p.length();
+    out.pools.push_back(
+        {headwater, depth, volume,
+         hydraulics::dissipation(out.flow, p.exit_floor - p.entrance_floor, volume)});
     return out;
 }
 
@@ -187,7 +214,10 @@ Profile through(const pass::Pass& p, double headwater, double tailwater) {
     if (p.channel) {
         return down_channel(p, headwater, tailwater);
     }
-    Profile out{headwater, tailwater, 0, {}, {}, false, false, false, false};
+    if (p.baffles) {
+        return down_baffles(p, headwater, tailwater);
+    }
+    Profile out{headwater, tailwater, 0, {}, {}, false, false, false, false, 0};
     double target = std::max(tailwater, p.sill(p.slots - 1));
     if (headwater <= p.sill(0)) {
         out.dry = true;

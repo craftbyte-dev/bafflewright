@@ -43,6 +43,9 @@ struct Profile {
     /// The pass is a bypass channel: one slot stands for its length, its depth the channel's and
     /// its jet the water's speed down it, and one pool for its water, taking in rho g S V.
     bool channel = false;
+    /// How far a fish swims through it without a rest, m: a Denil flight, the run between a
+    /// bypass's stones; nothing in a pass of pools.
+    double run = 0;
 
     double most_drop() const;
     /// The shallowest water in the pass: in any pool or slot, but over notches, which are judged

@@ -13,7 +13,18 @@ namespace {
 
 // eleven slots, ten pools of 3 by 2.4 m
 bw::pass::Pass slots() {
-    return {bw::pass::Type::vertical_slot, 11, 0.3, 3.0, 2.4, 12.5, 10.5, 0.75, 0, std::nullopt};
+    return {bw::pass::Type::vertical_slot,
+            11,
+            0.3,
+            3.0,
+            2.4,
+            12.5,
+            10.5,
+            0.75,
+            0,
+            std::nullopt,
+            std::nullopt,
+            1};
 }
 
 }  // namespace
@@ -34,8 +45,18 @@ TEST_CASE("the quantities of a vertical slot pass") {
 }
 
 TEST_CASE("a pool and weir pass is the deeper for its pools") {
-    bw::pass::Pass weirs{
-        bw::pass::Type::pool_weir, 6, 0.4, 2.5, 2.0, 12.5, 11.75, 0.62, 1.0, std::nullopt};
+    bw::pass::Pass weirs{bw::pass::Type::pool_weir,
+                         6,
+                         0.4,
+                         2.5,
+                         2.0,
+                         12.5,
+                         11.75,
+                         0.62,
+                         1.0,
+                         std::nullopt,
+                         std::nullopt,
+                         1};
     co::Quantities q = co::of(weirs, 0.3);
     CHECK_THAT(q.height, WithinAbs(1.6, 1e-12));
     CHECK_THAT(q.cross, WithinAbs(6 * (2.0 * 1.6 - 0.2) * 0.2, 1e-9));

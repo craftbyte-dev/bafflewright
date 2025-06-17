@@ -36,16 +36,15 @@ std::vector<Finding> run(const site::Site& s, const pass::Pass& p,
     std::vector<Finding> out;
     needs::Needs n = needs::of(s.fish);
     // a bypass has no steps, slots or pools to check
-    if (!p.channel && p.step() > n.drop + 1e-3) {
+    if (!p.open() && p.step() > n.drop + 1e-3) {
         out.push_back({"step", "the pass steps " + m(p.step()) + " at each slot; " + n.drop_by +
                                    " climbs " + m(n.drop)});
     }
-    if (!p.channel && p.slot < n.slot - 1e-3) {
+    if (!p.open() && p.slot < n.slot - 1e-3) {
         out.push_back(
             {"slot", "the slots are " + m(p.slot) + " wide; " + n.slot_by + " needs " + m(n.slot)});
     }
-    if (!p.channel &&
-        (p.pool_length < n.pool_length - 1e-3 || p.pool_width < n.pool_width - 1e-3)) {
+    if (!p.open() && (p.pool_length < n.pool_length - 1e-3 || p.pool_width < n.pool_width - 1e-3)) {
         out.push_back({"pools", "the pools are " + m(p.pool_length) + " by " + m(p.pool_width) +
                                     "; " + n.pool_by + " needs " + m(n.pool_length) + " by " +
                                     m(n.pool_width)});

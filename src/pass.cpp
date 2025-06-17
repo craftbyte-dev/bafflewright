@@ -12,7 +12,7 @@
 namespace bw::pass {
 namespace {
 
-constexpr std::array<const char*, 3> type_names{"vertical-slot", "pool-weir", "bypass"};
+constexpr std::array<const char*, 4> type_names{"vertical-slot", "pool-weir", "bypass", "denil"};
 
 Type type_of(const ini::Section& s) {
     std::string t = text::lower(s.get("type", "vertical-slot"));
@@ -42,9 +42,22 @@ double Pass::sill(int k) const {
     return exit_floor - k * step();
 }
 
+double Pass::slope() const {
+    if (channel) {
+        return channel->slope;
+    }
+    if (baffles) {
+        return baffles->slope;
+    }
+    return (exit_floor - entrance_floor) / length();
+}
+
 double Pass::length() const {
     if (channel) {
         return (exit_floor - entrance_floor) / channel->slope;
+    }
+    if (baffles) {
+        return (exit_floor - entrance_floor) / std::sin(std::atan(baffles->slope));
     }
     return pools() * (pool_length + design::wall);
 }
@@ -85,6 +98,45 @@ Pass read_bypass(const ini::Section& s) {
     p.pool_length = p.length();
     p.pool_width = c.top(0.5);
     p.coefficient = 0.75;
+    p.flights = 1;
+    return p;
+}
+
+Pass read_denil(const ini::Section& s) {
+    s.only({"type", "slope", "opening", "flights", "exit_floor", "entrance_floor"});
+    Pass p{};
+    p.type = Type::denil;
+    denil::Channel c{};
+    try {
+        c.slope = hydraulics::parse_slope(s.get("slope", "15%"));
+    } catch (const InputError& e) {
+        throw InputError("slope: " + e.detail(), s.line("slope"));
+    }
+    c.opening = site::quantity(s, "opening", units::Kind::length);
+    c.depth = c.opening;
+    try {
+        denil::flow(c);
+    } catch (const InputError& e) {
+        throw InputError(e.detail(), s.line());
+    }
+    p.baffles = c;
+    double flights = site::number(s, "flights", 1);
+    if (!(flights >= 1 && flights <= 50) || flights != std::floor(flights)) {
+        throw InputError("flights is a whole number from 1 to 50", s.line("flights"));
+    }
+    p.flights = static_cast<int>(flights);
+    p.exit_floor = site::quantity(s, "exit_floor", units::Kind::length);
+    p.entrance_floor = site::quantity(s, "entrance_floor", units::Kind::length);
+    if (!(p.entrance_floor < p.exit_floor)) {
+        throw InputError("the entrance's floor is below the exit's", s.line("entrance_floor"));
+    }
+    // the channel is about five thirds of its baffles' opening wide, the baffles two thirds of
+    // its width apart
+    p.slot = c.opening;
+    p.pool_width = c.opening / 0.6;
+    p.pool_length = p.length() / p.flights;
+    p.slots = static_cast<int>(std::ceil(p.length() / (0.67 * p.pool_width)));
+    p.coefficient = 0.75;
     return p;
 }
 
@@ -93,6 +145,9 @@ Pass read_bypass(const ini::Section& s) {
 Pass read(const ini::Section& s) {
     if (type_of(s) == Type::bypass) {
         return read_bypass(s);
+    }
+    if (type_of(s) == Type::denil) {
+        return read_denil(s);
     }
     s.only({"type", "slots", "slot", "pool_length", "pool_width", "exit_floor", "entrance_floor",
             "coefficient", "pool_depth"});
@@ -124,6 +179,7 @@ Pass read(const ini::Section& s) {
     if (!(p.coefficient > 0.2 && p.coefficient <= 1)) {
         throw InputError("coefficient is from 0.2 to 1", s.line("coefficient"));
     }
+    p.flights = 1;
     if (p.type == Type::pool_weir) {
         p.pool_depth = site::number(s, "pool_depth", 1.0);
         if (!(p.pool_depth > 0 && p.pool_depth < 10)) {

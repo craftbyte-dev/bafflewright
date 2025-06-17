@@ -5,13 +5,14 @@
 #include <vector>
 
 #include "bafflewright/bypass.hpp"
+#include "bafflewright/denil.hpp"
 #include "bafflewright/ini.hpp"
 #include "bafflewright/site.hpp"
 
 namespace bw::pass {
 
 /// The kinds of pass the program knows.
-enum class Type { vertical_slot, pool_weir, bypass };
+enum class Type { vertical_slot, pool_weir, bypass, denil };
 
 /// A pass as a site file's [pass] section gives it: a channel of pools from the exit at its top,
 /// in the water above the weir, to the entrance at its foot, in the water below. Slot k, from 0 at
@@ -35,6 +36,10 @@ struct Pass {
     /// and the entrance its outfall, and it has two slots, one at either end, for the rest of the
     /// program to read its floors by.
     std::optional<bypass::Channel> channel;
+    /// A Denil pass's baffled channel, climbed in `flights` flights with a resting pool between
+    /// two; its slots are its baffles.
+    std::optional<denil::Channel> baffles;
+    int flights;
 
     /// The floor of the pool above slot k, k from 1.
     double floor(int k) const { return sill(k) - pool_depth; }
@@ -52,7 +57,13 @@ struct Pass {
     double length() const;
 
     /// The fall the pass climbs from the water in its entrance to the water at its exit, m.
-    double climbs() const { return channel ? exit_floor - entrance_floor : slots * step(); }
+    double climbs() const { return open() ? exit_floor - entrance_floor : slots * step(); }
+
+    /// A pass without pools: a bypass or a Denil channel, its water alike all the way down.
+    bool open() const { return channel.has_value() || baffles.has_value(); }
+
+    /// The floor's slope, as a share.
+    double slope() const;
 };
 
 /// The name of a type, as a site file writes it: vertical-slot, pool-weir.

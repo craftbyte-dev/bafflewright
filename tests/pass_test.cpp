@@ -1,5 +1,7 @@
 #include "bafflewright/pass.hpp"
 
+#include <cmath>
+
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
@@ -111,4 +113,24 @@ TEST_CASE("a bypass read from its section") {
                ContainsSubstring("line 10: slope: a slope is written"));
     CHECK_THAT(message("[pass]\ntype = bypass\nbed = 1\nslots = 4\n"),
                ContainsSubstring("has no key slots"));
+}
+
+TEST_CASE("a Denil pass read from its section") {
+    ps::Pass p = read(
+        "[pass]\ntype = denil\nslope = 1:6\nopening = 0.5\nflights = 2\n"
+        "exit_floor = 12.6\nentrance_floor = 10.6\n");
+    CHECK(p.type == ps::Type::denil);
+    REQUIRE(p.baffles.has_value());
+    CHECK(p.open());
+    CHECK(p.flights == 2);
+    CHECK_THAT(p.slope(), WithinAbs(1.0 / 6, 1e-12));
+    CHECK_THAT(p.length(), WithinAbs(2.0 / std::sin(std::atan(1.0 / 6)), 1e-9));
+    CHECK_THAT(p.climbs(), WithinAbs(2.0, 1e-12));
+    CHECK(p.slots > 10);
+    CHECK_THAT(message("[pass]\ntype = denil\nslope = 40%\nopening = 0.5\nexit_floor = 12\n"
+                       "entrance_floor = 11\n"),
+               ContainsSubstring("from 5 to 25 per cent"));
+    CHECK_THAT(message("[pass]\ntype = denil\nopening = 0.5\nflights = 0\nexit_floor = 12\n"
+                       "entrance_floor = 11\n"),
+               ContainsSubstring("flights is a whole number"));
 }

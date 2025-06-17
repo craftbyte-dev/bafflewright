@@ -41,6 +41,13 @@ Fault judge(const profile::Profile& p, const species::Species& s, double tempera
     for (const profile::Slot& slot : p.slots) {
         jet = std::max(jet, slot.jet);
     }
+    if (p.run > 0) {
+        // a channel is swum without rest from one resting place to the next
+        swim::Ascent a = swim::best_ascent(s, jet, temperature);
+        if (a.stopped || (!a.unlimited && a.distance < p.run)) {
+            return Fault::fast;
+        }
+    }
     if (jet > 0.8 * swim::burst_speed(s, temperature)) {
         return Fault::fast;
     }

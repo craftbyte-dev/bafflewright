@@ -17,7 +17,18 @@ namespace {
 
 // eleven slots 0.2 m apart from a sill at 12.5 m, 0.3 m wide, in pools 3 by 2.4 m
 bw::pass::Pass eleven() {
-    return {bw::pass::Type::vertical_slot, 11, 0.3, 3.0, 2.4, 12.5, 10.5, 0.75, 0, std::nullopt};
+    return {bw::pass::Type::vertical_slot,
+            11,
+            0.3,
+            3.0,
+            2.4,
+            12.5,
+            10.5,
+            0.75,
+            0,
+            std::nullopt,
+            std::nullopt,
+            1};
 }
 
 }  // namespace
@@ -83,7 +94,18 @@ namespace {
 
 // six weirs 0.15 m apart with 0.4 m notches, pools 2.5 by 2 m and 1 m deep under the crests
 bw::pass::Pass weirs() {
-    return {bw::pass::Type::pool_weir, 6, 0.4, 2.5, 2.0, 12.5, 11.75, 0.62, 1.0, std::nullopt};
+    return {bw::pass::Type::pool_weir,
+            6,
+            0.4,
+            2.5,
+            2.0,
+            12.5,
+            11.75,
+            0.62,
+            1.0,
+            std::nullopt,
+            std::nullopt,
+            1};
 }
 
 }  // namespace
@@ -148,4 +170,20 @@ TEST_CASE("the water down a bypass") {
                WithinRel(999.7 * 9.80665 * 0.0125 * f.flow / p.channel->area(0.5), 1e-12));
     CHECK(pf::through(p, 12.5, 10).dry);
     CHECK(pf::through(p, 13.1, 13.2).drowned);
+}
+
+TEST_CASE("the water down a Denil channel, and the flight a fish must swim") {
+    bw::pass::Pass p{};
+    p.type = bw::pass::Type::denil;
+    p.baffles = bw::denil::Channel{0.15, 0.5, 0.5};
+    p.flights = 2;
+    p.exit_floor = 12.6;
+    p.entrance_floor = 10.6;
+    p.pool_width = 0.5 / 0.6;
+    pf::Profile f = pf::through(p, 13.1, 10.9);
+    CHECK(f.channel);
+    CHECK_THAT(f.flow, WithinRel(bw::denil::flow({0.15, 0.5, 0.5}), 1e-12));
+    CHECK_THAT(f.run, WithinRel(p.length() / 2, 1e-12));
+    CHECK_THAT(f.slots.front().jet, WithinRel(bw::denil::speed({0.15, 0.5, 0.5}), 1e-12));
+    CHECK(pf::through(p, 12.5, 10).dry);
 }

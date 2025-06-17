@@ -58,7 +58,9 @@ TEST_CASE("more water above a pass sends more through it, and the levels fall sl
                          20 - (slots - 1) * step,
                          weirs ? 0.62 : 0.75,
                          weirs ? 1.0 : 0.0,
-                         std::nullopt};
+                         std::nullopt,
+                         std::nullopt,
+                         1};
         double tail = p.sill(slots - 1) + uniform(-0.5, 0.4);
         double low = 20 + uniform(0.05, 0.4);
         double high = low + uniform(0.05, 0.4);

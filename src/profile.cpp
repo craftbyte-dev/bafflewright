@@ -43,7 +43,8 @@ double notch_head(const pass::Pass& p, double crest, double below, double flow) 
     // drowned: the head rises until the drowned weir passes the flow, found by halving
     double lo = h2;
     double hi = h2 + free + 1;
-    for (int i = 0; i < 100; ++i) {
+    // a tenth of a micrometre is closer than any level is known
+    for (int i = 0; i < 100 && hi - lo > 1e-7; ++i) {
         double mid = (lo + hi) / 2;
         // at the level below the weir passes nothing, and halving may come to rest on it
         double q = mid <= h2 ? 0
@@ -92,7 +93,8 @@ Profile over_weirs(const pass::Pass& p, double headwater, double tailwater) {
         out.drowned = true;
         return out;
     }
-    for (int i = 0; i < 200; ++i) {
+    // halved until the flow is known to a part in ten thousand million
+    for (int i = 0; i < 200 && hi - lo > 1e-10 * hi; ++i) {
         double mid = (lo + hi) / 2;
         if (climb(p, tailwater, mid, nullptr) < headwater) {
             lo = mid;
@@ -232,7 +234,8 @@ Profile through(const pass::Pass& p, double headwater, double tailwater) {
     double hi =
         hydraulics::slot_flow(p.slot, headwater - p.sill(0), headwater - target, p.coefficient) *
         1.01;
-    for (int i = 0; i < 200; ++i) {
+    // halved until the flow is known to a part in ten thousand million
+    for (int i = 0; i < 200 && hi - lo > 1e-10 * hi; ++i) {
         double mid = (lo + hi) / 2;
         if (march(p, headwater, mid, nullptr) > target) {
             lo = mid;

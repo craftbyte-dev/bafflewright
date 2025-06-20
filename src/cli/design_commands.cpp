@@ -710,3 +710,92 @@ int months_command(Args& args, Streams& io) {
 }
 
 }  // namespace bw::cli
+
+namespace bw::cli {
+namespace {
+
+// the mean over the fish of the share of their days a pass works
+double mean_working(const site::Site& s, const pass::Pass& p, const flows::Record& r,
+                    const temperature::Record& water) {
+    auto seasons = assess::season(s, p, r, 0.05, water);
+    double sum = 0;
+    for (const assess::Season& x : seasons) {
+        sum += x.share_working();
+    }
+    return sum / static_cast<double>(seasons.size());
+}
+
+}  // namespace
+
+int sensitivity_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    double by = percent(args, "by", 0.10);
+    std::vector<std::string> words = args.finish(1, 1, "the site file");
+    if (!(by > 0)) {
+        throw UsageError("--by is a percentage more than 0");
+    }
+    site::File f = site::load(words[0]);
+    pass::Pass p = pass::of(f);
+    if (f.site.flows_path.empty()) {
+        throw InputError("the site file names no flow record, so its days are not known");
+    }
+    flows::Record record = flows::load(f.site.flows_path);
+    temperature::Record water = site_water(f);
+    double base = mean_working(f.site, p, record, water);
+    // each input a site file gives on a guess, taken down and up by the share
+    struct Trial {
+        std::string name;
+        double down;
+        double up;
+    };
+    std::vector<Trial> trials;
+    auto both = [&](const std::string& name, auto&& with) {
+        trials.push_back({name, with(1 - by), with(1 + by)});
+    };
+    both("weir coefficient", [&](double k) {
+        site::Site s = f.site;
+        s.weir.coefficient *= k;
+        return mean_working(s, p, record, water);
+    });
+    both("tailwater rating", [&](double k) {
+        site::Site s = f.site;
+        s.tail.a *= k;
+        return mean_working(s, p, record, water);
+    });
+    both("river flows", [&](double k) { return mean_working(f.site, p, record.scaled(k), water); });
+    both("pass coefficient", [&](double k) {
+        pass::Pass q = p;
+        q.coefficient = std::min(1.0, q.coefficient * k);
+        return mean_working(f.site, q, record, water);
+    });
+    both("water temperature", [&](double k) {
+        site::Site s = f.site;
+        s.temperature = std::clamp(s.temperature * k, 0.0, 30.0);
+        return mean_working(s, p, record, temperature::Record());
+    });
+    text::Table t({"input", "down", "up", "swing"});
+    json::Value list = json::Value::array();
+    for (const Trial& x : trials) {
+        t.row({x.name, text::fixed(100 * x.down, 1) + "%", text::fixed(100 * x.up, 1) + "%",
+               text::fixed(100 * std::abs(x.up - x.down), 1)});
+        json::Value v = json::Value::object();
+        v.put("input", x.name).put("down", x.down).put("up", x.up);
+        list.add(v);
+    }
+    if (as_json) {
+        json::Value v = document("sensitivity");
+        v.put("site", f.site.name).put("by", by).put("base", base).put("inputs", list);
+        io.out << v.str();
+        return ok;
+    }
+    facts(io.out, {
+                      {"site", f.site.name},
+                      {"works",
+                       text::fixed(100 * base, 1) + "% of the fish's days, the mean over its fish"},
+                      {"each input", "taken down and up by " + text::fixed(100 * by, 0) + "%"},
+                  });
+    io.out << "\n" << t.str();
+    return ok;
+}
+
+}  // namespace bw::cli

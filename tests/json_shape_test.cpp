@@ -245,6 +245,7 @@ TEST_CASE("every command's document parses and says what wrote it") {
         {"check", site},
         {"check", "--rules"},
         {"compare", site, ford},
+        {"sensitivity", example("lowmoor.ini")},
         {"explain"},
         {"units"},
     };

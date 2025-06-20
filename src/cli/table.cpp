@@ -5,7 +5,7 @@
 namespace bw::cli {
 namespace {
 
-constexpr std::array<Command, 39> commands{{
+constexpr std::array<Command, 40> commands{{
     {"assess", "the days of each fish's run the pass works for it and draws it in",
      "SITE [--attraction PCT] [--target PCT] [--scale FACTOR] [--low-flows FACTOR] [--csv] "
      "[--json]",
@@ -312,6 +312,14 @@ constexpr std::array<Command, 39> commands{{
      "flow,\n"
      "90 unless given, is the longer for it and sweeps fish along it to a bypass.",
      screen_command},
+    {"sensitivity", "how the days a site's pass works move with each input taken on a guess",
+     "SITE [--by PCT] [--json]",
+     "Works out the mean share of its fish's days the site file's pass works, as assess does, and\n"
+     "again with each input a site file gives on a guess taken down and up by --by per cent, 10\n"
+     "unless given: the weir's coefficient, the tailwater rating, the river's flows, the pass's\n"
+     "coefficient and the water's temperature. The input with the widest swing is the one to\n"
+     "measure better.",
+     sensitivity_command},
     {"site", "a weir's levels above and below it, and the head it holds, over the river's flows",
      "SITE [--svg FILE] [--csv] [--json]",
      "Reads a site file, its weir, the rating of the water below it and the fish the river has,\n"
@@ -426,7 +434,7 @@ constexpr std::array<Group, 9> groups{{
     {"other ways up", {"denil", "bypass", "eel", "lock", "", "", "", ""}},
     {"barriers", {"barrier", "culvert", "network", "priority", "", "", "", ""}},
     {"watching it work", {"counts", "tags", "", "", "", "", "", ""}},
-    {"reports", {"check", "report", "compare", "", "", "", "", ""}},
+    {"reports", {"check", "report", "compare", "sensitivity", "", "", "", ""}},
     {"about", {"explain", "convert", "units", "completion", "", "", "", ""}},
 }};
 

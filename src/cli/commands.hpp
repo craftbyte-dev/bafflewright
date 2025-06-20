@@ -109,6 +109,7 @@ int rating_command(Args& args, Streams& io);
 int reach_command(Args& args, Streams& io);
 int report_command(Args& args, Streams& io);
 int screen_command(Args& args, Streams& io);
+int sensitivity_command(Args& args, Streams& io);
 int site_command(Args& args, Streams& io);
 int slot_command(Args& args, Streams& io);
 int spates_command(Args& args, Streams& io);

@@ -217,3 +217,15 @@ TEST_CASE("months gives the pass month by month") {
     CHECK_THAT(run({"months", example("lowmoor.ini"), "--json"}).out,
                ContainsSubstring("\"month\": 12"));
 }
+
+TEST_CASE("sensitivity gives how the season moves with each input") {
+    Ran r = run({"sensitivity", example("lowmoor.ini")});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("site        Lowmoor weir\nworks       "));
+    CHECK_THAT(r.out, ContainsSubstring("input              down"));
+    CHECK_THAT(r.out, ContainsSubstring("\nriver flows  "));
+    CHECK_THAT(r.out, ContainsSubstring("\nwater temperature  "));
+    CHECK_THAT(run({"sensitivity", example("lowmoor.ini"), "--by", "20", "--json"}).out,
+               ContainsSubstring("\"by\": 0.2"));
+    CHECK(run({"sensitivity", example("lowmoor.ini"), "--by", "0"}).code == bw::cli::usage);
+}

@@ -191,4 +191,53 @@ std::vector<Band> by_flow(const std::vector<Count>& counts, const species::Speci
     return out;
 }
 
+double OnSpates::lift() const {
+    if (fish == 0 || days == 0 || spate_days == 0) {
+        return 0;
+    }
+    return (static_cast<double>(fish_on_spates) / fish) / (static_cast<double>(spate_days) / days);
+}
+
+OnSpates on_spates(const std::vector<Count>& counts, const species::Species& fish,
+                   const flows::Record& record, double rise) {
+    std::set<long> in_spate;
+    for (const flows::Spate& s : flows::spates(record, rise)) {
+        for (long d = s.start.serial(); d <= s.end.serial(); ++d) {
+            in_spate.insert(d);
+        }
+    }
+    std::map<long, int> up;
+    std::map<int, std::pair<long, long>> season;
+    for (const Count& c : counts) {
+        if (c.fish != &fish || c.up == 0) {
+            continue;
+        }
+        long d = c.date.serial();
+        up[d] += c.up;
+        auto [it, fresh] = season.emplace(c.date.year, std::make_pair(d, d));
+        it->second.first = std::min(it->second.first, d);
+        it->second.second = std::max(it->second.second, d);
+    }
+    OnSpates out{0, 0, 0, 0};
+    for (const flows::Day& day : record.days()) {
+        long d = day.date.serial();
+        auto s = season.find(day.date.year);
+        if (s == season.end() || d < s->second.first || d > s->second.second) {
+            continue;
+        }
+        bool spate = in_spate.count(d) > 0;
+        ++out.days;
+        out.spate_days += spate ? 1 : 0;
+        auto u = up.find(d);
+        if (u != up.end()) {
+            out.fish += u->second;
+            out.fish_on_spates += spate ? u->second : 0;
+        }
+    }
+    if (out.fish == 0) {
+        throw InputError("no " + std::string(fish.key) + " went up on a day of the flow record");
+    }
+    return out;
+}
+
 }  // namespace bw::counts

@@ -1,12 +1,14 @@
 #include "bafflewright/counts.hpp"
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
 #include "bafflewright/error.hpp"
 #include "run.hpp"
 
 using Catch::Matchers::ContainsSubstring;
+using Catch::Matchers::WithinAbs;
 namespace ct = bw::counts;
 namespace dt = bw::date;
 
@@ -128,4 +130,28 @@ TEST_CASE("the fish that went up in each band of the river's flows") {
     CHECK(bands[0].from_flow >= bands[0].to_flow);
     CHECK(ct::Band{0, 0.1, 1, 1, 0, 0}.preference(10, 16) == 0);
     CHECK_THROWS_AS(ct::by_flow(c, bw::species::find("chub"), record), bw::InputError);
+}
+
+TEST_CASE("the fish that went up on spates") {
+    // a steady 2 with one spate on the 9th and 10th, when most fish came
+    double q[] = {2, 2, 2, 2, 2, 2, 2, 2, 10, 12, 2, 2, 2, 2};
+    std::vector<bw::flows::Day> days;
+    for (int i = 0; i < 14; ++i) {
+        days.push_back({{2024, 10, i + 1}, q[i]});
+    }
+    bw::flows::Record record(days);
+    const auto* salmon = &bw::species::find("salmon");
+    std::vector<ct::Count> c{{{2024, 10, 2}, salmon, 1, 0},
+                             {{2024, 10, 9}, salmon, 6, 0},
+                             {{2024, 10, 10}, salmon, 3, 0},
+                             {{2024, 10, 12}, salmon, 2, 0}};
+    ct::OnSpates s = ct::on_spates(c, *salmon, record);
+    // the season runs from the 2nd to the 12th: eleven days, two of them a spate
+    CHECK(s.days == 11);
+    CHECK(s.spate_days == 2);
+    CHECK(s.fish == 12);
+    CHECK(s.fish_on_spates == 9);
+    CHECK_THAT(s.lift(), WithinAbs((9.0 / 12) / (2.0 / 11), 1e-12));
+    CHECK(ct::OnSpates{0, 0, 5, 1}.lift() == 0);
+    CHECK_THROWS_AS(ct::on_spates(c, bw::species::find("eel"), record), bw::InputError);
 }

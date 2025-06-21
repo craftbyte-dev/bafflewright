@@ -112,6 +112,77 @@ int survival_table(const std::vector<telemetry::Step>& steps, bool as_json, bool
     return ok;
 }
 
+// each fish's going up on spates beside the share of the days that were
+int spate_shares(const std::vector<counts::Count>& counted,
+                 std::vector<const species::Species*> fish, const flows::Record& record,
+                 bool as_json, Streams& io) {
+    if (fish.empty()) {
+        for (const species::Species& s : species::all()) {
+            for (const counts::Count& c : counted) {
+                if (c.fish == &s) {
+                    fish.push_back(&s);
+                    break;
+                }
+            }
+        }
+    }
+    text::Table t({"fish", "fish up", "on spates", "days", "spate days", "lift"});
+    json::Value list = json::Value::array();
+    for (const species::Species* f : fish) {
+        counts::OnSpates s = counts::on_spates(counted, *f, record);
+        t.row({std::string(f->key), std::to_string(s.fish),
+               text::fixed(100.0 * s.fish_on_spates / s.fish, 0) + "%", std::to_string(s.days),
+               text::fixed(100.0 * s.spate_days / s.days, 0) + "%", text::fixed(s.lift(), 2)});
+        json::Value v = json::Value::object();
+        v.put("fish", std::string(f->key))
+            .put("fish_up", s.fish)
+            .put("fish_on_spates", s.fish_on_spates)
+            .put("days", s.days)
+            .put("spate_days", s.spate_days)
+            .put("lift", s.lift());
+        list.add(v);
+    }
+    if (as_json) {
+        json::Value v = document("counts-on-spates");
+        v.put("record", record.name()).put("fish", list);
+        io.out << v.str();
+        return ok;
+    }
+    io.out << t.str();
+    return ok;
+}
+
+// each run as the share of it gone up by each day of its year
+std::string runs_svg(const std::vector<counts::Count>& counted,
+                     const std::vector<counts::Run>& runs) {
+    svg::Chart chart;
+    chart.title = "Runs through the counter";
+    chart.x_label = "day of the year";
+    chart.y_label = "share of the run gone up";
+    chart.y_min = 0;
+    chart.y_max = 1;
+    std::size_t colour = 0;
+    for (const counts::Run& r : runs) {
+        svg::Series line{std::string(r.fish->key) + " " + std::to_string(r.year),
+                         {},
+                         {},
+                         svg::colour(colour++),
+                         false,
+                         false};
+        long start = date::Date{r.year, 1, 1}.serial();
+        int so_far = 0;
+        for (const counts::Count& c : counted) {
+            if (c.fish == r.fish && c.date.year == r.year && c.up > 0) {
+                so_far += c.up;
+                line.x.push_back(static_cast<double>(c.date.serial() - start + 1));
+                line.y.push_back(static_cast<double>(so_far) / r.up);
+            }
+        }
+        chart.series.push_back(line);
+    }
+    return chart.str();
+}
+
 }  // namespace
 
 int counts_command(Args& args, Streams& io) {
@@ -119,12 +190,20 @@ int counts_command(Args& args, Streams& io) {
     bool as_csv = args.flag("csv");
     auto chosen = optional_fish(args);
     auto record_path = args.option("flows");
+    auto spates_path = args.option("spates");
+    auto svg_path = args.option("svg");
     std::vector<std::string> words = args.finish(1, 1, "the counts");
+    if (record_path && spates_path) {
+        throw UsageError("give --flows or --spates, not both");
+    }
     std::vector<const species::Species*> fish =
         chosen.value_or(std::vector<const species::Species*>{});
     std::vector<counts::Count> counted = counts::load(words[0]);
     if (record_path) {
         return flow_bands(counted, fish, flows::load(*record_path), as_json, as_csv, io);
+    }
+    if (spates_path) {
+        return spate_shares(counted, fish, flows::load(*spates_path), as_json, io);
     }
     auto all = counts::runs(counted);
     std::vector<counts::Run> runs;
@@ -158,6 +237,9 @@ int counts_command(Args& args, Streams& io) {
             .put("peak_count", r.peak_count)
             .put("spread_days", static_cast<int>(r.spread()));
         list.add(v);
+    }
+    if (svg_path) {
+        save(*svg_path, runs_svg(counted, runs));
     }
     if (as_csv) {
         io.out << t.csv();

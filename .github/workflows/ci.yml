@@ -184,6 +184,8 @@ jobs:
           $bin counts examples/mill-brook-counts.csv --fish salmon --json > out/counts.json
           $bin counts examples/mill-brook-counts.csv --csv > out/counts.csv
           $bin counts examples/mill-brook-counts.csv --flows examples/mill-brook-flows.csv
+          $bin counts examples/mill-brook-counts.csv --spates examples/mill-brook-flows.csv
+          $bin counts examples/mill-brook-counts.csv --svg out/runs.svg
           $bin tags examples/mill-brook-tags.csv
           $bin tags examples/mill-brook-tags.csv --json > out/tags.json
           $bin tags examples/mill-brook-tags.csv --csv > out/tags.csv

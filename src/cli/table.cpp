@@ -99,7 +99,7 @@ constexpr std::array<Command, 40> commands{{
      "per cent, 30, for design and what is not foreseen. Gives the cost for each metre of head.",
      cost_command},
     {"counts", "the runs a fish counter saw: how many fish went up each year, and when",
-     "COUNTS [--flows RECORD] [--fish LIST] [--csv] [--json]",
+     "COUNTS [--flows RECORD | --spates RECORD] [--fish LIST] [--svg FILE] [--csv] [--json]",
      "Reads a fish counter's daily counts, a date, a species and the fish that went up and came\n"
      "down, and gives each fish's run in each year: the fish up and down, the first and last up, "
      "the\n"
@@ -108,7 +108,11 @@ constexpr std::array<Command, 40> commands{{
      "With --flows, a flow record of the same days, gives instead the fish that went up in each "
      "band\n"
      "of the river's flows over the days of each year's run, beside the band's days: a preference\n"
-     "over 1 says fish go up more readily at those flows than the days alone would bring.",
+     "over 1 says fish go up more readily at those flows than the days alone would bring.\n"
+     "--spates, a flow record, gives instead the share of each fish's run that went up on spates\n"
+     "beside the share of the days that were spates; --svg draws each run as the share of it gone "
+     "up\n"
+     "by each day of its year.",
      counts_command},
     {"culvert", "each fish's way through a road culvert at a flow",
      "--length LENGTH --span LENGTH --flow FLOW [--slope SLOPE] [--roughness N] [--perch LENGTH] "

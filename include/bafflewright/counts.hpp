@@ -76,4 +76,20 @@ struct Band {
 std::vector<Band> by_flow(const std::vector<Count>& counts, const species::Species& fish,
                           const flows::Record& record);
 
+/// How much of a fish's runs went up on spates: the fish and the days of the runs' seasons, each
+/// year from its first fish to its last, and those of them in a spate of the flow record.
+struct OnSpates {
+    int fish;
+    int fish_on_spates;
+    int days;
+    int spate_days;
+    /// The share of the fish over the share of the days: over 1 where fish wait for spates.
+    double lift() const;
+};
+
+/// A fish's runs against the spates of a flow record. Throws InputError when the fish has no
+/// count on a day the record holds.
+OnSpates on_spates(const std::vector<Count>& counts, const species::Species& fish,
+                   const flows::Record& record, double rise = 2);
+
 }  // namespace bw::counts

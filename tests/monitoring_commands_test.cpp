@@ -98,3 +98,25 @@ TEST_CASE("tags gives how well each antenna sees the fish") {
     CHECK_THAT(run({"tags", example("mill-brook-tags.csv"), "--antennas", "--json"}).out,
                ContainsSubstring("\"antenna\": \"entrance\""));
 }
+
+TEST_CASE("counts on spates, and the runs drawn") {
+    Ran r = run(
+        {"counts", example("mill-brook-counts.csv"), "--spates", example("mill-brook-flows.csv")});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("fish       fish up  on spates  days  spate days  lift\n"));
+    CHECK_THAT(r.out, ContainsSubstring("\nsalmon         523"));
+    CHECK_THAT(run({"counts", example("mill-brook-counts.csv"), "--spates",
+                    example("mill-brook-flows.csv"), "--json"})
+                   .out,
+               ContainsSubstring("\"lift\": "));
+    CHECK(run({"counts", example("mill-brook-counts.csv"), "--spates",
+               example("mill-brook-flows.csv"), "--flows", example("mill-brook-flows.csv")})
+              .code == bw::cli::usage);
+    std::string path = "runs-test.svg";
+    CHECK(run({"counts", example("mill-brook-counts.csv"), "--svg", path}).code == bw::cli::ok);
+    std::ifstream in(path);
+    std::string svg((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    in.close();
+    std::remove(path.c_str());
+    CHECK_THAT(svg, ContainsSubstring(">sea-trout 2023</text>"));
+}

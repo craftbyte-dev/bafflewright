@@ -120,3 +120,13 @@ TEST_CASE("counts on spates, and the runs drawn") {
     std::remove(path.c_str());
     CHECK_THAT(svg, ContainsSubstring(">sea-trout 2023</text>"));
 }
+
+TEST_CASE("tags gives the hours of the day fish move") {
+    Ran r = run({"tags", example("mill-brook-tags.csv"), "--hours"});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("hour   entered  left the top\n00:00  "));
+    CHECK_THAT(r.out, ContainsSubstring("\n23:00  "));
+    CHECK_THAT(r.out, ContainsSubstring("% of the fish left the top between 20:00 and 06:00."));
+    CHECK_THAT(run({"tags", example("mill-brook-tags.csv"), "--hours", "--json"}).out,
+               ContainsSubstring("\"night_share\": "));
+}

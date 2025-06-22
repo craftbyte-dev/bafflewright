@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -101,6 +102,20 @@ std::vector<Step> kaplan_meier(const std::vector<Track>& tracks);
 /// The hours by which half the fish had got through by the estimate; nothing when it never falls
 /// to a half.
 std::optional<double> median_time(const std::vector<Step>& steps);
+
+/// The hour of the day of a moment, 0 to 23.
+int hour_of(Time t);
+
+/// The fish that entered the pass and that left its top in each hour of the day, midnight first:
+/// whether they move by day or by night.
+struct Hours {
+    std::array<int, 24> entered{};
+    std::array<int, 24> exited{};
+    /// The share of the fish that left the top between dusk and dawn, taken as 20:00 to 06:00.
+    double night_share() const;
+};
+
+Hours by_hour(const std::vector<Track>& tracks);
 
 /// The value at a share of a set of figures, read between the two nearest once sorted.
 double quantile(std::vector<double> values, double share);

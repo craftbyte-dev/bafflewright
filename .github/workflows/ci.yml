@@ -190,6 +190,7 @@ jobs:
           $bin tags examples/mill-brook-tags.csv --json > out/tags.json
           $bin tags examples/mill-brook-tags.csv --csv > out/tags.csv
           $bin tags examples/mill-brook-tags.csv --antennas
+          $bin tags examples/mill-brook-tags.csv --hours
           $bin tags examples/mill-brook-tags.csv --survival --svg out/survival.svg
           $bin screen --flow 2 --depth 1.6
           $bin screen --flow 2 --depth 1.6 --fish salmon:12cm --json > out/screen.json

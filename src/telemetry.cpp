@@ -217,6 +217,35 @@ std::optional<double> median_time(const std::vector<Step>& steps) {
     return std::nullopt;
 }
 
+int hour_of(Time t) {
+    long long in_day = ((t % 86400) + 86400) % 86400;
+    return static_cast<int>(in_day / 3600);
+}
+
+double Hours::night_share() const {
+    int night = 0;
+    int all = 0;
+    for (int h = 0; h < 24; ++h) {
+        int n = exited[static_cast<std::size_t>(h)];
+        all += n;
+        night += (h >= 20 || h < 6) ? n : 0;
+    }
+    return all ? static_cast<double>(night) / all : 0;
+}
+
+Hours by_hour(const std::vector<Track>& tracks) {
+    Hours out;
+    for (const Track& t : tracks) {
+        if (t.entered) {
+            ++out.entered[static_cast<std::size_t>(hour_of(*t.entered))];
+        }
+        if (t.exited) {
+            ++out.exited[static_cast<std::size_t>(hour_of(*t.exited))];
+        }
+    }
+    return out;
+}
+
 double quantile(std::vector<double> values, double share) {
     if (values.empty()) {
         throw InputError("no figures to take a share of");

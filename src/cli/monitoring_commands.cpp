@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <array>
+#include <cstdio>
 #include <string>
 
 #include "bafflewright/counts.hpp"
@@ -264,6 +265,7 @@ int tags_command(Args& args, Streams& io) {
     bool as_csv = args.flag("csv");
     bool survival = args.flag("survival");
     bool antennas = args.flag("antennas");
+    bool hours = args.flag("hours");
     auto svg_path = args.option("svg");
     telemetry::Antennas a;
     a.approach = text::lower(args.option("approach").value_or(a.approach));
@@ -275,6 +277,32 @@ int tags_command(Args& args, Streams& io) {
     }
     std::vector<telemetry::Detection> detections = telemetry::load(words[0]);
     auto tracks = telemetry::tracks(detections, a);
+    if (hours) {
+        telemetry::Hours h = telemetry::by_hour(tracks);
+        text::Table t({"hour", "entered", "left the top", ""});
+        json::Value list = json::Value::array();
+        for (std::size_t k = 0; k < 24; ++k) {
+            char name[8];
+            std::snprintf(name, sizeof name, "%02d:00", static_cast<int>(k));
+            t.row({name, std::to_string(h.entered[k]), std::to_string(h.exited[k]),
+                   std::string(static_cast<std::size_t>(h.exited[k]), '#')});
+            json::Value v = json::Value::object();
+            v.put("hour", static_cast<int>(k))
+                .put("entered", h.entered[k])
+                .put("exited", h.exited[k]);
+            list.add(v);
+        }
+        if (as_json) {
+            json::Value v = document("hours");
+            v.put("night_share", h.night_share()).put("hours", list);
+            io.out << v.str();
+            return ok;
+        }
+        io.out << t.str() << "\n"
+               << text::fixed(100 * h.night_share(), 0)
+               << "% of the fish left the top between 20:00 and 06:00.\n";
+        return ok;
+    }
     if (antennas) {
         text::Table t({"antenna", "went by", "seen", "efficiency"});
         json::Value list = json::Value::array();

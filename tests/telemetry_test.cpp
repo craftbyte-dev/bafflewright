@@ -128,3 +128,22 @@ TEST_CASE("how well each antenna sees the fish that pass it") {
     CHECK(seen[1].seen == 2);
     CHECK(te::Seen{"x", 0, 0}.share() == 0);
 }
+
+TEST_CASE("the hours of the day fish enter and leave the pass") {
+    CHECK(te::hour_of(te::parse_time("2023-09-01 23:59:59")) == 23);
+    CHECK(te::hour_of(te::parse_time("2023-09-02 00:00:00")) == 0);
+    CHECK(te::hour_of(-1) == 23);
+    std::vector<te::Track> t{
+        {"A", 0, te::parse_time("2023-09-01 21:10"), te::parse_time("2023-09-01 22:40"), 0},
+        {"B", 0, te::parse_time("2023-09-01 09:05"), te::parse_time("2023-09-01 11:00"), 0},
+        {"C", 0, te::parse_time("2023-09-02 03:00"), std::nullopt, 0},
+    };
+    te::Hours h = te::by_hour(t);
+    CHECK(h.entered[21] == 1);
+    CHECK(h.entered[9] == 1);
+    CHECK(h.entered[3] == 1);
+    CHECK(h.exited[22] == 1);
+    CHECK(h.exited[11] == 1);
+    CHECK_THAT(h.night_share(), WithinAbs(0.5, 1e-12));
+    CHECK(te::Hours{}.night_share() == 0);
+}

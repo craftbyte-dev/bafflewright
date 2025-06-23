@@ -5,6 +5,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
+#include "bafflewright/species.hpp"
 #include "bafflewright/version.hpp"
 #include "run.hpp"
 
@@ -116,4 +117,27 @@ TEST_CASE("species lists the fish and gives one in full") {
     CHECK_THAT(run({"species", "samlon"}).err, ContainsSubstring("did you mean salmon?"));
     CHECK(run({"species", "--month", "13"}).code == bw::cli::usage);
     CHECK(run({"species", "salmon", "--temperature", "40"}).code == bw::cli::usage);
+}
+
+TEST_CASE("convert reads a slope") {
+    Ran r = run({"convert", "1:20"});
+    CHECK(r.code == bw::cli::ok);
+    CHECK(r.out ==
+          "slope: 1:20 (5.0%)\n\nshare     0.0500\nper cent  5.00\none in    20.0\n"
+          "degrees   2.86\n");
+    CHECK_THAT(run({"convert", "15%", "--kind", "slope", "--json"}).out,
+               ContainsSubstring("\"one_in\": 6.666666667"));
+    CHECK(run({"convert", "1:0"}).code == bw::cli::usage);
+    CHECK(run({"convert", "steep", "--kind", "slope"}).code == bw::cli::usage);
+    CHECK_THAT(run({"units"}).out, ContainsSubstring("A slope is written as a share (0.05)"));
+}
+
+TEST_CASE("species and needs as tables for a spreadsheet") {
+    Ran s = run({"species", "--csv"});
+    CHECK_THAT(s.out, StartsWith("key,fish,group,length m,step m,W/m3,migrates\nsalmon,"));
+    // a row for every fish and the heading
+    CHECK(std::count(s.out.begin(), s.out.end(), '\n') ==
+          static_cast<long>(bw::species::all().size()) + 1);
+    Ran n = run({"needs", "--csv"});
+    CHECK_THAT(n.out, StartsWith("the pass gives,at most or least,set by\nstep between pools,"));
 }

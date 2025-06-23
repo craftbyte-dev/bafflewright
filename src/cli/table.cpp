@@ -86,7 +86,11 @@ constexpr std::array<Command, 40> commands{{
      completion_command},
     {"convert", "a quantity in every unit of its kind", "QUANTITY [--kind KIND] [--json]",
      "Reads a quantity, as 35cfs or 15cm, and gives it in every unit the program reads for its\n"
-     "kind. A bare number needs --kind, one of the kinds bafflewright units lists.",
+     "kind. A bare number needs --kind, one of the kinds bafflewright units lists. A slope, "
+     "written\n"
+     "one in so many as 1:20 or with --kind slope as a share or a percentage, is given as a share, "
+     "a\n"
+     "percentage, one in so many and degrees.",
      convert_command},
     {"cost", "what a site's pass takes to build and what it costs",
      "SITE [--dig PRICE] [--concrete PRICE] [--shutters PRICE] [--contingency PCT] [--json]",
@@ -210,7 +214,7 @@ constexpr std::array<Command, 40> commands{{
      "names one, and the share of the month's days the pass lets every running fish through.",
      months_command},
     {"needs", "what a pass must give the fish it is built for, and the fish that sets each figure",
-     "[--fish LIST] [--json]",
+     "[--fish LIST] [--csv] [--json]",
      "Gives the largest step between pools, the most power a pool may take in, the narrowest\n"
      "slot, the shortest and narrowest pool and the shallowest water a pass may have for every "
      "one\n"
@@ -353,7 +357,7 @@ constexpr std::array<Command, 40> commands{{
      "month and each year. --fish keeps the spates that rose in the months those fish run.",
      spates_command},
     {"species", "the fish a pass is built for, or one of them in full",
-     "[FISH] [--group GROUP] [--month MONTH] [--temperature TEMP] [--json]",
+     "[FISH] [--group GROUP] [--month MONTH] [--temperature TEMP] [--csv] [--json]",
      "With no fish, lists every fish the program knows: its design length, the step between\n"
      "pools it climbs and the power a pool may take in for it, and the months it migrates. "
      "--group\n"

@@ -3,6 +3,7 @@
 
 #include "bafflewright/culvert.hpp"
 #include "bafflewright/error.hpp"
+#include "bafflewright/hydraulics.hpp"
 #include "bafflewright/needs.hpp"
 #include "bafflewright/species.hpp"
 #include "bafflewright/swim.hpp"
@@ -36,6 +37,34 @@ units::Kind kind_named(const std::string& word) {
     throw UsageError("--kind: no kind " + word + (near ? "; did you mean " + *near + "?" : ""));
 }
 
+int convert_slope(const std::string& word, bool as_json, Streams& io) {
+    double slope = 0;
+    try {
+        slope = hydraulics::parse_slope(word);
+    } catch (const InputError& e) {
+        throw UsageError(e.detail());
+    }
+    double degrees = std::atan(slope) * 180 / units::pi;
+    if (as_json) {
+        json::Value v = document("quantity");
+        v.put("kind", "slope")
+            .put("held", slope)
+            .put("percent", 100 * slope)
+            .put("one_in", 1 / slope)
+            .put("degrees", degrees);
+        io.out << v.str();
+        return ok;
+    }
+    io.out << "slope: " << hydraulics::show_slope(slope) << "\n\n";
+    facts(io.out, {
+                      {"share", text::fixed(slope, 4)},
+                      {"per cent", text::fixed(100 * slope, 2)},
+                      {"one in", text::fixed(1 / slope, 1)},
+                      {"degrees", text::fixed(degrees, 2)},
+                  });
+    return ok;
+}
+
 }  // namespace
 
 int convert_command(Args& args, Streams& io) {
@@ -43,6 +72,10 @@ int convert_command(Args& args, Streams& io) {
     auto kind_word = args.option("kind");
     std::vector<std::string> words = args.finish(1, 1, "the quantity");
     std::string word = words[0];
+    // a slope written one in so many, or as a slope by --kind
+    if (word.find(':') != std::string::npos || (kind_word && text::lower(*kind_word) == "slope")) {
+        return convert_slope(word, as_json, io);
+    }
     std::size_t split = 0;
     for (std::size_t i = word.size(); i > 0; --i) {
         if (text::number(word.substr(0, i))) {
@@ -91,6 +124,7 @@ int convert_command(Args& args, Streams& io) {
 
 int species_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
+    bool as_csv = args.flag("csv");
     auto group = args.option("group");
     auto month = args.whole("month", 1, 12);
     double temperature = temperature_option(args);
@@ -168,6 +202,10 @@ int species_command(Args& args, Streams& io) {
         io.out << v.str();
         return ok;
     }
+    if (as_csv) {
+        io.out << t.csv();
+        return ok;
+    }
     io.out << t.str();
     return ok;
 }
@@ -199,7 +237,8 @@ int units_command(Args& args, Streams& io) {
     }
     io.out << t.str()
            << "\nA quantity is written as a number and its unit, with or without a space: 15cm,\n"
-              "250 l/s, 35cfs.\n";
+              "250 l/s, 35cfs. A slope is written as a share (0.05), a percentage (5%) or one in\n"
+              "so many (1:20); bafflewright convert 1:20 gives it every way.\n";
     return ok;
 }
 
@@ -352,6 +391,7 @@ namespace bw::cli {
 
 int needs_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
+    bool as_csv = args.flag("csv");
     auto fish = fish_option(args, "salmon,brown-trout,grayling,chub,dace");
     args.finish(0, 0);
     needs::Needs n = needs::of(fish);
@@ -385,6 +425,10 @@ int needs_command(Args& args, Streams& io) {
         {"pool length", "at least " + units::show(n.pool_length, units::Kind::length), n.pool_by});
     t.row({"pool width", "at least " + units::show(n.pool_width, units::Kind::length), n.pool_by});
     t.row({"water depth", "at least " + units::show(n.depth, units::Kind::length), n.depth_by});
+    if (as_csv) {
+        io.out << t.csv();
+        return ok;
+    }
     io.out << t.str();
     return ok;
 }

@@ -18,7 +18,7 @@ using testing::run;
 TEST_CASE("check finds nothing wrong with the example passes") {
     Ran r = run({"check", example("mill-brook.ini")});
     CHECK(r.code == bw::cli::ok);
-    CHECK(r.out == "Mill Brook mill weir: the pass keeps all 9 rules.\n");
+    CHECK(r.out == "Mill Brook mill weir: the pass keeps all 11 rules.\n");
     CHECK(run({"check", example("ford-weir.ini"), "--json"}).out.find("\"findings\": []") !=
           std::string::npos);
 }
@@ -43,7 +43,7 @@ TEST_CASE("check names what a pass gets wrong") {
 TEST_CASE("check lists its rules") {
     Ran r = run({"check", "--rules"});
     CHECK(r.code == bw::cli::ok);
-    CHECK_THAT(r.out, StartsWith("rule      says\nstep      no step between pools"));
+    CHECK_THAT(r.out, StartsWith("rule        says\nstep        no step between pools"));
     CHECK_THAT(run({"check", "--rules", "--json"}).out, ContainsSubstring("\"rule\": \"season\""));
     CHECK(run({"check"}).code == bw::cli::usage);
 }
@@ -81,4 +81,15 @@ TEST_CASE("compare sets several sites' passes side by side") {
     CHECK_THAT(run({"compare", example("mill-brook.ini"), example("lowmoor.ini"), "--json"}).out,
                ContainsSubstring("\"share_working\": "));
     CHECK(run({"compare", example("mill-brook.ini")}).code == bw::cli::usage);
+}
+
+TEST_CASE("check as a register of every rule kept or broken") {
+    Ran r = run({"check", example("lowmoor.ini"), "--csv"});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("rule,kept,finding\nstep,yes,\n"));
+    CHECK_THAT(r.out, ContainsSubstring("\nattraction,yes,\npower,yes,\n"));
+    CHECK(std::count(r.out.begin(), r.out.end(), '\n') == 12);
+    Ran rules = run({"check", "--rules", "--csv"});
+    CHECK_THAT(rules.out, StartsWith("rule,says\nstep,"));
+    CHECK_THAT(rules.out, ContainsSubstring("\npower,the pools are calm enough"));
 }

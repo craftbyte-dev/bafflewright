@@ -92,7 +92,7 @@ entrance floor  10.033 m
 length          60.80 m at 1:23 (4.3%)
 
 $ bafflewright check examples/mill-brook.ini
-Mill Brook mill weir: the pass keeps all 9 rules.
+Mill Brook mill weir: the pass keeps all 11 rules.
 ```
 
 A culvert under the road upstream, and how each fish gets through it:

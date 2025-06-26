@@ -20,6 +20,7 @@ namespace bw::cli {
 
 int check_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
+    bool as_csv = args.flag("csv");
     bool list_rules = args.flag("rules");
     std::vector<std::string> words = args.finish(list_rules ? 0 : 1, 1, "the site file");
     if (list_rules) {
@@ -30,6 +31,10 @@ int check_command(Args& args, Streams& io) {
             json::Value v = json::Value::object();
             v.put("rule", std::string(r.name)).put("says", std::string(r.says));
             list.add(v);
+        }
+        if (as_csv) {
+            io.out << t.csv();
+            return ok;
         }
         if (as_json) {
             json::Value v = document("rules");
@@ -47,6 +52,21 @@ int check_command(Args& args, Streams& io) {
         record = flows::load(f.site.flows_path);
     }
     auto found = check::run(f.site, p, record);
+    if (as_csv) {
+        // every rule and whether the pass keeps it, for a register of a river's passes
+        text::Table t({"rule", "kept", "finding"});
+        for (const check::Rule& r : check::rules()) {
+            std::string finding;
+            for (const check::Finding& x : found) {
+                if (x.rule == r.name) {
+                    finding = x.message;
+                }
+            }
+            t.row({std::string(r.name), finding.empty() ? "yes" : "no", finding});
+        }
+        io.out << t.csv();
+        return found.empty() ? ok : findings;
+    }
     if (as_json) {
         json::Value v = document("check");
         json::Value list = json::Value::array();

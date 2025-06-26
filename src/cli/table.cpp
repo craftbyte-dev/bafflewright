@@ -65,12 +65,17 @@ constexpr std::array<Command, 40> commands{{
      "each of --fish whether the water is deep and calm enough and slow enough to swim from one\n"
      "stone to the next; exits 3 when one is held back.",
      bypass_command},
-    {"check", "a site's pass checked against the rules a pass must keep", "SITE [--rules] [--json]",
+    {"check", "a site's pass checked against the rules a pass must keep",
+     "SITE [--rules] [--csv] [--json]",
      "Checks the site file's pass against each rule: its steps, slots and pools against what its\n"
      "fish need; its exit and entrance sills against the water above and below the weir at the "
      "low\n"
-     "flow of the months they run; the head it climbs; and that the flow record holds a year and\n"
-     "every month the fish run. --rules lists the rules. Exits 3 when the pass breaks one.",
+     "flow of the months they run; the head it climbs; the share of the river it takes at their\n"
+     "median flow and the power its pools take in at their high flow; and that the flow record "
+     "holds\n"
+     "a year and every month the fish run. --rules lists the rules. Exits 3 when the pass breaks "
+     "one.\n"
+     "--csv gives every rule and whether the pass keeps it, for a register of a river's passes.",
      check_command},
     {"compare", "several sites' passes side by side: their length, flow, season, rules and cost",
      "SITE SITE... [--csv] [--json]",

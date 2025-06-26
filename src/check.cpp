@@ -4,12 +4,13 @@
 
 #include "bafflewright/design.hpp"
 #include "bafflewright/needs.hpp"
+#include "bafflewright/profile.hpp"
 #include "bafflewright/text.hpp"
 
 namespace bw::check {
 namespace {
 
-constexpr std::array<Rule, 9> table{{
+constexpr std::array<Rule, 11> table{{
     {"step", "no step between pools is larger than the weakest fish climbs"},
     {"slot", "the slots or notches are as wide as the largest fish needs"},
     {"pools", "the pools are as long and wide as the largest fish needs"},
@@ -19,6 +20,8 @@ constexpr std::array<Rule, 9> table{{
     {"record", "the flow record holds a whole year of days"},
     {"season", "the flow record holds days in every month the fish run"},
     {"head", "the pass climbs the head the weir holds at the season's low flow"},
+    {"attraction", "the pass takes a hundredth of the river or more at the season's median flow"},
+    {"power", "the pools are calm enough for every fish at the season's high flow"},
 }};
 
 std::string m(double v) {
@@ -84,6 +87,21 @@ std::vector<Finding> run(const site::Site& s, const pass::Pass& p,
     if (s.weir.crest <= below) {
         out.push_back({"crest", "the water below, " + m(below) + ", stands over the crest, " +
                                     m(s.weir.crest) + ", even at the low flow"});
+    }
+    flows::Record season = record->months(mask & held);
+    double median = season.exceeded(0.5);
+    profile::Profile at_median = profile::at(s, p, median);
+    if (!at_median.drowned && at_median.flow < 0.01 * median) {
+        out.push_back({"attraction", "the pass takes " + text::fixed(at_median.flow, 3) +
+                                         " m3/s of the river's " + text::fixed(median, 3) +
+                                         " m3/s at the median flow"});
+    }
+    profile::Profile at_high = profile::at(s, p, season.exceeded(0.10));
+    if (at_high.most_dissipation() > n.dissipation) {
+        out.push_back({"power", "the roughest pool takes in " +
+                                    text::fixed(at_high.most_dissipation(), 0) +
+                                    " W/m3 at the high flow; " + n.dissipation_by + " rests in " +
+                                    text::fixed(n.dissipation, 0)});
     }
     double climbs = p.climbs();
     if (climbs + 1e-3 < above - below) {

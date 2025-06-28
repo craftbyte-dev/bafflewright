@@ -650,47 +650,21 @@ int months_command(Args& args, Streams& io) {
                                                 "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
     text::Table t({"month", "running", "river m3/s", "pass m3/s", "water C", "works"});
     json::Value list = json::Value::array();
-    std::map<double, profile::Profile> worked;
-    for (int m = 1; m <= 12; ++m) {
+    for (const assess::Month& x : assess::by_month(f.site, p, record, water)) {
         std::string running;
-        for (const species::Species* s : f.site.fish) {
-            if (species::migrates(*s, m)) {
-                running += (running.empty() ? "" : ",") + std::string(s->key);
-            }
+        for (const species::Species* s : x.running) {
+            running += (running.empty() ? "" : ",") + std::string(s->key);
         }
-        flows::Record month = record.months(1u << (m - 1));
-        double median = month.exceeded(0.5);
-        profile::Profile mid = profile::at(f.site, p, median);
-        // the share of the month's days the pass lets every running fish through
-        int days = 0;
-        int good = 0;
-        for (const flows::Day& d : month.days()) {
-            auto at = worked.find(d.flow);
-            if (at == worked.end()) {
-                at = worked.emplace(d.flow, profile::at(f.site, p, d.flow)).first;
-            }
-            bool all = true;
-            for (const species::Species* s : f.site.fish) {
-                if (species::migrates(*s, m) &&
-                    assess::judge(at->second, *s, water.on(d.date, f.site.temperature)) !=
-                        assess::Fault::none) {
-                    all = false;
-                }
-            }
-            ++days;
-            good += all ? 1 : 0;
-        }
-        double t_mean = water.monthly_mean(m, f.site.temperature);
-        std::string share = running.empty() ? "-" : text::fixed(100.0 * good / days, 0) + "%";
-        t.row({names[static_cast<std::size_t>(m - 1)], running.empty() ? "-" : running,
-               text::fixed(median, 3), text::fixed(mid.flow, 3), text::fixed(t_mean, 1), share});
+        t.row({names[static_cast<std::size_t>(x.month - 1)], running.empty() ? "-" : running,
+               text::fixed(x.median, 3), text::fixed(x.pass_flow, 3), text::fixed(x.water, 1),
+               x.share ? text::fixed(100 * *x.share, 0) + "%" : "-"});
         json::Value v = json::Value::object();
-        v.put("month", m)
-            .put("median_flow_m3_per_s", median)
-            .put("pass_flow_m3_per_s", mid.flow)
-            .put("water_c", t_mean);
-        if (!running.empty()) {
-            v.put("share_working", static_cast<double>(good) / days);
+        v.put("month", x.month)
+            .put("median_flow_m3_per_s", x.median)
+            .put("pass_flow_m3_per_s", x.pass_flow)
+            .put("water_c", x.water);
+        if (x.share) {
+            v.put("share_working", *x.share);
         }
         list.add(v);
     }

@@ -92,3 +92,21 @@ TEST_CASE("a fish must swim a channel's run without rest") {
     CHECK(as::judge(p, sp::find("salmon"), 10) == as::Fault::none);
     CHECK(as::judge(p, sp::find("dace"), 6) == as::Fault::fast);
 }
+
+TEST_CASE("a pass's year month by month") {
+    auto file = bw::site::load(testing::example("ford-weir.ini"));
+    auto pass = bw::pass::of(file);
+    auto record = bw::flows::load(file.site.flows_path);
+    auto year = as::by_month(file.site, pass, record);
+    REQUIRE(year.size() == 12);
+    CHECK(year[0].month == 1);
+    // no fish of the ford runs in July or August
+    CHECK(year[6].running.empty());
+    CHECK_FALSE(year[6].share.has_value());
+    CHECK(year[4].share.has_value());
+    CHECK(*year[4].share >= 0);
+    CHECK(*year[4].share <= 1);
+    // a record of July alone has one month
+    std::vector<bw::flows::Day> days{{{2024, 7, 1}, 1.2}, {{2024, 7, 2}, 1.3}};
+    CHECK(as::by_month(file.site, pass, bw::flows::Record(days)).size() == 1);
+}

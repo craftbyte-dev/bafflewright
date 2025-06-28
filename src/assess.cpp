@@ -92,4 +92,43 @@ std::vector<Season> season(const site::Site& s, const pass::Pass& p, const flows
     return out;
 }
 
+std::vector<Month> by_month(const site::Site& s, const pass::Pass& p, const flows::Record& r,
+                            const temperature::Record& water) {
+    std::vector<Month> out;
+    std::map<double, profile::Profile> worked;
+    for (int m = 1; m <= 12; ++m) {
+        flows::Record month;
+        try {
+            month = r.months(1u << (m - 1));
+        } catch (const InputError&) {
+            continue;
+        }
+        Month x{m, {}, month.exceeded(0.5), 0, water.monthly_mean(m, s.temperature), std::nullopt};
+        for (const species::Species* f : s.fish) {
+            if (species::migrates(*f, m)) {
+                x.running.push_back(f);
+            }
+        }
+        x.pass_flow = profile::at(s, p, x.median).flow;
+        if (!x.running.empty()) {
+            int good = 0;
+            for (const flows::Day& d : month.days()) {
+                auto at = worked.find(d.flow);
+                if (at == worked.end()) {
+                    at = worked.emplace(d.flow, profile::at(s, p, d.flow)).first;
+                }
+                bool all = true;
+                for (const species::Species* f : x.running) {
+                    all = all &&
+                          judge(at->second, *f, water.on(d.date, s.temperature)) == Fault::none;
+                }
+                good += all ? 1 : 0;
+            }
+            x.share = static_cast<double>(good) / static_cast<double>(month.size());
+        }
+        out.push_back(x);
+    }
+    return out;
+}
+
 }  // namespace bw::assess

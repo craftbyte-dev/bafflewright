@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <optional>
 #include <vector>
 
 #include "bafflewright/flows.hpp"
@@ -44,5 +45,22 @@ struct Season {
 /// record's, or the site's when it holds none near the day.
 std::vector<Season> season(const site::Site& s, const pass::Pass& p, const flows::Record& r,
                            double attraction = 0.05, const temperature::Record& water = {});
+
+/// A month of a pass's year: the fish of the site that run in it, the river's median flow and
+/// the flow through the pass at it, the water's mean temperature, and the share of the month's
+/// days the pass lets every running fish through; nothing when none runs.
+struct Month {
+    int month;
+    std::vector<const species::Species*> running;
+    double median;
+    double pass_flow;
+    double water;
+    std::optional<double> share;
+};
+
+/// Each month of the record's year, January first. A month the record holds no day in is left
+/// out.
+std::vector<Month> by_month(const site::Site& s, const pass::Pass& p, const flows::Record& r,
+                            const temperature::Record& water = {});
 
 }  // namespace bw::assess

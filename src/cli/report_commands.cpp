@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <array>
 #include <optional>
 #include <string>
 
@@ -186,6 +187,28 @@ int report_command(Args& args, Streams& io) {
                            text::fixed(100 * x.share_found(), 0) + "%"});
     }
     md += markdown({"fish", "days", "works", "found"}, seasons) + "\n";
+
+    md += "## The year\n\n";
+    constexpr std::array<const char*, 12> months{"Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                                                 "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+    std::vector<std::vector<std::string>> year;
+    for (const assess::Month& x : assess::by_month(s, p, record, site_water(f))) {
+        year.push_back({months[static_cast<std::size_t>(x.month - 1)],
+                        std::to_string(x.running.size()), text::fixed(x.median, 3),
+                        text::fixed(x.pass_flow, 3),
+                        x.share ? text::fixed(100 * *x.share, 0) + "%" : "-"});
+    }
+    md += markdown({"month", "fish running", "river m3/s", "pass m3/s", "works"}, year) + "\n";
+    auto rises = flows::spates(record);
+    auto minima = flows::annual_minima(record);
+    double driest = minima.empty() ? record.least() : minima.front().second;
+    for (const auto& y : minima) {
+        driest = std::min(driest, y.second);
+    }
+    md += "The record holds " + std::to_string(rises.size()) +
+          " spates, and its driest week ran at " + text::fixed(driest, 3) + " m3/s; " +
+          text::fixed(100 * flows::base_flow_index(record), 0) +
+          " per cent of the river's flow comes from the ground.\n\n";
 
     md += "## Checks\n\n";
     auto found = check::run(s, p, record);

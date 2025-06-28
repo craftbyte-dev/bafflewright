@@ -56,6 +56,9 @@ TEST_CASE("report writes a site's pass up in Markdown") {
                ContainsSubstring("## The fish\n\n| fish | runs | length | step | burst |\n"));
     CHECK_THAT(r.out, ContainsSubstring("| Atlantic salmon | Apr to Dec | 0.90 m |"));
     CHECK_THAT(r.out, ContainsSubstring("## The season"));
+    CHECK_THAT(r.out, ContainsSubstring("## The year\n\n| month | fish running |"));
+    CHECK_THAT(r.out, ContainsSubstring("| Jan | 0 |"));
+    CHECK_THAT(r.out, ContainsSubstring(" spates, and its driest week ran at "));
     CHECK_THAT(r.out, ContainsSubstring("The pass keeps every rule."));
     CHECK_THAT(r.out, ContainsSubstring("## Cost\n\nAbout "));
     std::string path = "report-test.md";

@@ -291,13 +291,16 @@ constexpr std::array<Command, 40> commands{{
      "--svg draws the rating through the gaugings to a file.",
      rating_command},
     {"reach", "how far a fish gets up running water, or the fastest water it gets up a run",
-     "FISH (--water SPEED | --distance LENGTH) [--length LENGTH] [--temperature TEMP] [--json]",
+     "FISH (--water SPEED | --distance LENGTH | --curve) [--length LENGTH] [--temperature TEMP] "
+     "[--svg FILE] [--json]",
      "With --water, gives the speed the fish best swims at against water running that fast, how\n"
      "long it holds it and how far it gets before it tires; a fish swims faster and tires sooner, "
      "so\n"
      "the farthest is where the two balance. Exits 3 when even its burst does not beat the water.\n"
      "With --distance, gives the fastest water it gets that far up, as through a culvert or a "
-     "slot.",
+     "slot.\n"
+     "--curve gives instead the fastest water it gets up runs from a metre to two hundred; --svg\n"
+     "draws them at the water's temperature and five degrees either side.",
      reach_command},
     {"report",
      "a site's pass written up in Markdown: its fish, river, water, season, checks and cost",

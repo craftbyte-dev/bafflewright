@@ -119,6 +119,7 @@ jobs:
           $bin swim salmon
           $bin swim grayling --length 30cm --temperature 8 --json > out/swim.json
           $bin reach salmon --water 4
+          $bin reach grayling --curve --svg out/reach.svg
           $bin reach chub --distance 10m --json > out/reach.json
           expect 3 $bin reach roach --water 3
           $bin needs

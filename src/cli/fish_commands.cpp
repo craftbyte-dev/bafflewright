@@ -1,4 +1,7 @@
+#include <algorithm>
+#include <array>
 #include <cmath>
+#include <optional>
 #include <string>
 
 #include "bafflewright/culvert.hpp"
@@ -6,6 +9,7 @@
 #include "bafflewright/hydraulics.hpp"
 #include "bafflewright/needs.hpp"
 #include "bafflewright/species.hpp"
+#include "bafflewright/svg.hpp"
 #include "bafflewright/swim.hpp"
 #include "bafflewright/text.hpp"
 #include "bafflewright/units.hpp"
@@ -315,15 +319,79 @@ int swim_command(Args& args, Streams& io) {
     return ok;
 }
 
+namespace {
+
+// the fastest water a fish gets up runs from a metre to two hundred, at the water's temperature
+// and five degrees either side
+int reach_curve(const species::Species& s, double l, double temperature, bool table,
+                const std::optional<std::string>& svg_path, bool as_json, Streams& io) {
+    constexpr std::array<double, 9> runs{1, 2, 5, 10, 20, 50, 100, 150, 200};
+    std::array<double, 3> temperatures{std::max(0.0, temperature - 5), temperature,
+                                       std::min(30.0, temperature + 5)};
+    if (svg_path) {
+        svg::Chart chart;
+        chart.title = "The fastest water a " + std::string(s.name) + " of " +
+                      units::show(l, units::Kind::length) + " gets up";
+        chart.x_label = "run m";
+        chart.y_label = "water m/s";
+        chart.y_min = 0;
+        for (std::size_t k = 0; k < temperatures.size(); ++k) {
+            svg::Series line{
+                text::fixed(temperatures[k], 0) + " C", {}, {}, svg::colour(k), k != 1, false};
+            for (double run : runs) {
+                line.x.push_back(run);
+                line.y.push_back(swim::fastest_water(s, run, temperatures[k], l));
+            }
+            chart.series.push_back(line);
+        }
+        save(*svg_path, chart.str());
+        if (!table) {
+            return ok;
+        }
+    }
+    text::Table t({"run m", "water m/s"});
+    json::Value list = json::Value::array();
+    for (double run : runs) {
+        double v = swim::fastest_water(s, run, temperature, l);
+        t.row({text::fixed(run, 0), text::fixed(v, 2)});
+        json::Value r = json::Value::object();
+        r.put("run_m", run).put("fastest_water_m_per_s", v);
+        list.add(r);
+    }
+    if (as_json) {
+        json::Value d = document("reach");
+        d.put("fish", std::string(s.key))
+            .put("length_m", l)
+            .put("temperature_c", temperature)
+            .put("curve", list);
+        io.out << d.str();
+        return ok;
+    }
+    io.out << "The fastest water a " << s.name << " of " << units::show(l, units::Kind::length)
+           << " gets up a run at " << text::fixed(temperature, 0) << " C:\n\n"
+           << t.str();
+    return ok;
+}
+
+}  // namespace
+
 int reach_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     double temperature = temperature_option(args);
     auto water = args.quantity("water", units::Kind::speed);
     auto distance = args.quantity("distance", units::Kind::length);
     auto length = args.quantity("length", units::Kind::length);
+    bool curve = args.flag("curve");
+    auto svg_path = args.option("svg");
     std::vector<std::string> words = args.finish(1, 1, "the fish");
     const species::Species& s = one_fish(words[0]);
     double l = fish_length(length, s);
+    if (curve || svg_path) {
+        if (water || distance) {
+            throw UsageError("--curve and --svg take no --water or --distance");
+        }
+        return reach_curve(s, l, temperature, curve, svg_path, as_json, io);
+    }
     if (water.has_value() == distance.has_value()) {
         throw UsageError("give --water, the speed it swims against, or --distance, the run");
     }

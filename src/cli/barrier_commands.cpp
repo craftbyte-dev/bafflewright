@@ -134,6 +134,7 @@ std::string river_svg(const network::Network& n, const species::Species& fish,
 
 int network_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
+    bool as_csv = args.flag("csv");
     double temperature = temperature_option(args);
     auto fish = fish_option(args, "salmon,sea-trout,brown-trout,chub,eel");
     auto svg_path = args.option("svg");
@@ -196,6 +197,10 @@ int network_command(Args& args, Streams& io) {
         io.out << v.str();
         return ok;
     }
+    if (as_csv) {
+        io.out << barriers.csv();
+        return ok;
+    }
     facts(io.out, {
                       {"river", std::to_string(n.reaches().size()) + " reaches, " +
                                     text::fixed(n.length() / 1000, 1) + " km from " +
@@ -210,14 +215,65 @@ int network_command(Args& args, Streams& io) {
 
 namespace bw::cli {
 
+namespace {
+
+// the river's worth with the best barriers each of a list of budgets eases
+int worth_by_budget(const network::Network& n, const std::vector<const species::Species*>& fish,
+                    double temperature, const std::string& words, double to, bool exact,
+                    bool as_json, Streams& io) {
+    std::vector<std::vector<double>> pass;
+    for (const species::Species* f : fish) {
+        pass.push_back(n.passabilities(*f, temperature));
+    }
+    text::Table t({"budget", "spent", "barriers", "worth"});
+    json::Value list = json::Value::array();
+    for (const std::string& w : text::split(words, ',')) {
+        auto b = text::number(w);
+        if (!b || !(*b >= 0)) {
+            throw UsageError("--budgets is a list of sums of money, nothing or more, not " + w);
+        }
+        network::Plan plan =
+            exact ? network::exact(n, pass, *b, to) : network::greedy(n, pass, *b, to);
+        t.row({text::fixed(*b, 0), text::fixed(plan.cost, 0), std::to_string(plan.eased.size()),
+               text::fixed(plan.after, 1)});
+        json::Value v = json::Value::object();
+        v.put("budget", *b)
+            .put("cost", plan.cost)
+            .put("eased", static_cast<int>(plan.eased.size()))
+            .put("worth", plan.after);
+        list.add(v);
+    }
+    if (as_json) {
+        json::Value v = document("priority");
+        v.put("method", exact ? "exact" : "greedy").put("budgets", list);
+        io.out << v.str();
+        return ok;
+    }
+    io.out << t.str();
+    return ok;
+}
+
+}  // namespace
+
 int priority_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     bool exact = args.flag("exact");
     auto budget = args.number("budget");
+    auto budgets = args.option("budgets");
     double to = args.number("to").value_or(0.9);
     double temperature = temperature_option(args);
     auto fish = fish_option(args, "salmon,sea-trout,brown-trout,chub,eel");
     std::vector<std::string> words = args.finish(1, 1, "the river file");
+    if (budgets) {
+        if (budget) {
+            throw UsageError("give --budget or --budgets, not both");
+        }
+        if (!(to > 0 && to <= 1)) {
+            throw UsageError("--to is the passability an eased barrier reaches, more than 0");
+        }
+        return worth_by_budget(network::load(words[0]), fish, temperature, *budgets, to, exact,
+                               as_json, io);
+    }
     if (!budget || !(*budget >= 0)) {
         throw UsageError("give --budget, the money to spend, nothing or more");
     }

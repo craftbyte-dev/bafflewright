@@ -183,6 +183,8 @@ jobs:
           $bin network examples/mill-brook-river.csv --fish salmon --svg out/river.svg
           $bin network examples/mill-brook-river.csv --fish salmon,chub --json > out/network.json
           $bin priority examples/mill-brook-river.csv --budget 200000
+          $bin priority examples/mill-brook-river.csv --budgets 0,50000,100000,200000,400000,800000
+          $bin network examples/mill-brook-river.csv --csv > out/barriers.csv
           $bin priority examples/mill-brook-river.csv --budget 200000 --exact --json > out/priority.json
           $bin counts examples/mill-brook-counts.csv
           $bin counts examples/mill-brook-counts.csv --fish salmon --json > out/counts.json

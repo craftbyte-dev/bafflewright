@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cstdio>
 #include <fstream>
 #include <iterator>
@@ -82,4 +83,19 @@ TEST_CASE("network draws the river as a tree of reaches") {
     }
     CHECK(boxes == 9);
     CHECK_THAT(svg, ContainsSubstring("#b0413e"));
+}
+
+TEST_CASE("priority over a list of budgets, and the barriers as a table") {
+    std::string river = testing::example("mill-brook-river.csv");
+    Ran r = run({"priority", river, "--budgets", "0,50000,200000,1000000"});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith(" budget   spent  barriers  worth\n      0       0         0"));
+    CHECK(std::count(r.out.begin(), r.out.end(), '\n') == 5);
+    CHECK_THAT(run({"priority", river, "--budgets", "100000", "--exact", "--json"}).out,
+               ContainsSubstring("\"budgets\": ["));
+    CHECK(run({"priority", river, "--budgets", "1,x"}).code == bw::cli::usage);
+    CHECK(run({"priority", river, "--budgets", "1", "--budget", "2"}).code == bw::cli::usage);
+    Ran c = run({"network", river, "--csv", "--fish", "salmon"});
+    CHECK_THAT(c.out,
+               StartsWith("barrier,reach,drop m,salmon\ntidal sluice,lower main,0.40,1.0\n"));
 }

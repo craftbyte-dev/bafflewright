@@ -229,7 +229,7 @@ constexpr std::array<Command, 40> commands{{
      needs_command},
     {"network",
      "every barrier on a river scored for each fish, and how connected the river is for it",
-     "RIVER [--fish LIST] [--temperature TEMP] [--svg FILE] [--json]",
+     "RIVER [--fish LIST] [--temperature TEMP] [--svg FILE] [--csv] [--json]",
      "Reads a river as a table of reaches, each with the reach it runs into and the barrier at "
      "its\n"
      "foot, and scores each barrier for each of --fish as barrier does. Gives for each fish the\n"
@@ -240,7 +240,8 @@ constexpr std::array<Command, 40> commands{{
      "between any two of its reaches.\n"
      "--svg draws the river to a file as a tree of reaches from its mouth, each barrier marked "
      "with\n"
-     "its passability for the first of --fish.",
+     "its passability for the first of --fish.\n"
+     "--csv gives the barriers and their passabilities as a table for a spreadsheet.",
      network_command},
     {"opening", "the flow and the jet through an opening under water",
      "--area AREA --drop LENGTH [--coefficient C] [--fish LIST] [--temperature TEMP] [--json]",
@@ -259,7 +260,8 @@ constexpr std::array<Command, 40> commands{{
      "Exits 3 when the pool is too rough for one.",
      pool_command},
     {"priority", "the barriers on a river to ease first for the most river within a budget",
-     "RIVER --budget MONEY [--to SHARE] [--exact] [--fish LIST] [--temperature TEMP] [--json]",
+     "RIVER (--budget MONEY | --budgets LIST) [--to SHARE] [--exact] [--fish LIST] [--temperature "
+     "TEMP] [--json]",
      "Reads a river as network does, with a cost column giving what easing each barrier would\n"
      "cost, and chooses the barriers to ease within --budget for the most river: each eased "
      "barrier\n"
@@ -267,7 +269,9 @@ constexpr std::array<Command, 40> commands{{
      "--fish\n"
      "of its index for sea fish. Chooses greedily, the barrier adding most worth for its cost "
      "first,\n"
-     "or with --exact tries every set of barriers for the best, on rivers of twenty or fewer.",
+     "or with --exact tries every set of barriers for the best, on rivers of twenty or fewer.\n"
+     "--budgets, a list of sums, gives instead the river's worth with the barriers each would "
+     "ease.",
      priority_command},
     {"profile", "the water through a site's pass at a river flow, slot by slot",
      "SITE [--flow FLOW | --exceeded PCT] [--svg FILE] [--csv] [--json]",

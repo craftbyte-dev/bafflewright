@@ -124,8 +124,8 @@ constexpr std::array<Command, 40> commands{{
      "by each day of its year.",
      counts_command},
     {"culvert", "each fish's way through a road culvert at a flow",
-     "--length LENGTH --span LENGTH --flow FLOW [--slope SLOPE] [--roughness N] [--perch LENGTH] "
-     "[--pool LENGTH] [--fish LIST] [--temperature TEMP] [--json]",
+     "--length LENGTH --span LENGTH (--flow FLOW | --flows RECORD) [--share PCT] [--slope SLOPE] "
+     "[--roughness N] [--perch LENGTH] [--pool LENGTH] [--fish LIST] [--temperature TEMP] [--json]",
      "Gives the depth and speed of --flow in a box culvert's barrel of --length and --span at\n"
      "--slope, 1 per cent unless given, by Manning with --roughness 0.015, concrete's. Says for "
      "each\n"
@@ -133,7 +133,12 @@ constexpr std::array<Command, 40> commands{{
      "water\n"
      "below from --pool deep enough, find water deep enough, and swim the barrel's length before "
      "it\n"
-     "tires. Exits 3 when one is held back.",
+     "tires. Exits 3 when one is held back.\n"
+     "--flows, a flow record, gives instead the share of the days of each fish's run it gets "
+     "through,\n"
+     "the culvert taking --share per cent of the river, all of it unless given; exits 3 when a "
+     "fish\n"
+     "gets through on fewer than nine days in ten.",
      culvert_command},
     {"denil", "a Denil pass laid out in flights the weakest fish swims up",
      "--head LENGTH [--slope SLOPE] [--opening LENGTH] [--depth LENGTH] [--fish LIST] "

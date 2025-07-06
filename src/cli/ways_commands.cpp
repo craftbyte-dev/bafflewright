@@ -1,4 +1,5 @@
 #include <cmath>
+#include <map>
 #include <string>
 
 #include "bafflewright/bypass.hpp"
@@ -6,6 +7,7 @@
 #include "bafflewright/denil.hpp"
 #include "bafflewright/eel.hpp"
 #include "bafflewright/error.hpp"
+#include "bafflewright/flows.hpp"
 #include "bafflewright/hydraulics.hpp"
 #include "bafflewright/lock.hpp"
 #include "bafflewright/swim.hpp"
@@ -184,6 +186,59 @@ int bypass_command(Args& args, Streams& io) {
 
 namespace bw::cli {
 
+namespace {
+
+// each fish's way through a culvert on each day of the months it runs, the culvert taking a
+// share of the river's flow, as one of several barrels does
+int culvert_season(const culvert::Box& b, const std::vector<const species::Species*>& fish,
+                   const flows::Record& record, double share, double temperature, bool as_json,
+                   Streams& io) {
+    if (!(share > 0)) {
+        throw UsageError("--share is the share of the river the culvert takes, more than 0");
+    }
+    text::Table t({"fish", "runs", "days", "gets through", "held by"});
+    json::Value list = json::Value::array();
+    int short_of = 0;
+    for (const species::Species* f : fish) {
+        int days = 0;
+        int through = 0;
+        std::map<std::string, int> held;
+        for (const flows::Day& d : record.days()) {
+            if (!species::migrates(*f, d.date.month) || !(d.flow > 0)) {
+                continue;
+            }
+            ++days;
+            std::string verdict = culvert::through(b, d.flow * share, *f, temperature).verdict;
+            if (verdict == "gets through") {
+                ++through;
+            } else {
+                ++held[verdict];
+            }
+        }
+        std::string why;
+        for (const auto& [verdict, n] : held) {
+            why += (why.empty() ? "" : ", ") + verdict + " " + std::to_string(n);
+        }
+        double part = days ? static_cast<double>(through) / days : 0;
+        short_of += part < 0.9 ? 1 : 0;
+        t.row({std::string(f->key), species::months(f->months), std::to_string(days),
+               text::fixed(100 * part, 0) + "%", why.empty() ? "-" : why});
+        json::Value v = json::Value::object();
+        v.put("fish", std::string(f->key)).put("days", days).put("share_through", part);
+        list.add(v);
+    }
+    if (as_json) {
+        json::Value v = document("culvert-season");
+        v.put("record", record.name()).put("fish", list);
+        io.out << v.str();
+        return short_of ? findings : ok;
+    }
+    io.out << "Through the culvert on the days of " << record.name() << ":\n\n" << t.str();
+    return short_of ? findings : ok;
+}
+
+}  // namespace
+
 int culvert_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     auto length = args.quantity("length", Kind::length);
@@ -195,11 +250,19 @@ int culvert_command(Args& args, Streams& io) {
     double pool = args.quantity("pool", Kind::length).value_or(1);
     double temperature = temperature_option(args);
     auto fish = fish_option(args, "salmon,brown-trout,chub,dace,eel");
+    auto record_path = args.option("flows");
+    double share = percent(args, "share", 1);
     args.finish(0, 0);
-    if (!length || !span || !flow) {
-        throw UsageError("give --length, --span and --flow");
+    if (!length || !span || (!flow && !record_path)) {
+        throw UsageError("give --length, --span and --flow or --flows");
+    }
+    if (flow && record_path) {
+        throw UsageError("give --flow or --flows, not both");
     }
     culvert::Box b{*length, *span, slope, roughness, perch, pool};
+    if (record_path) {
+        return culvert_season(b, fish, flows::load(*record_path), share, temperature, as_json, io);
+    }
     text::Table t({"fish", "leaps m", "reach m", "the culvert"});
     json::Value list = json::Value::array();
     int held = 0;

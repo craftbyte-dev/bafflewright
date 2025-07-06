@@ -100,3 +100,19 @@ TEST_CASE("lock gives a fish lock's cycle and the fish it lifts in a day") {
     CHECK(run({"lock"}).code == bw::cli::usage);
     CHECK(run({"lock", "--head", "6", "--valve", "30"}).code == bw::cli::failed);
 }
+
+TEST_CASE("culvert over the days of each fish's run") {
+    Ran r = run({"culvert", "--length", "12", "--span", "1.5", "--slope", "0.5%", "--flows",
+                 testing::example("mill-brook-flows.csv"), "--fish", "salmon,dace"});
+    CHECK_THAT(r.out, StartsWith("Through the culvert on the days of mill-brook-flows.csv:\n\n"));
+    CHECK_THAT(r.out, ContainsSubstring("salmon  Apr to Dec   825"));
+    Ran j = run({"culvert", "--length", "12", "--span", "1.5", "--flows",
+                 testing::example("mill-brook-flows.csv"), "--share", "50", "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"share_through\": "));
+    CHECK(run({"culvert", "--length", "12", "--span", "1.5", "--flow", "2", "--flows",
+               testing::example("mill-brook-flows.csv")})
+              .code == bw::cli::usage);
+    CHECK(run({"culvert", "--length", "12", "--span", "1.5", "--flows",
+               testing::example("mill-brook-flows.csv"), "--share", "0"})
+              .code == bw::cli::usage);
+}

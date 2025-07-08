@@ -1,7 +1,4 @@
 #include <algorithm>
-#include <cstdio>
-#include <fstream>
-#include <iterator>
 #include <string>
 
 #include <catch2/catch_approx.hpp>
@@ -93,10 +90,7 @@ TEST_CASE("flows draws its duration curve") {
     std::string path = "flows-test.svg";
     Ran r = run({"flows", example("mill-brook-flows.csv"), "--fish", "salmon", "--svg", path});
     CHECK(r.code == bw::cli::ok);
-    std::ifstream in(path);
-    std::string svg((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    in.close();
-    std::remove(path.c_str());
+    std::string svg = testing::slurp(path);
     CHECK_THAT(svg, StartsWith("<svg xmlns="));
     CHECK_THAT(svg, ContainsSubstring("Flow duration, mill-brook-flows.csv, Apr to Dec"));
     CHECK_THAT(svg, ContainsSubstring(">Q95</text>"));
@@ -110,10 +104,7 @@ TEST_CASE("site as a table and drawn") {
     CHECK_THAT(c.out, StartsWith("flow,m3/s,above m,below m,head m\nQ5,"));
     std::string path = "site-test.svg";
     CHECK(run({"site", example("mill-brook.ini"), "--svg", path}).code == bw::cli::ok);
-    std::ifstream in(path);
-    std::string svg((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    in.close();
-    std::remove(path.c_str());
+    std::string svg = testing::slurp(path);
     CHECK_THAT(svg, ContainsSubstring("Levels at Mill Brook mill weir"));
     CHECK_THAT(svg, ContainsSubstring(">crest</text>"));
     CHECK_THAT(svg, ContainsSubstring(">below the weir</text>"));
@@ -122,10 +113,7 @@ TEST_CASE("site as a table and drawn") {
 TEST_CASE("rating draws its curve through the gaugings") {
     std::string path = "rating-test.svg";
     CHECK(run({"rating", example("mill-brook-gaugings.csv"), "--svg", path}).code == bw::cli::ok);
-    std::ifstream in(path);
-    std::string svg((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    in.close();
-    std::remove(path.c_str());
+    std::string svg = testing::slurp(path);
     CHECK_THAT(svg, ContainsSubstring("Rating fitted to 12 gaugings"));
     CHECK_THAT(svg, ContainsSubstring(">gaugings</text>"));
 }

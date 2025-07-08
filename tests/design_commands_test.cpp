@@ -1,7 +1,4 @@
 #include <algorithm>
-#include <cstdio>
-#include <fstream>
-#include <iterator>
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
@@ -86,10 +83,7 @@ TEST_CASE("profile draws the pass along its length") {
     std::string path = "profile-test.svg";
     Ran r = run({"profile", example("mill-brook.ini"), "--flow", "4", "--svg", path});
     CHECK(r.code == bw::cli::ok);
-    std::ifstream in(path);
-    std::string svg((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    in.close();
-    std::remove(path.c_str());
+    std::string svg = testing::slurp(path);
     CHECK_THAT(svg, ContainsSubstring("Through the pass at 4.000 m3/s, Mill Brook mill weir"));
     CHECK_THAT(svg, ContainsSubstring(">above the weir</text>"));
     CHECK_THAT(svg, ContainsSubstring(">floor</text>"));
@@ -97,10 +91,7 @@ TEST_CASE("profile draws the pass along its length") {
     // a drowned pass still draws its floor
     Ran flood = run({"profile", example("mill-brook.ini"), "--flow", "400", "--svg", path});
     CHECK(flood.code == bw::cli::findings);
-    std::ifstream again(path);
-    std::string drowned((std::istreambuf_iterator<char>(again)), std::istreambuf_iterator<char>());
-    again.close();
-    std::remove(path.c_str());
+    std::string drowned = testing::slurp(path);
     CHECK_THAT(drowned, ContainsSubstring(">floor</text>"));
     CHECK(drowned.find(">water</text>") == std::string::npos);
 }

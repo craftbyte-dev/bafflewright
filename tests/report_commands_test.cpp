@@ -1,7 +1,6 @@
 #include <algorithm>
 #include <cstdio>
 #include <fstream>
-#include <iterator>
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
@@ -64,10 +63,7 @@ TEST_CASE("report writes a site's pass up in Markdown") {
     std::string path = "report-test.md";
     Ran w = run({"report", example("ford-weir.ini"), "--out", path});
     CHECK(w.out == "wrote " + path + "\n");
-    std::ifstream in(path);
-    std::string md((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    in.close();
-    std::remove(path.c_str());
+    std::string md = testing::slurp(path);
     CHECK_THAT(md, StartsWith("# Ford weir\n"));
     CHECK(run({"report"}).code == bw::cli::usage);
 }

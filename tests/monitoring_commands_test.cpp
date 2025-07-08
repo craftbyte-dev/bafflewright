@@ -1,7 +1,4 @@
 #include <algorithm>
-#include <cstdio>
-#include <fstream>
-#include <iterator>
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
@@ -83,10 +80,7 @@ TEST_CASE("tags gives the share still below the top over the hours") {
     CHECK(std::count(c.out.begin(), c.out.end(), '\n') == 42);
     std::string path = "survival-test.svg";
     CHECK(run({"tags", example("mill-brook-tags.csv"), "--svg", path}).code == bw::cli::ok);
-    std::ifstream in(path);
-    std::string svg((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    in.close();
-    std::remove(path.c_str());
+    std::string svg = testing::slurp(path);
     CHECK_THAT(svg, ContainsSubstring("Fish still below the top of the pass"));
 }
 
@@ -114,10 +108,7 @@ TEST_CASE("counts on spates, and the runs drawn") {
               .code == bw::cli::usage);
     std::string path = "runs-test.svg";
     CHECK(run({"counts", example("mill-brook-counts.csv"), "--svg", path}).code == bw::cli::ok);
-    std::ifstream in(path);
-    std::string svg((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    in.close();
-    std::remove(path.c_str());
+    std::string svg = testing::slurp(path);
     CHECK_THAT(svg, ContainsSubstring(">sea-trout 2023</text>"));
 }
 

@@ -1,7 +1,4 @@
 #include <algorithm>
-#include <cstdio>
-#include <fstream>
-#include <iterator>
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
@@ -100,10 +97,7 @@ TEST_CASE("reach gives the fastest water over runs from a metre to two hundred")
     Ran drawn = run({"reach", "salmon", "--svg", path});
     CHECK(drawn.code == bw::cli::ok);
     CHECK(drawn.out.empty());
-    std::ifstream in(path);
-    std::string svg((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    in.close();
-    std::remove(path.c_str());
+    std::string svg = testing::slurp(path);
     CHECK_THAT(svg, ContainsSubstring(">15 C</text>"));
     CHECK(run({"reach", "salmon", "--curve", "--water", "2"}).code == bw::cli::usage);
 }

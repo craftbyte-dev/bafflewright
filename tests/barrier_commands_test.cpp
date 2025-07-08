@@ -1,7 +1,4 @@
 #include <algorithm>
-#include <cstdio>
-#include <fstream>
-#include <iterator>
 #include <string>
 
 #include <catch2/catch_test_macros.hpp>
@@ -68,10 +65,7 @@ TEST_CASE("network draws the river as a tree of reaches") {
     Ran r =
         run({"network", testing::example("mill-brook-river.csv"), "--fish", "chub", "--svg", path});
     CHECK(r.code == bw::cli::ok);
-    std::ifstream in(path);
-    std::string svg((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    in.close();
-    std::remove(path.c_str());
+    std::string svg = testing::slurp(path);
     CHECK_THAT(svg, ContainsSubstring("Reaches and barriers for chub"));
     CHECK_THAT(svg, ContainsSubstring(">west moor</text>"));
     CHECK_THAT(svg, ContainsSubstring("mill weir 0.0"));

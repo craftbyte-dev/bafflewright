@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <map>
 #include <string>
@@ -184,15 +185,73 @@ int vslot_command(Args& args, Streams& io) {
 
 namespace bw::cli {
 
+namespace {
+
+// the pass's figures at the flows the river is above on 95 to 5 per cent of its days
+int profile_range(const site::File& f, bool as_json, bool as_csv, Streams& io) {
+    pass::Pass p = pass::of(f);
+    if (f.site.flows_path.empty()) {
+        throw InputError("the site file names no flow record, so its range is not known");
+    }
+    flows::Record record = flows::load(f.site.flows_path);
+    needs::Needs n = needs::of(f.site.fish);
+    constexpr std::array<double, 9> shares{0.95, 0.90, 0.80, 0.70, 0.50, 0.30, 0.20, 0.10, 0.05};
+    text::Table t(
+        {"flow", "river m3/s", "pass m3/s", "largest step", "shallowest", "W/m3", "within"});
+    json::Value list = json::Value::array();
+    int outside = 0;
+    for (double share : shares) {
+        double q = record.exceeded(share);
+        profile::Profile pr = profile::at(f.site, p, q);
+        bool within = !pr.dry && !pr.drowned && pr.most_drop() <= n.drop + 1e-3 &&
+                      pr.least_depth() >= n.depth - 1e-3 && pr.most_dissipation() <= n.dissipation;
+        outside += within ? 0 : 1;
+        std::string name = "Q" + text::fixed(100 * share, 0);
+        std::string state = pr.dry ? "dry" : pr.drowned ? "drowned" : within ? "yes" : "no";
+        t.row({name, text::fixed(q, 3), text::fixed(pr.flow, 3), text::fixed(pr.most_drop(), 3),
+               text::fixed(pr.least_depth(), 3), text::fixed(pr.most_dissipation(), 0), state});
+        json::Value v = json::Value::object();
+        v.put("exceeded", name)
+            .put("river_m3_per_s", q)
+            .put("pass_m3_per_s", pr.flow)
+            .put("most_drop_m", pr.most_drop())
+            .put("least_depth_m", pr.least_depth())
+            .put("most_dissipation_w_per_m3", pr.most_dissipation())
+            .put("within_needs", within);
+        list.add(v);
+    }
+    if (as_csv) {
+        io.out << t.csv();
+        return outside ? findings : ok;
+    }
+    if (as_json) {
+        json::Value v = document("profile-range");
+        v.put("site", f.site.name).put("flows", list);
+        io.out << v.str();
+        return outside ? findings : ok;
+    }
+    io.out << f.site.name << ", across the river's flows\n\n" << t.str();
+    return outside ? findings : ok;
+}
+
+}  // namespace
+
 int profile_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     bool as_csv = args.flag("csv");
     auto flow = args.quantity("flow", Kind::flow);
     auto exceeded = args.number("exceeded");
     auto svg_path = args.option("svg");
+    bool range = args.flag("range");
     std::vector<std::string> words = args.finish(1, 1, "the site file");
     if (flow && exceeded) {
         throw UsageError("give --flow or --exceeded, not both");
+    }
+    if (range) {
+        if (flow || exceeded || svg_path) {
+            throw UsageError("--range takes no --flow, --exceeded or --svg");
+        }
+        return profile_range(site::load(words[0]), as_json, as_csv, io);
     }
     if (exceeded && !(*exceeded > 0 && *exceeded < 100)) {
         throw UsageError("--exceeded is a percentage of the days, more than 0 and under 100");

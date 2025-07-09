@@ -220,3 +220,19 @@ TEST_CASE("sensitivity gives how the season moves with each input") {
                ContainsSubstring("\"by\": 0.2"));
     CHECK(run({"sensitivity", example("lowmoor.ini"), "--by", "0"}).code == bw::cli::usage);
 }
+
+TEST_CASE("profile across the river's flows") {
+    Ran r = run({"profile", example("ford-weir.ini"), "--range"});
+    CHECK_THAT(r.out, StartsWith("Ford weir, across the river's flows\n\nflow  river m3/s"));
+    CHECK_THAT(r.out, ContainsSubstring("\nQ95 "));
+    CHECK_THAT(r.out, ContainsSubstring("\nQ5  "));
+    // a flood above Q5 drowns no pass of the examples, and the driest day dries none
+    CHECK(r.out.find("drowned") == std::string::npos);
+    CHECK(r.out.find("dry") == std::string::npos);
+    Ran c = run({"profile", example("mill-brook.ini"), "--range", "--csv"});
+    CHECK(std::count(c.out.begin(), c.out.end(), '\n') == 10);
+    CHECK_THAT(run({"profile", example("lowmoor.ini"), "--range", "--json"}).out,
+               ContainsSubstring("\"within_needs\": "));
+    CHECK(run({"profile", example("lowmoor.ini"), "--range", "--flow", "2"}).code ==
+          bw::cli::usage);
+}

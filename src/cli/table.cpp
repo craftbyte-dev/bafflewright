@@ -279,7 +279,7 @@ constexpr std::array<Command, 40> commands{{
      "ease.",
      priority_command},
     {"profile", "the water through a site's pass at a river flow, slot by slot",
-     "SITE [--flow FLOW | --exceeded PCT] [--svg FILE] [--csv] [--json]",
+     "SITE [--flow FLOW | --exceeded PCT | --range] [--svg FILE] [--csv] [--json]",
      "Finds the flow through the site file's pass with the water above and below the weir at\n"
      "--flow, or at the flow the river is above on --exceeded per cent of its days, 50 unless "
      "given,\n"
@@ -289,7 +289,9 @@ constexpr std::array<Command, 40> commands{{
      "site's fish need, or the pass is dry or drowned.\n"
      "--svg draws the pass along its length to a file: its floor, the water over it and the "
      "levels\n"
-     "either side of the weir.",
+     "either side of the weir.\n"
+     "--range gives instead the flow through the pass, its largest step, its shallowest water and\n"
+     "its roughest pool at the flows the river is above on 95 to 5 per cent of its days.",
      profile_command},
     {"rating", "the rise of the water below a weir with the flow, fitted to gaugings",
      "GAUGINGS [--datum LEVEL] [--at FLOWS] [--svg FILE] [--json]",

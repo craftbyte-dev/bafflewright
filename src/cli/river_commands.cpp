@@ -8,6 +8,8 @@
 #include "bafflewright/site.hpp"
 #include "bafflewright/species.hpp"
 #include "bafflewright/svg.hpp"
+#include "bafflewright/swim.hpp"
+#include "bafflewright/temperature.hpp"
 #include "bafflewright/text.hpp"
 #include "bafflewright/units.hpp"
 #include "commands.hpp"
@@ -431,6 +433,61 @@ int lowflow_command(Args& args, Streams& io) {
         t.row({std::to_string(year), text::fixed(q, 3)});
     }
     io.out << "\n" << t.str();
+    return ok;
+}
+
+}  // namespace bw::cli
+
+namespace bw::cli {
+
+int water_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    auto fish = fish_option(args, "salmon,brown-trout,grayling,chub,dace");
+    std::vector<std::string> words = args.finish(1, 1, "the temperature record");
+    temperature::Record r = temperature::load(words[0]);
+    auto year = r.range(0xFFFu, 10);
+    text::Table months({"month", "mean C"});
+    json::Value monthly = json::Value::array();
+    for (int m = 1; m <= 12; ++m) {
+        double mean = r.monthly_mean(m, std::nan(""));
+        months.row({month_names[static_cast<std::size_t>(m - 1)],
+                    std::isnan(mean) ? "" : text::fixed(mean, 1)});
+        monthly.add(mean);
+    }
+    text::Table t({"fish", "runs", "coldest C", "burst then m/s", "at 15 C m/s"});
+    json::Value list = json::Value::array();
+    for (const species::Species* f : fish) {
+        double coldest = r.range(f->months, 10).first;
+        double cold = swim::burst_speed(*f, coldest);
+        double warm = swim::burst_speed(*f, 15);
+        t.row({std::string(f->key), species::months(f->months), text::fixed(coldest, 1),
+               text::fixed(cold, 2), text::fixed(warm, 2)});
+        json::Value v = json::Value::object();
+        v.put("fish", std::string(f->key))
+            .put("coldest_c", coldest)
+            .put("burst_then_m_per_s", cold)
+            .put("burst_at_15_c_m_per_s", warm);
+        list.add(v);
+    }
+    if (as_json) {
+        json::Value v = document("water");
+        v.put("days", static_cast<int>(r.size()))
+            .put("first", r.first().str())
+            .put("last", r.last().str())
+            .put("coldest_c", year.first)
+            .put("warmest_c", year.second)
+            .put("monthly_mean_c", monthly)
+            .put("fish", list);
+        io.out << v.str();
+        return ok;
+    }
+    facts(io.out,
+          {
+              {"days", std::to_string(r.size()) + ", " + r.first().str() + " to " + r.last().str()},
+              {"coldest", text::fixed(year.first, 1) + " C"},
+              {"warmest", text::fixed(year.second, 1) + " C"},
+          });
+    io.out << "\n" << months.str() << "\n" << t.str();
     return ok;
 }
 

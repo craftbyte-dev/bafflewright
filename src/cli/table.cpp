@@ -5,7 +5,7 @@
 namespace bw::cli {
 namespace {
 
-constexpr std::array<Command, 40> commands{{
+constexpr std::array<Command, 41> commands{{
     {"assess", "the days of each fish's run the pass works for it and draws it in",
      "SITE [--attraction PCT] [--target PCT] [--scale FACTOR] [--low-flows FACTOR] [--csv] "
      "[--json]",
@@ -433,6 +433,14 @@ constexpr std::array<Command, 40> commands{{
      "and the floor's levels and slope. --fish takes other fish than the site file's; --ini gives\n"
      "the design as a [pass] section for the site file.",
      vslot_command},
+    {"water",
+     "a river's water temperatures through the year, and what the cold does to each fish's burst",
+     "TEMPERATURES [--fish LIST] [--json]",
+     "Reads a record of the water's daily temperatures and gives its coldest and warmest days, "
+     "the\n"
+     "mean of each month, and for each of --fish the coldest water of the months it runs and its\n"
+     "burst in it beside its burst at 15 C: how much slower a pass's jets find it in the cold.",
+     water_command},
     {"weir", "the flow over a weir, or the head a flow stands at over it",
      "--width LENGTH (--head LENGTH | --flow FLOW | --heads LIST) [--below LENGTH] [--coefficient "
      "C] [--json]",
@@ -458,7 +466,7 @@ constexpr std::array<Command, 40> commands{{
 constexpr std::array<Group, 9> groups{{
     {"the fish", {"species", "swim", "reach", "leap", "needs", "", "", ""}},
     {"water", {"weir", "slot", "opening", "pool", "screen", "", "", ""}},
-    {"the river", {"site", "flows", "rating", "spates", "lowflow", "", "", ""}},
+    {"the river", {"site", "flows", "rating", "spates", "lowflow", "water", "", ""}},
     {"designing a pass",
      {"vslot", "weirs", "profile", "assess", "months", "attraction", "cost", ""}},
     {"other ways up", {"denil", "bypass", "eel", "lock", "", "", "", ""}},

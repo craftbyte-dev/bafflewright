@@ -36,3 +36,19 @@ TEST_CASE("a temperature record's mistakes are named") {
     CHECK(ex.size() == 1095);
     CHECK(ex.monthly_mean(1, 0) < ex.monthly_mean(7, 0));
 }
+
+TEST_CASE("the coldest and warmest days of a season") {
+    wt::Record r =
+        wt::read(bw::csv::parse("date,temperature\n2024-02-01,3\n2024-02-02,5\n"
+                                "2024-07-01,18\n"));
+    auto feb = r.range(1u << 1, 10);
+    CHECK(feb.first == 3);
+    CHECK(feb.second == 5);
+    auto year = r.range(0xFFFu, 10);
+    CHECK(year.second == 18);
+    CHECK(r.range(1u << 4, 10).first == 10);
+    CHECK(r.first() == bw::date::Date{2024, 2, 1});
+    CHECK(r.last() == bw::date::Date{2024, 7, 1});
+    CHECK_THROWS_AS(wt::Record().first(), bw::InputError);
+    CHECK_THROWS_AS(wt::Record().last(), bw::InputError);
+}

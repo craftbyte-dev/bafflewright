@@ -146,6 +146,8 @@ jobs:
           $bin lowflow examples/mill-brook-flows.csv
           $bin lowflow examples/ford-weir-flows.csv --days 30 --json > out/lowflow.json
           $bin spates examples/mill-brook-flows.csv --fish salmon --json > out/spates.json
+          $bin water examples/mill-brook-temperatures.csv
+          $bin water examples/mill-brook-temperatures.csv --json > out/water.json
           $bin rating examples/mill-brook-gaugings.csv
           $bin rating examples/mill-brook-gaugings.csv --svg out/rating.svg
           $bin rating examples/mill-brook-gaugings.csv --datum 10.1 --at 1,4,12 --json > out/rating.json

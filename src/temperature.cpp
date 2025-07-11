@@ -1,5 +1,6 @@
 #include "bafflewright/temperature.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 #include "bafflewright/error.hpp"
@@ -42,6 +43,32 @@ double Record::monthly_mean(int month, double fallback) const {
         }
     }
     return n ? sum / n : fallback;
+}
+
+std::pair<double, double> Record::range(unsigned months, double fallback) const {
+    double least = 1e9;
+    double most = -1e9;
+    for (const auto& [serial, t] : days_) {
+        if ((months >> (date::from_serial(serial).month - 1)) & 1u) {
+            least = std::min(least, t);
+            most = std::max(most, t);
+        }
+    }
+    return least > most ? std::make_pair(fallback, fallback) : std::make_pair(least, most);
+}
+
+date::Date Record::first() const {
+    if (days_.empty()) {
+        throw InputError("an empty temperature record has no first day");
+    }
+    return date::from_serial(days_.begin()->first);
+}
+
+date::Date Record::last() const {
+    if (days_.empty()) {
+        throw InputError("an empty temperature record has no last day");
+    }
+    return date::from_serial(days_.rbegin()->first);
 }
 
 Record read(const csv::Table& table) {

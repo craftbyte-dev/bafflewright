@@ -222,6 +222,7 @@ TEST_CASE("every command's document parses and says what wrote it") {
         {"rating", example("mill-brook-gaugings.csv")},
         {"spates", example("mill-brook-flows.csv")},
         {"lowflow", example("mill-brook-flows.csv")},
+        {"water", example("mill-brook-temperatures.csv")},
         {"vslot", site},
         {"weirs", ford},
         {"denil", "--head", "3"},

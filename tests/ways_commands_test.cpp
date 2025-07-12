@@ -116,3 +116,17 @@ TEST_CASE("culvert over the days of each fish's run") {
                testing::example("mill-brook-flows.csv"), "--share", "0"})
               .code == bw::cli::usage);
 }
+
+TEST_CASE("denil sized for a site and written as its pass") {
+    std::string site = testing::example("garth-beck.ini");
+    Ran r = run({"denil", "--site", site, "--opening", "0.45", "--slope", "1:6"});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, ContainsSubstring("opening        0.45 m wide, 0.45 m of water"));
+    Ran ini = run({"denil", "--site", site, "--opening", "0.45", "--slope", "1:6", "--ini"});
+    CHECK_THAT(ini.out, StartsWith("[pass]\ntype = denil\nslope = 16.7%\nopening = 0.45\n"));
+    CHECK(run({"denil", "--head", "2", "--ini"}).code == bw::cli::usage);
+    CHECK(run({"denil", "--head", "2", "--site", site}).code == bw::cli::usage);
+    // the example's own pass keeps every rule
+    CHECK(run({"check", site}).code == bw::cli::ok);
+    CHECK_THAT(run({"profile", site}).out, ContainsSubstring("channel  "));
+}

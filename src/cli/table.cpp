@@ -141,14 +141,19 @@ constexpr std::array<Command, 41> commands{{
      "gets through on fewer than nine days in ten.",
      culvert_command},
     {"denil", "a Denil pass laid out in flights the weakest fish swims up",
-     "--head LENGTH [--slope SLOPE] [--opening LENGTH] [--depth LENGTH] [--fish LIST] "
-     "[--temperature TEMP] [--json]",
+     "(--head LENGTH | --site SITE) [--slope SLOPE] [--opening LENGTH] [--depth LENGTH] [--fish "
+     "LIST] [--temperature TEMP] [--ini] [--json]",
      "Gives the flow down a plane Denil channel at --slope, 15 per cent unless given, with baffle\n"
      "openings of --opening, 0.6 m, and --depth of water over their bottoms, 0.6 m, by Larinier's\n"
      "fit, and the water's speed through the openings. Lays the channel out to climb --head in\n"
      "flights, each no longer than four fifths of how far the weakest of --fish swims up its "
      "water\n"
-     "before tiring at --temperature, with a resting pool between two flights.",
+     "before tiring at --temperature, with a resting pool between two flights.\n"
+     "--site takes the head from a site file instead, the most its weir holds over its fish's "
+     "flows,\n"
+     "and --ini writes the pass as a [pass] section for it, its exit's floor an opening's depth "
+     "under\n"
+     "the water above.",
      denil_command},
     {"eel", "an eel ramp over a weir: its length, substrate, resting places and wetting flow",
      "--head LENGTH [--angle DEGREES] [--width LENGTH] [--substrate NAME] [--least LENGTH] [--most "

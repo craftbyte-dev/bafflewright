@@ -78,7 +78,7 @@ double climb(const pass::Pass& p, double tailwater, double flow, std::vector<Slo
 }
 
 Profile over_weirs(const pass::Pass& p, double headwater, double tailwater) {
-    Profile out{headwater, tailwater, 0, {}, {}, false, false, true, false, 0};
+    Profile out{headwater, tailwater, 0, {}, {}, false, false, true, false, 0, false};
     if (headwater <= p.sill(0)) {
         out.dry = true;
         return out;
@@ -117,7 +117,7 @@ Profile over_weirs(const pass::Pass& p, double headwater, double tailwater) {
 // the water down a bypass: it runs at the depth it stands at over the inlet, as deep all the way
 // down, unless the water below backs up over its outfall deeper still
 Profile down_channel(const pass::Pass& p, double headwater, double tailwater) {
-    Profile out{headwater, tailwater, 0, {}, {}, false, false, false, true, 10};
+    Profile out{headwater, tailwater, 0, {}, {}, false, false, false, true, 10, false};
     double depth = headwater - p.exit_floor;
     if (depth <= 0) {
         out.dry = true;
@@ -141,7 +141,8 @@ Profile down_channel(const pass::Pass& p, double headwater, double tailwater) {
 // the water down a Denil channel: as deep over the baffles' openings as it stands over the top
 // one, its flow by Larinier's fit, and the power the whole fall spends in its water
 Profile down_baffles(const pass::Pass& p, double headwater, double tailwater) {
-    Profile out{headwater, tailwater, 0, {}, {}, false, false, false, true, p.length() / p.flights};
+    Profile out{headwater, tailwater, 0, {}, {}, false, false, false, true, p.length() / p.flights,
+                true};
     double depth = headwater - p.exit_floor;
     if (depth <= 0) {
         out.dry = true;
@@ -219,7 +220,7 @@ Profile through(const pass::Pass& p, double headwater, double tailwater) {
     if (p.baffles) {
         return down_baffles(p, headwater, tailwater);
     }
-    Profile out{headwater, tailwater, 0, {}, {}, false, false, false, false, 0};
+    Profile out{headwater, tailwater, 0, {}, {}, false, false, false, false, 0, false};
     double target = std::max(tailwater, p.sill(p.slots - 1));
     if (headwater <= p.sill(0)) {
         out.dry = true;

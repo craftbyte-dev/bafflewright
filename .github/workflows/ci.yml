@@ -170,6 +170,9 @@ jobs:
           $bin assess examples/ford-weir.ini --target 1
           $bin assess examples/ford-weir.ini --target 1 --scale 0.8 --low-flows 0.7
           $bin denil --head 3
+          $bin denil --site examples/garth-beck.ini --opening 0.45 --slope 1:6 --ini
+          $bin check examples/garth-beck.ini
+          $bin assess examples/garth-beck.ini --target 1
           $bin denil --head 3 --fish chub,dace --slope 1:8 --depth 0.5 --json > out/denil.json
           expect 1 $bin denil --head 2 --slope 40%
           $bin bypass --head 2.4 --flow 1.1 --bed 1

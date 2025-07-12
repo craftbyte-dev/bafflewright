@@ -28,13 +28,13 @@ Fault judge(const profile::Profile& p, const species::Species& s, double tempera
     if (p.most_drop() > n.drop + 1e-3) {
         return Fault::steep;
     }
-    if (p.least_depth() < n.depth - 1e-3) {
+    if (p.least_depth() < (p.baffled ? n.notch : n.depth) - 1e-3) {
         return Fault::shallow;
     }
     if (p.notches && p.least_notch() < n.notch - 1e-3) {
         return Fault::shallow;
     }
-    if (p.most_dissipation() > n.dissipation) {
+    if (!p.baffled && p.most_dissipation() > n.dissipation) {
         return Fault::rough;
     }
     double jet = 0;

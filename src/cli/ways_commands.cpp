@@ -1,10 +1,12 @@
 #include <cmath>
 #include <map>
+#include <optional>
 #include <string>
 
 #include "bafflewright/bypass.hpp"
 #include "bafflewright/culvert.hpp"
 #include "bafflewright/denil.hpp"
+#include "bafflewright/design.hpp"
 #include "bafflewright/eel.hpp"
 #include "bafflewright/error.hpp"
 #include "bafflewright/flows.hpp"
@@ -47,16 +49,47 @@ int denil_command(Args& args, Streams& io) {
     auto opening = args.quantity("opening", Kind::length);
     auto depth = args.quantity("depth", Kind::length);
     double temperature = temperature_option(args);
-    auto fish = fish_option(args, "salmon,sea-trout,brown-trout");
+    auto chosen = optional_fish(args);
+    auto site_path = args.option("site");
+    bool as_ini = args.flag("ini");
     args.finish(0, 0);
+    std::vector<const species::Species*> fish =
+        chosen.value_or(species::list("salmon,sea-trout,brown-trout"));
+    // with a site, the head is the most the weir holds over its fish's flows, and the exit's
+    // floor an opening's depth under the water above then
+    std::optional<double> exit_floor;
+    if (site_path) {
+        if (head) {
+            throw UsageError("give --head or --site, not both");
+        }
+        site::File f = site::load(*site_path);
+        if (!chosen) {
+            fish = f.site.fish;
+        }
+        design::Range r = site_range(f, fish, 0.95, 0.10);
+        head = r.head_most;
+        exit_floor = f.site.headwater(r.head_most_at) - depth.value_or(opening.value_or(0.6));
+    } else if (as_ini) {
+        throw UsageError("--ini writes a pass for a site: give --site");
+    }
     if (!head || !(*head > 0)) {
         throw UsageError("give --head, the head the pass climbs, more than nothing");
     }
-    denil::Channel c{slope, opening.value_or(0.6), depth.value_or(0.6)};
+    denil::Channel c{slope, opening.value_or(0.6), depth.value_or(opening.value_or(0.6))};
     if (!(c.opening > 0) || !(c.depth > 0)) {
         throw UsageError("--opening and --depth are more than nothing");
     }
     denil::Layout l = denil::lay_out(c, *head, fish, temperature);
+    if (as_ini) {
+        io.out << "[pass]\n"
+               << "type = denil\n"
+               << "slope = " << text::fixed(100 * slope, 1) << "%\n"
+               << "opening = " << text::fixed(c.opening, 2) << "\n"
+               << "flights = " << l.flights << "\n"
+               << "exit_floor = " << text::fixed(*exit_floor, 3) << "\n"
+               << "entrance_floor = " << text::fixed(*exit_floor - *head, 3) << "\n";
+        return ok;
+    }
     text::Table t({"fish", "reaches m", "flight"});
     json::Value reaches = json::Value::array();
     for (const denil::Reach& r : l.reaches) {

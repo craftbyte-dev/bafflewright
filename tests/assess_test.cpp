@@ -12,7 +12,7 @@ namespace sp = bw::species;
 namespace {
 
 pf::Profile with(double drop, double depth, double power) {
-    pf::Profile p{13, 11, 0.2, {}, {}, false, false, false, false, 0};
+    pf::Profile p{13, 11, 0.2, {}, {}, false, false, false, false, 0, false};
     p.slots.push_back({12.5, 13, 13 - drop, depth, drop, 1.5});
     p.pools.push_back({13 - drop, depth, 3.6, power});
     return p;
@@ -85,7 +85,7 @@ TEST_CASE("cold water through the season holds a weak swimmer back") {
 }
 
 TEST_CASE("a fish must swim a channel's run without rest") {
-    pf::Profile p{13, 11, 0.3, {}, {}, false, false, false, true, 40};
+    pf::Profile p{13, 11, 0.3, {}, {}, false, false, false, true, 40, false};
     p.slots.push_back({12.5, 13, 11.5, 0.5, 0, 1.3});
     p.pools.push_back({13, 0.5, 20, 60});
     // a salmon cruises faster than the water; a chub tires short of forty metres
@@ -109,4 +109,14 @@ TEST_CASE("a pass's year month by month") {
     // a record of July alone has one month
     std::vector<bw::flows::Day> days{{{2024, 7, 1}, 1.2}, {{2024, 7, 2}, 1.3}};
     CHECK(as::by_month(file.site, pass, bw::flows::Record(days)).size() == 1);
+}
+
+TEST_CASE("a Denil channel is judged by the water in its openings, not by its power") {
+    pf::Profile p{13, 11, 0.3, {}, {}, false, false, false, true, 10, true};
+    p.slots.push_back({12.6, 13, 11.5, 0.4, 0, 1.3});
+    p.pools.push_back({13, 0.4, 5, 1400});
+    // 0.4 m in the openings is enough for a sea trout, and the power no matter
+    CHECK(as::judge(p, sp::find("sea-trout"), 10) == as::Fault::none);
+    p.baffled = false;
+    CHECK(as::judge(p, sp::find("sea-trout"), 10) == as::Fault::shallow);
 }

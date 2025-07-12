@@ -97,7 +97,7 @@ std::vector<Finding> run(const site::Site& s, const pass::Pass& p,
                                          " m3/s at the median flow"});
     }
     profile::Profile at_high = profile::at(s, p, season.exceeded(0.10));
-    if (at_high.most_dissipation() > n.dissipation) {
+    if (!at_high.baffled && at_high.most_dissipation() > n.dissipation) {
         out.push_back({"power", "the roughest pool takes in " +
                                     text::fixed(at_high.most_dissipation(), 0) +
                                     " W/m3 at the high flow; " + n.dissipation_by + " rests in " +

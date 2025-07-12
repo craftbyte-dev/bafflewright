@@ -46,6 +46,10 @@ struct Profile {
     /// How far a fish swims through it without a rest, m: a Denil flight, the run between a
     /// bypass's stones; nothing in a pass of pools.
     double run = 0;
+    /// The channel is a Denil's, its water slowed by baffles: a fish swims in their openings, so
+    /// it needs the depth it needs over a notch, and the power the fall spends in the channel's
+    /// water says nothing of how it fares.
+    bool baffled = false;
 
     double most_drop() const;
     /// The shallowest water in the pass: in any pool or slot, but over notches, which are judged

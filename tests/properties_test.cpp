@@ -2,6 +2,7 @@
 // head and flow are each other's inverse, more water above a pass sends more through it, a fish
 // gets less far up faster water, an eased barrier never makes a river less connected, and the
 // exact choice of barriers is never worse than the greedy one.
+#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <random>
@@ -15,11 +16,13 @@
 #include "bafflewright/flows.hpp"
 #include "bafflewright/hydraulics.hpp"
 #include "bafflewright/lock.hpp"
+#include "bafflewright/needs.hpp"
 #include "bafflewright/network.hpp"
 #include "bafflewright/profile.hpp"
 #include "bafflewright/rating.hpp"
 #include "bafflewright/screen.hpp"
 #include "bafflewright/swim.hpp"
+#include "bafflewright/telemetry.hpp"
 
 using Catch::Matchers::WithinRel;
 namespace sp = bw::species;
@@ -243,5 +246,91 @@ TEST_CASE("a culvert's water runs faster and shallower on a steeper barrel") {
         bw::culvert::Box steeper = b;
         steeper.slope *= 2;
         CHECK(bw::culvert::depth(steeper, q) < bw::culvert::depth(b, q));
+    }
+}
+
+TEST_CASE("a Denil channel passes more with deeper water above it") {
+    for (int i = 0; i < 60; ++i) {
+        bw::pass::Pass p{};
+        p.type = bw::pass::Type::denil;
+        p.baffles = bw::denil::Channel{uniform(0.05, 0.25), uniform(0.3, 1), 0.5};
+        p.flights = std::uniform_int_distribution<int>(1, 5)(engine);
+        p.exit_floor = 20;
+        p.entrance_floor = 20 - uniform(0.5, 4);
+        p.pool_width = p.baffles->opening / 0.6;
+        double low = 20 + uniform(0.1, 0.6);
+        double high = low + uniform(0.01, 0.4);
+        bw::profile::Profile a = bw::profile::through(p, low, p.entrance_floor);
+        bw::profile::Profile b = bw::profile::through(p, high, p.entrance_floor);
+        CHECK(b.flow > a.flow);
+        CHECK(a.baffled);
+        CHECK_THAT(a.run * p.flights, WithinRel(p.length(), 1e-12));
+    }
+}
+
+TEST_CASE("another fish never asks less of a pass") {
+    auto all = sp::all();
+    for (int i = 0; i < 100; ++i) {
+        std::vector<const sp::Species*> fish;
+        std::size_t n = std::uniform_int_distribution<std::size_t>(1, 5)(engine);
+        for (std::size_t k = 0; k < n; ++k) {
+            const sp::Species* s =
+                &all[std::uniform_int_distribution<std::size_t>(0, all.size() - 1)(engine)];
+            if (std::find(fish.begin(), fish.end(), s) == fish.end()) {
+                fish.push_back(s);
+            }
+        }
+        bw::needs::Needs before = bw::needs::of(fish);
+        fish.push_back(&all[std::uniform_int_distribution<std::size_t>(0, all.size() - 1)(engine)]);
+        bw::needs::Needs after = bw::needs::of(fish);
+        CHECK(after.drop <= before.drop);
+        CHECK(after.dissipation <= before.dissipation);
+        CHECK(after.slot >= before.slot);
+        CHECK(after.pool_length >= before.pool_length);
+        CHECK(after.depth >= before.depth);
+    }
+}
+
+TEST_CASE("the share still below the top only falls, and stays a share") {
+    for (int i = 0; i < 40; ++i) {
+        std::vector<bw::telemetry::Track> tracks;
+        int n = std::uniform_int_distribution<int>(1, 40)(engine);
+        for (int k = 0; k < n; ++k) {
+            bw::telemetry::Time came = static_cast<bw::telemetry::Time>(uniform(0, 1e6));
+            bw::telemetry::Track t{"T" + std::to_string(k), came, std::nullopt, std::nullopt,
+                                   came + static_cast<bw::telemetry::Time>(uniform(0, 2e5))};
+            if (uniform(0, 1) < 0.7) {
+                t.entered = t.last;
+                t.exited = t.last;
+            }
+            tracks.push_back(t);
+        }
+        double previous = 1;
+        for (const auto& s : bw::telemetry::kaplan_meier(tracks)) {
+            CHECK(s.below <= previous);
+            CHECK(s.below >= 0);
+            previous = s.below;
+        }
+        std::vector<double> v;
+        for (int k = 0; k < n; ++k) {
+            v.push_back(uniform(-5, 5));
+        }
+        CHECK(bw::telemetry::quantile(v, 0.25) <= bw::telemetry::quantile(v, 0.75));
+    }
+}
+
+TEST_CASE("every barrier passing all fish makes a river wholly connected") {
+    for (int i = 0; i < 20; ++i) {
+        int n = std::uniform_int_distribution<int>(1, 10)(engine);
+        std::string csv = "reach,parent,length\nr0,-,500\n";
+        for (int k = 1; k < n; ++k) {
+            csv += "r" + std::to_string(k) + ",r" +
+                   std::to_string(std::uniform_int_distribution<int>(0, k - 1)(engine)) + "," +
+                   std::to_string(uniform(50, 2000)) + "\n";
+        }
+        bw::network::Network net = bw::network::read(bw::csv::parse(csv));
+        std::vector<double> open(static_cast<std::size_t>(n), 1.0);
+        CHECK_THAT(net.diadromous(open), WithinRel(100, 1e-9));
+        CHECK_THAT(net.potamodromous(open), WithinRel(100, 1e-9));
     }
 }

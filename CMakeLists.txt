@@ -72,6 +72,7 @@ add_library(bafflewright_cli
   src/cli/explain_commands.cpp
   src/cli/fish_commands.cpp
   src/cli/hydraulics_commands.cpp
+  src/cli/hydrology_commands.cpp
   src/cli/monitoring_commands.cpp
   src/cli/report_commands.cpp
   src/cli/river_commands.cpp

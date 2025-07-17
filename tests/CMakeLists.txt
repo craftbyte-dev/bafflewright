@@ -31,6 +31,7 @@ add_executable(bafflewright_tests
   flows_test.cpp
   hydraulics_commands_test.cpp
   hydraulics_test.cpp
+  hydrology_commands_test.cpp
   ini_test.cpp
   json_shape_test.cpp
   json_test.cpp

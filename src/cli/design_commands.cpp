@@ -384,6 +384,7 @@ int assess_command(Args& args, Streams& io) {
     double target = percent(args, "target", 0.90);
     double scale = args.number("scale").value_or(1);
     double low_scale = args.number("low-flows").value_or(1);
+    auto svg_path = args.option("svg");
     std::vector<std::string> words = args.finish(1, 1, "the site file");
     if (!(scale > 0 && scale < 10) || !(low_scale > 0 && low_scale < 10)) {
         throw UsageError("--scale and --low-flows are factors from more than 0 to under 10");
@@ -395,6 +396,27 @@ int assess_command(Args& args, Streams& io) {
     }
     flows::Record record = flows::load(f.site.flows_path).scaled(scale, low_scale);
     auto seasons = assess::season(f.site, p, record, attraction, site_water(f));
+    if (svg_path) {
+        // for each fish, the share of its days the pass works and draws it, side by side
+        svg::Chart chart;
+        chart.title = "Each fish's days at " + f.site.name;
+        chart.y_label = "share of its days %";
+        chart.y_min = 0;
+        chart.y_max = 100;
+        svg::Series works{"works", {}, {}, svg::colour(0), false, true};
+        svg::Series found{"draws it in", {}, {}, svg::colour(1), false, true};
+        for (std::size_t i = 0; i < seasons.size(); ++i) {
+            chart.x_names.emplace_back(seasons[i].fish->key);
+            works.x.push_back(static_cast<double>(i + 1));
+            works.y.push_back(100 * seasons[i].share_working());
+            found.x.push_back(static_cast<double>(i + 1));
+            found.y.push_back(100 * seasons[i].share_found());
+        }
+        chart.series.push_back(works);
+        chart.series.push_back(found);
+        chart.levels.push_back({100 * target, "target"});
+        save(*svg_path, chart.str());
+    }
     text::Table t({"fish", "runs", "days", "works", "found", "lost to"});
     json::Value list = json::Value::array();
     int short_of = 0;
@@ -547,6 +569,7 @@ namespace bw::cli {
 int attraction_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     double share = percent(args, "share", 0.05);
+    auto svg_path = args.option("svg");
     std::vector<std::string> words = args.finish(1, 1, "the site file");
     site::File f = site::load(words[0]);
     pass::Pass p = pass::of(f);
@@ -555,6 +578,25 @@ int attraction_command(Args& args, Streams& io) {
     }
     flows::Record record = flows::load(f.site.flows_path);
     flows::Record season = record.months(species::months_of(f.site.fish));
+    if (svg_path) {
+        // the pass's share of the river from the season's least flow to its most
+        svg::Chart chart;
+        chart.title = "The pass's share of the river, " + f.site.name;
+        chart.x_label = "river flow m3/s";
+        chart.y_label = "share through the pass %";
+        chart.y_min = 0;
+        svg::Series line{"through the pass", {}, {}, svg::colour(0), false, false};
+        double from = season.least();
+        double to = season.exceeded(0.05);
+        for (int i = 0; i <= 40; ++i) {
+            double q = from * std::pow(to / from, i / 40.0);
+            line.x.push_back(q);
+            line.y.push_back(100 * profile::at(f.site, p, q).flow / q);
+        }
+        chart.series.push_back(line);
+        chart.levels.push_back({100 * share, "wanted"});
+        save(*svg_path, chart.str());
+    }
     // the jet at the entrance must be one the fish notice and can swim into
     double sensed = 0;
     double strongest = 1e9;
@@ -622,10 +664,12 @@ namespace bw::cli {
 
 int cost_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
+    bool as_csv = args.flag("csv");
     cost::Rates rates;
     rates.concrete = args.number("concrete").value_or(rates.concrete);
     rates.dig = args.number("dig").value_or(rates.dig);
     rates.shutters = args.number("shutters").value_or(rates.shutters);
+    rates.stone = args.number("stone").value_or(rates.stone);
     rates.contingency = percent(args, "contingency", rates.contingency);
     std::vector<std::string> words = args.finish(1, 1, "the site file");
     site::File f = site::load(words[0]);
@@ -677,6 +721,10 @@ int cost_command(Args& args, Streams& io) {
     t.row({"contingency", text::fixed(100 * rates.contingency, 0) + "%", "",
            text::fixed(price.total - price.works, 0)});
     t.row({"total", "", "", text::fixed(price.total, 0)});
+    if (as_csv) {
+        io.out << t.csv();
+        return ok;
+    }
     facts(io.out, {
                       {"site", f.site.name},
                       {"pass", std::string(pass::type_name(p.type)) + ", " + m(quantities.length) +

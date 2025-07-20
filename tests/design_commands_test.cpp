@@ -236,3 +236,29 @@ TEST_CASE("profile across the river's flows") {
     CHECK(run({"profile", example("lowmoor.ini"), "--range", "--flow", "2"}).code ==
           bw::cli::usage);
 }
+
+TEST_CASE("attraction drawn, and the cost as a table") {
+    std::string path = "attraction-test.svg";
+    Ran r = run({"attraction", example("lowmoor.ini"), "--svg", path});
+    std::string svg = testing::slurp(path);
+    CHECK_THAT(svg, ContainsSubstring("The pass's share of the river, Lowmoor weir"));
+    CHECK_THAT(svg, ContainsSubstring(">wanted</text>"));
+    Ran c = run({"cost", example("mill-brook.ini"), "--csv"});
+    CHECK(c.code == bw::cli::ok);
+    CHECK_THAT(c.out, StartsWith("item,quantity,rate,cost\ndigging,"));
+    CHECK_THAT(c.out, ContainsSubstring("\ntotal,,,"));
+    Ran stone = run({"cost", example("lowmoor.ini"), "--csv"});
+    CHECK_THAT(stone.out, ContainsSubstring("\nstone,"));
+}
+
+TEST_CASE("assess draws each fish's days, and cost prices stone as asked") {
+    std::string path = "assess-test.svg";
+    run({"assess", example("ford-weir.ini"), "--target", "50", "--svg", path});
+    std::string svg = testing::slurp(path);
+    CHECK_THAT(svg, ContainsSubstring("Each fish's days at Ford weir"));
+    CHECK_THAT(svg, ContainsSubstring(">barbel</text>"));
+    CHECK_THAT(svg, ContainsSubstring(">target</text>"));
+    Ran dear = run({"cost", example("lowmoor.ini"), "--stone", "200", "--csv"});
+    CHECK_THAT(dear.out, ContainsSubstring("\nstone,"));
+    CHECK_THAT(dear.out, ContainsSubstring(",200,"));
+}

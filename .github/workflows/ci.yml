@@ -168,6 +168,7 @@ jobs:
           $bin weirs examples/ford-weir.ini --ini
           $bin profile examples/ford-weir.ini --svg out/ford-profile.svg
           $bin assess examples/ford-weir.ini --target 1
+          $bin assess examples/ford-weir.ini --target 1 --svg out/assess.svg
           $bin assess examples/ford-weir.ini --target 1 --scale 0.8 --low-flows 0.7
           $bin denil --head 3
           $bin denil --site examples/garth-beck.ini --opening 0.45 --slope 1:6 --ini
@@ -210,6 +211,8 @@ jobs:
           $bin screen --flow 2 --depth 1.6 --bars 8mm --angle 30 --shape teardrop
           expect 3 $bin attraction examples/mill-brook.ini
           $bin attraction examples/mill-brook.ini --share 1 --json > out/attraction.json
+          $bin attraction examples/lowmoor.ini --svg out/attraction.svg
+          $bin cost examples/mill-brook.ini --csv > out/cost.csv
           $bin cost examples/mill-brook.ini
           $bin cost examples/ford-weir.ini --concrete 600 --json > out/cost.json
           $bin check examples/mill-brook.ini

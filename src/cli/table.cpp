@@ -7,8 +7,8 @@ namespace {
 
 constexpr std::array<Command, 41> commands{{
     {"assess", "the days of each fish's run the pass works for it and draws it in",
-     "SITE [--attraction PCT] [--target PCT] [--scale FACTOR] [--low-flows FACTOR] [--csv] "
-     "[--json]",
+     "SITE [--attraction PCT] [--target PCT] [--scale FACTOR] [--low-flows FACTOR] [--svg FILE] "
+     "[--csv] [--json]",
      "Works out the water through the site file's pass on every day of its flow record, and for\n"
      "each of its fish over the days of the months it runs, counts the days the pass lets it "
      "through\n"
@@ -26,19 +26,22 @@ constexpr std::array<Command, 41> commands{{
      "give\n"
      "it, and --low-flows takes the flows under the median down by a second factor more, most at "
      "the\n"
-     "lowest, as a drought deepens them.",
+     "lowest, as a drought deepens them.\n"
+     "--svg draws each fish's share of its days the pass works and draws it in, against the "
+     "target.",
      assess_command},
     {"attraction",
      "the pass's share of the river at its flows, the water it lacks to draw fish, and its "
      "entrance jet",
-     "SITE [--share PCT] [--json]",
+     "SITE [--share PCT] [--svg FILE] [--json]",
      "Works out the flow through the site file's pass at seven of the river's flows over the "
      "months\n"
      "its fish run, from the one it is above on 95 per cent of their days to the one on 10, and\n"
      "the more the pass needs to take --share per cent of the river, 5 unless given, as fish find\n"
      "an entrance by the flow from it. Says whether the jet from the entrance is one every fish\n"
      "notices, half its cruising speed, and the weakest swims into, four fifths of its burst.\n"
-     "Exits 3 when the pass lacks water at a flow.",
+     "Exits 3 when the pass lacks water at a flow.\n"
+     "--svg draws the pass's share of the river from the season's least flow to its high flow.",
      attraction_command},
     {"barrier", "how well each fish gets past a weir, a ford or a sill, as a survey scores it",
      "--drop LENGTH [--depth LENGTH] [--slope SLOPE] [--pool LENGTH] [--name NAME] [--fish LIST] "
@@ -98,14 +101,17 @@ constexpr std::array<Command, 41> commands{{
      "percentage, one in so many and degrees.",
      convert_command},
     {"cost", "what a site's pass takes to build and what it costs",
-     "SITE [--dig PRICE] [--concrete PRICE] [--shutters PRICE] [--contingency PCT] [--json]",
+     "SITE [--dig PRICE] [--concrete PRICE] [--shutters PRICE] [--stone PRICE] [--contingency PCT] "
+     "[--csv] [--json]",
      "Works out the quantities of the site file's pass as a concrete channel: the ground dug out,\n"
      "the concrete of its floor, side walls and cross walls, and the shuttering, its walls as high "
      "as\n"
      "the deepest water over its flows and a freeboard of 0.3 m. Prices them at --dig a cubic "
      "metre,\n"
      "25 unless given, --concrete, 420, and --shutters a square metre, 55, and adds --contingency\n"
-     "per cent, 30, for design and what is not foreseen. Gives the cost for each metre of head.",
+     "per cent, 30, for design and what is not foreseen. Gives the cost for each metre of head.\n"
+     "--csv gives the priced items as a table for a spreadsheet.\n"
+     "--stone prices a bypass's stone lining a cubic metre, 85 unless given.",
      cost_command},
     {"counts", "the runs a fish counter saw: how many fish went up each year, and when",
      "COUNTS [--flows RECORD | --spates RECORD] [--fish LIST] [--svg FILE] [--csv] [--json]",

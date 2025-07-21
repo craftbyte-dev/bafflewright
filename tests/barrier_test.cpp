@@ -3,6 +3,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "bafflewright/error.hpp"
+#include "run.hpp"
 
 namespace br = bw::barrier;
 namespace sp = bw::species;
@@ -58,4 +59,17 @@ TEST_CASE("passability bands") {
     CHECK(br::band(0.6) == "high");
     CHECK(br::band(0.45) == "low");
     CHECK(br::band(0.1) == "none");
+}
+
+TEST_CASE("a survey's structures read from a table") {
+    auto s = br::read(bw::csv::parse("name,drop,slope\nweir,0.6,upright\nglacis,0.2,1:10\n"));
+    REQUIRE(s.size() == 2);
+    CHECK(s[0].slope == 2);
+    CHECK(s[0].depth == 0.3);
+    CHECK(s[1].slope == 0.1);
+    CHECK_THROWS_AS(br::read(bw::csv::parse("name,drop\n")), bw::InputError);
+    CHECK_THROWS_AS(br::read(bw::csv::parse("name,drop\nweir,-1\n")), bw::InputError);
+    CHECK_THROWS_AS(br::read(bw::csv::parse("name,drop\n,1\n")), bw::InputError);
+    CHECK_THROWS_AS(br::read(bw::csv::parse("name,drop,slope\nweir,1,sheer\n")), bw::InputError);
+    CHECK(br::load(testing::example("mill-brook-survey.csv")).size() == 8);
 }

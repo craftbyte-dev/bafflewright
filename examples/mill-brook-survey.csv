@@ -1,0 +1,10 @@
+# a walkover survey of the structures on Mill Brook and its becks
+name,drop,depth,slope,pool
+tidal sluice,0.40,0.35,1:8,0.8
+mill weir,2.30,0.30,upright,1.5
+gauging weir,0.50,0.25,upright,0.9
+ford,0.25,0.20,1:4,0.4
+road culvert apron,0.60,0.15,1:3,0.3
+farm weir,0.30,0.15,upright,0.3
+old mill,1.20,0.20,upright,0.6
+bridge footing,0.10,0.30,1:10,0.5

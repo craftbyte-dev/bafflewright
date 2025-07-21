@@ -93,3 +93,16 @@ TEST_CASE("priority over a list of budgets, and the barriers as a table") {
     CHECK_THAT(c.out,
                StartsWith("barrier,reach,drop m,salmon\ntidal sluice,lower main,0.40,1.0\n"));
 }
+
+TEST_CASE("barrier scores a whole survey") {
+    Ran r = run({"barrier", "--survey", testing::example("mill-brook-survey.csv"), "--fish",
+                 "salmon,chub"});
+    CHECK(r.code == bw::cli::findings);
+    CHECK_THAT(r.out, StartsWith("structure           drop m  salmon  chub\n"));
+    CHECK_THAT(r.out, ContainsSubstring("\nbridge footing        0.10     1.0   1.0\n"));
+    CHECK_THAT(
+        run({"barrier", "--survey", testing::example("mill-brook-survey.csv"), "--json"}).out,
+        ContainsSubstring("\"structure\": \"old mill\""));
+    CHECK(run({"barrier", "--survey", testing::example("mill-brook-survey.csv"), "--drop", "1"})
+              .code == bw::cli::usage);
+}

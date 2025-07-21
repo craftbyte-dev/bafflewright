@@ -44,8 +44,8 @@ constexpr std::array<Command, 41> commands{{
      "--svg draws the pass's share of the river from the season's least flow to its high flow.",
      attraction_command},
     {"barrier", "how well each fish gets past a weir, a ford or a sill, as a survey scores it",
-     "--drop LENGTH [--depth LENGTH] [--slope SLOPE] [--pool LENGTH] [--name NAME] [--fish LIST] "
-     "[--temperature TEMP] [--json]",
+     "(--drop LENGTH | --survey SURVEY) [--depth LENGTH] [--slope SLOPE] [--pool LENGTH] [--name "
+     "NAME] [--fish LIST] [--temperature TEMP] [--json]",
      "Scores a structure for each of --fish as a coarse walkover survey does, the share of them\n"
      "that get past it: 1, 0.6, 0.3 or 0. A fish leaps an upright fall of --drop if its leap "
      "clears\n"
@@ -53,7 +53,10 @@ constexpr std::array<Command, 41> commands{{
      "--slope, upright unless given, if it gets up the face's water before it tires; and it needs\n"
      "--depth of water over the crest, 0.3 m unless given, to swim over it. Exits 3 when a fish "
      "does\n"
-     "not get past at all.",
+     "not get past at all.\n"
+     "--survey, a table of structures with a name, a drop and perhaps a depth, slope and pool, "
+     "scores\n"
+     "every one of them for every fish at once.",
      barrier_command},
     {"bypass", "the water down a nature-like bypass and the fish it lets up",
      "--head LENGTH --flow FLOW --bed LENGTH [--slope SLOPE] [--sides N] [--stones LENGTH | "

@@ -26,6 +26,45 @@ double face_slope(const std::optional<std::string>& word) {
 
 }  // namespace
 
+namespace {
+
+// every structure of a survey scored for every fish
+int survey_table(const std::vector<barrier::Structure>& structures,
+                 const std::vector<const species::Species*>& fish, double temperature, bool as_json,
+                 Streams& io) {
+    std::vector<std::string> heading{"structure", "drop m"};
+    for (const species::Species* f : fish) {
+        heading.emplace_back(f->key);
+    }
+    text::Table t(heading);
+    json::Value list = json::Value::array();
+    int blocked = 0;
+    for (const barrier::Structure& s : structures) {
+        std::vector<std::string> row{s.name, text::fixed(s.drop, 2)};
+        json::Value scores = json::Value::object();
+        for (const species::Species* f : fish) {
+            double p = barrier::score(s, *f, temperature).passability;
+            blocked += p == barrier::impassable ? 1 : 0;
+            row.push_back(text::fixed(p, 1));
+            scores.put(std::string(f->key), p);
+        }
+        t.row(row);
+        json::Value v = json::Value::object();
+        v.put("structure", s.name).put("drop_m", s.drop).put("passability", scores);
+        list.add(v);
+    }
+    if (as_json) {
+        json::Value v = document("survey");
+        v.put("structures", list);
+        io.out << v.str();
+        return blocked ? findings : ok;
+    }
+    io.out << t.str();
+    return blocked ? findings : ok;
+}
+
+}  // namespace
+
 int barrier_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     auto drop = args.quantity("drop", units::Kind::length);
@@ -35,7 +74,14 @@ int barrier_command(Args& args, Streams& io) {
     double temperature = temperature_option(args);
     auto fish = fish_option(args, "salmon,sea-trout,brown-trout,grayling,chub,dace,eel");
     auto name = args.option("name");
+    auto survey = args.option("survey");
     args.finish(0, 0);
+    if (survey) {
+        if (drop) {
+            throw UsageError("give --drop or --survey, not both");
+        }
+        return survey_table(barrier::load(*survey), fish, temperature, as_json, io);
+    }
     if (!drop) {
         throw UsageError("give --drop, the fall over the structure");
     }

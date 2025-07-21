@@ -1,7 +1,9 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
+#include "bafflewright/csv.hpp"
 #include "bafflewright/species.hpp"
 
 namespace bw::barrier {
@@ -38,6 +40,13 @@ inline constexpr double free = 1;
 /// if it gets the face's length up water running as the fall makes it, with twice that to spare
 /// for a free pass. Either way the water over the crest must be deep enough to swim in.
 Score score(const Structure& s, const species::Species& fish, double temperature);
+
+/// Reads a survey's structures from a table: a name, a drop and perhaps a depth (0.3 m unless
+/// given), a slope (upright unless given) and a pool (none unless given).
+std::vector<Structure> read(const csv::Table& table);
+
+/// Reads a survey from a file.
+std::vector<Structure> load(const std::string& path);
 
 /// The band a passability falls in, as "high"; a figure off the bands is named by the band under
 /// it.

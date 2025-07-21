@@ -6,6 +6,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include "bafflewright/barrier.hpp"
 #include "bafflewright/check.hpp"
 #include "bafflewright/counts.hpp"
 #include "bafflewright/flows.hpp"
@@ -74,14 +75,16 @@ TEST_CASE("every example table reads as its kind") {
             CHECK_FALSE(bw::counts::runs(bw::counts::load(path)).empty());
         } else if (kind == "temperatures") {
             CHECK(bw::temperature::load(path).size() >= 365);
+        } else if (kind == "survey") {
+            CHECK_FALSE(bw::barrier::load(path).empty());
         } else if (kind == "tags") {
             CHECK_FALSE(bw::telemetry::load(path).empty());
         } else {
             FAIL("an example table of no kind the program reads: " << name);
         }
     }
-    CHECK(kinds ==
-          std::set<std::string>{"counts", "flows", "gaugings", "river", "tags", "temperatures"});
+    CHECK(kinds == std::set<std::string>{"counts", "flows", "gaugings", "river", "survey", "tags",
+                                         "temperatures"});
 }
 
 TEST_CASE("every example site runs through the commands that take one") {

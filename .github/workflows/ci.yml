@@ -186,6 +186,7 @@ jobs:
           $bin culvert --length 12 --span 1.5 --flows examples/mill-brook-flows.csv || [ $? -eq 3 ]
           $bin culvert --length 12 --span 1.5 --flow 2.5 --perch 0.4 --json > out/culvert.json || [ $? -eq 3 ]
           expect 3 $bin barrier --drop 0.6 --depth 0.4 --pool 1 --name "Mill weir"
+          expect 3 $bin barrier --survey examples/mill-brook-survey.csv
           $bin barrier --drop 0.1 --depth 0.3 --slope 1:10 --fish barbel --temperature 12 --json > out/barrier.json
           $bin network examples/mill-brook-river.csv
           $bin network examples/mill-brook-river.csv --fish salmon --svg out/river.svg

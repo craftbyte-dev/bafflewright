@@ -7,6 +7,7 @@
 #include "bafflewright/error.hpp"
 #include "bafflewright/hydraulics.hpp"
 #include "bafflewright/swim.hpp"
+#include "bafflewright/text.hpp"
 
 namespace bw::barrier {
 namespace {
@@ -78,6 +79,51 @@ Score score(const Structure& s, const species::Species& fish, double temperature
         }
     }
     return best;
+}
+
+std::vector<Structure> read(const csv::Table& table) {
+    std::size_t name = table.column("name");
+    std::size_t drop = table.column("drop");
+    auto optional = [&](std::size_t r, const char* column, double fallback) {
+        if (!table.has(column) || text::trim(table.text(r, table.column(column))).empty()) {
+            return fallback;
+        }
+        return table.number(r, table.column(column));
+    };
+    std::vector<Structure> out;
+    for (std::size_t r = 0; r < table.size(); ++r) {
+        Structure s;
+        s.name = std::string(text::trim(table.text(r, name)));
+        s.drop = table.number(r, drop);
+        s.depth = optional(r, "depth", 0.3);
+        s.pool = optional(r, "pool", 0);
+        std::string slope =
+            table.has("slope") ? std::string(text::trim(table.text(r, table.column("slope")))) : "";
+        try {
+            s.slope = slope.empty() || text::lower(slope) == "upright"
+                          ? 2
+                          : hydraulics::parse_slope(slope);
+            check(s);
+        } catch (const InputError& e) {
+            throw InputError(e.detail(), table.line(r));
+        }
+        if (s.name.empty()) {
+            throw InputError("a structure has a name", table.line(r));
+        }
+        out.push_back(s);
+    }
+    if (out.empty()) {
+        throw InputError("a survey holds one structure or more");
+    }
+    return out;
+}
+
+std::vector<Structure> load(const std::string& path) {
+    try {
+        return read(csv::load(path));
+    } catch (const InputError& e) {
+        throw e.from(path);
+    }
 }
 
 std::string band(double p) {

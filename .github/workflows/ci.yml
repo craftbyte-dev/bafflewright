@@ -241,6 +241,8 @@ jobs:
           $bin months examples/mill-brook.ini
           $bin months examples/ford-weir.ini --json > out/months.json
           $bin sensitivity examples/ford-weir.ini --json > out/sensitivity.json
+          $bin choose examples/garth-beck.ini
+          $bin choose examples/mill-brook.ini --json > out/choose.json
           expect 2 $bin
           expect 2 $bin convert
           expect 2 $bin specise

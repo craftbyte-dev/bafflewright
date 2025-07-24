@@ -102,8 +102,8 @@ TEST_CASE("every command answers random words with its own exit codes") {
                                         example("mill-brook-tags.csv"),
                                         "no-such-file.ini"};
     // the commands that work out a pass day by day over a flow record are slow, and run elsewhere
-    const std::set<std::string> slow{"assess", "report",  "cost",       "attraction",
-                                     "months", "compare", "sensitivity"};
+    const std::set<std::string> slow{"assess", "report",  "cost",        "attraction",
+                                     "months", "compare", "sensitivity", "choose"};
     std::mt19937 g(4482);
     std::uniform_int_distribution<std::size_t> pick(0, pool.size() - 1);
     std::uniform_int_distribution<int> count(0, 6);

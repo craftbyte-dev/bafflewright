@@ -92,3 +92,17 @@ TEST_CASE("check as a register of every rule kept or broken") {
     CHECK_THAT(rules.out, StartsWith("rule,says\nstep,"));
     CHECK_THAT(rules.out, ContainsSubstring("\npower,the pools are calm enough"));
 }
+
+TEST_CASE("choose sizes each kind of pass for a site and compares them") {
+    Ran r = run({"choose", example("garth-beck.ini")});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out,
+               StartsWith("Garth Beck intake weir: each kind of pass sized for its fish over "
+                          "a head of "));
+    CHECK_THAT(r.out, ContainsSubstring("\nvertical slot  "));
+    CHECK_THAT(r.out, ContainsSubstring("\npool and weir  "));
+    CHECK_THAT(r.out, ContainsSubstring("\nDenil  "));
+    Ran ford = run({"choose", example("ford-weir.ini"), "--json"});
+    CHECK_THAT(ford.out, ContainsSubstring("\"pass\": \"pool and weir\""));
+    CHECK_THAT(ford.out, ContainsSubstring("\"head_m\": "));
+}

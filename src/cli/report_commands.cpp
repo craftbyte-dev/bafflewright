@@ -1,11 +1,13 @@
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <optional>
 #include <string>
 
 #include "bafflewright/assess.hpp"
 #include "bafflewright/check.hpp"
 #include "bafflewright/cost.hpp"
+#include "bafflewright/denil.hpp"
 #include "bafflewright/design.hpp"
 #include "bafflewright/error.hpp"
 #include "bafflewright/flows.hpp"
@@ -298,6 +300,122 @@ int compare_command(Args& args, Streams& io) {
         return ok;
     }
     io.out << t.str();
+    return ok;
+}
+
+}  // namespace bw::cli
+
+namespace bw::cli {
+namespace {
+
+// a pass of each kind the program designs, as a [pass] section would give it
+pass::Pass slot_pass(const design::SlotPass& d) {
+    pass::Pass p{};
+    p.type = pass::Type::vertical_slot;
+    p.slots = d.slots;
+    p.slot = d.slot;
+    p.pool_length = d.pool_length;
+    p.pool_width = d.pool_width;
+    p.exit_floor = d.exit_floor;
+    p.entrance_floor = d.entrance_floor;
+    p.coefficient = 0.75;
+    p.flights = 1;
+    return p;
+}
+
+pass::Pass weir_pass(const design::WeirPass& d) {
+    pass::Pass p{};
+    p.type = pass::Type::pool_weir;
+    p.slots = d.weirs;
+    p.slot = d.notch;
+    p.pool_length = d.pool_length;
+    p.pool_width = d.pool_width;
+    p.pool_depth = d.pool_depth;
+    p.exit_floor = d.exit_crest;
+    p.entrance_floor = d.entrance_crest;
+    p.coefficient = 0.62;
+    p.flights = 1;
+    return p;
+}
+
+pass::Pass denil_pass(const denil::Layout& l, double opening, double head, double exit) {
+    pass::Pass p{};
+    p.type = pass::Type::denil;
+    p.baffles = denil::Channel{0.15, opening, opening};
+    p.flights = l.flights;
+    p.exit_floor = exit;
+    p.entrance_floor = exit - head;
+    p.slot = opening;
+    p.pool_width = opening / 0.6;
+    p.pool_length = p.length() / p.flights;
+    p.slots = static_cast<int>(std::ceil(p.length() / (0.67 * p.pool_width)));
+    p.coefficient = 0.75;
+    return p;
+}
+
+}  // namespace
+
+int choose_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    std::vector<std::string> words = args.finish(1, 1, "the site file");
+    site::File f = site::load(words[0]);
+    if (f.site.flows_path.empty()) {
+        throw InputError("the site file names no flow record, so no pass can be sized for it");
+    }
+    flows::Record record = flows::load(f.site.flows_path);
+    design::Range r = design::operating_range(f.site, record, species::months_of(f.site.fish));
+    needs::Needs n = needs::of(f.site.fish);
+    double headwater = f.site.headwater(r.head_most_at);
+    std::vector<std::pair<std::string, pass::Pass>> options{
+        {"vertical slot", slot_pass(design::vertical_slot(n, r.head_most, headwater))},
+        {"pool and weir", weir_pass(design::pool_weir(n, r.head_most, headwater))},
+    };
+    // a Denil channel serves only fish that swim its water; try one where every fish does
+    double opening = std::max(0.4, std::ceil(n.slot * 20) / 20 * 1.5);
+    try {
+        denil::Layout l =
+            denil::lay_out({0.15, opening, opening}, r.head_most, f.site.fish, f.site.temperature);
+        options.emplace_back("Denil", denil_pass(l, opening, r.head_most, headwater - opening));
+    } catch (const InputError&) {
+        // some fish does not get up its water at all
+    }
+    text::Table t({"pass", "length m", "works", "found", "rules broken", "cost"});
+    json::Value list = json::Value::array();
+    temperature::Record water = site_water(f);
+    for (const auto& [name, p] : options) {
+        auto seasons = assess::season(f.site, p, record, 0.05, water);
+        double works = 0;
+        double found = 0;
+        for (const assess::Season& s : seasons) {
+            works += s.share_working() / static_cast<double>(seasons.size());
+            found += s.share_found() / static_cast<double>(seasons.size());
+        }
+        std::size_t broken = check::run(f.site, p, record).size();
+        double deepest = 0.5;
+        for (const profile::Slot& s : profile::at(f.site, p, r.high_flow).slots) {
+            deepest = std::max(deepest, s.depth);
+        }
+        double price = cost::price(cost::of(p, deepest), cost::Rates{}).total;
+        t.row({name, text::fixed(p.length(), 1), text::fixed(100 * works, 0) + "%",
+               text::fixed(100 * found, 0) + "%", std::to_string(broken), text::fixed(price, 0)});
+        json::Value v = json::Value::object();
+        v.put("pass", name)
+            .put("length_m", p.length())
+            .put("share_working", works)
+            .put("share_found", found)
+            .put("rules_broken", static_cast<int>(broken))
+            .put("cost", price);
+        list.add(v);
+    }
+    if (as_json) {
+        json::Value v = document("choose");
+        v.put("site", f.site.name).put("head_m", r.head_most).put("passes", list);
+        io.out << v.str();
+        return ok;
+    }
+    io.out << f.site.name << ": each kind of pass sized for its fish over a head of "
+           << text::fixed(r.head_most, 2) << " m\n\n"
+           << t.str();
     return ok;
 }
 

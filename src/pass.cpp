@@ -195,6 +195,34 @@ Pass read(const ini::Section& s) {
     return p;
 }
 
+std::string section(const Pass& p) {
+    std::string out = "[pass]\ntype = " + std::string(type_name(p.type)) + "\n";
+    auto line = [&](const char* key, const std::string& value) {
+        out += std::string(key) + " = " + value + "\n";
+    };
+    if (p.channel) {
+        line("bed", text::fixed(p.channel->bed, 2));
+        line("sides", text::fixed(p.channel->sides, 2));
+        line("slope", "1:" + text::fixed(1 / p.channel->slope, 0));
+        line("roughness", text::fixed(p.channel->roughness, 4));
+    } else if (p.baffles) {
+        line("slope", text::fixed(100 * p.baffles->slope, 1) + "%");
+        line("opening", text::fixed(p.baffles->opening, 2));
+        line("flights", std::to_string(p.flights));
+    } else {
+        line("slots", std::to_string(p.slots));
+        line("slot", text::fixed(p.slot, 2));
+        line("pool_length", text::fixed(p.pool_length, 2));
+        line("pool_width", text::fixed(p.pool_width, 2));
+        if (p.type == Type::pool_weir) {
+            line("pool_depth", text::fixed(p.pool_depth, 2));
+        }
+    }
+    line("exit_floor", text::fixed(p.exit_floor, 3));
+    line("entrance_floor", text::fixed(p.entrance_floor, 3));
+    return out;
+}
+
 Pass of(const site::File& f) {
     const ini::Section* s = f.section("pass");
     if (!s) {

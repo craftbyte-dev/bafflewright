@@ -306,54 +306,6 @@ int compare_command(Args& args, Streams& io) {
 }  // namespace bw::cli
 
 namespace bw::cli {
-namespace {
-
-// a pass of each kind the program designs, as a [pass] section would give it
-pass::Pass slot_pass(const design::SlotPass& d) {
-    pass::Pass p{};
-    p.type = pass::Type::vertical_slot;
-    p.slots = d.slots;
-    p.slot = d.slot;
-    p.pool_length = d.pool_length;
-    p.pool_width = d.pool_width;
-    p.exit_floor = d.exit_floor;
-    p.entrance_floor = d.entrance_floor;
-    p.coefficient = 0.75;
-    p.flights = 1;
-    return p;
-}
-
-pass::Pass weir_pass(const design::WeirPass& d) {
-    pass::Pass p{};
-    p.type = pass::Type::pool_weir;
-    p.slots = d.weirs;
-    p.slot = d.notch;
-    p.pool_length = d.pool_length;
-    p.pool_width = d.pool_width;
-    p.pool_depth = d.pool_depth;
-    p.exit_floor = d.exit_crest;
-    p.entrance_floor = d.entrance_crest;
-    p.coefficient = 0.62;
-    p.flights = 1;
-    return p;
-}
-
-pass::Pass denil_pass(const denil::Layout& l, double opening, double head, double exit) {
-    pass::Pass p{};
-    p.type = pass::Type::denil;
-    p.baffles = denil::Channel{0.15, opening, opening};
-    p.flights = l.flights;
-    p.exit_floor = exit;
-    p.entrance_floor = exit - head;
-    p.slot = opening;
-    p.pool_width = opening / 0.6;
-    p.pool_length = p.length() / p.flights;
-    p.slots = static_cast<int>(std::ceil(p.length() / (0.67 * p.pool_width)));
-    p.coefficient = 0.75;
-    return p;
-}
-
-}  // namespace
 
 int choose_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
@@ -367,15 +319,16 @@ int choose_command(Args& args, Streams& io) {
     needs::Needs n = needs::of(f.site.fish);
     double headwater = f.site.headwater(r.head_most_at);
     std::vector<std::pair<std::string, pass::Pass>> options{
-        {"vertical slot", slot_pass(design::vertical_slot(n, r.head_most, headwater))},
-        {"pool and weir", weir_pass(design::pool_weir(n, r.head_most, headwater))},
+        {"vertical slot", design::as_pass(design::vertical_slot(n, r.head_most, headwater))},
+        {"pool and weir", design::as_pass(design::pool_weir(n, r.head_most, headwater))},
     };
     // a Denil channel serves only fish that swim its water; try one where every fish does
     double opening = std::max(0.4, std::ceil(n.slot * 20) / 20 * 1.5);
     try {
         denil::Layout l =
             denil::lay_out({0.15, opening, opening}, r.head_most, f.site.fish, f.site.temperature);
-        options.emplace_back("Denil", denil_pass(l, opening, r.head_most, headwater - opening));
+        options.emplace_back("Denil", design::as_pass(l, {0.15, opening, opening}, r.head_most,
+                                                      headwater - opening));
     } catch (const InputError&) {
         // some fish does not get up its water at all
     }

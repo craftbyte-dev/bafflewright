@@ -109,4 +109,49 @@ WeirPass pool_weir(const needs::Needs& needs, double head, double headwater, dou
     return p;
 }
 
+pass::Pass as_pass(const SlotPass& d) {
+    pass::Pass p{};
+    p.type = pass::Type::vertical_slot;
+    p.slots = d.slots;
+    p.slot = d.slot;
+    p.pool_length = d.pool_length;
+    p.pool_width = d.pool_width;
+    p.exit_floor = d.exit_floor;
+    p.entrance_floor = d.entrance_floor;
+    p.coefficient = 0.75;
+    p.flights = 1;
+    return p;
+}
+
+pass::Pass as_pass(const WeirPass& d) {
+    pass::Pass p{};
+    p.type = pass::Type::pool_weir;
+    p.slots = d.weirs;
+    p.slot = d.notch;
+    p.pool_length = d.pool_length;
+    p.pool_width = d.pool_width;
+    p.pool_depth = d.pool_depth;
+    p.exit_floor = d.exit_crest;
+    p.entrance_floor = d.entrance_crest;
+    p.coefficient = 0.62;
+    p.flights = 1;
+    return p;
+}
+
+pass::Pass as_pass(const denil::Layout& l, const denil::Channel& c, double head,
+                   double exit_floor) {
+    pass::Pass p{};
+    p.type = pass::Type::denil;
+    p.baffles = denil::Channel{c.slope, c.opening, c.opening};
+    p.flights = l.flights;
+    p.exit_floor = exit_floor;
+    p.entrance_floor = exit_floor - head;
+    p.slot = c.opening;
+    p.pool_width = c.opening / 0.6;
+    p.pool_length = p.length() / p.flights;
+    p.slots = static_cast<int>(std::ceil(p.length() / (0.67 * p.pool_width)));
+    p.coefficient = 0.75;
+    return p;
+}
+
 }  // namespace bw::design

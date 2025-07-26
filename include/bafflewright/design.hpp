@@ -1,7 +1,9 @@
 #pragma once
 
+#include "bafflewright/denil.hpp"
 #include "bafflewright/flows.hpp"
 #include "bafflewright/needs.hpp"
+#include "bafflewright/pass.hpp"
 #include "bafflewright/site.hpp"
 
 namespace bw::design {
@@ -91,6 +93,12 @@ struct WeirPass {
 /// deep as the needs, grown until calm enough. Throws InputError for a head of nothing.
 WeirPass pool_weir(const needs::Needs& needs, double head, double headwater,
                    double coefficient = 0.62);
+
+/// The designs as passes, as a site file's [pass] section gives them. A Denil channel is laid at
+/// the channel's slope and opening, climbing `head` from its exit's floor at `exit_floor`.
+pass::Pass as_pass(const SlotPass& d);
+pass::Pass as_pass(const WeirPass& d);
+pass::Pass as_pass(const denil::Layout& l, const denil::Channel& c, double head, double exit_floor);
 
 /// The thickness of a wall between pools, m.
 inline constexpr double wall = 0.2;

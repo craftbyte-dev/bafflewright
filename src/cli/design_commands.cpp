@@ -125,14 +125,7 @@ int vslot_command(Args& args, Streams& io) {
     double headwater = f.site.headwater(r.head_most_at);
     design::SlotPass p = design::vertical_slot(n, r.head_most, headwater);
     if (as_ini) {
-        io.out << "[pass]\n"
-               << "type = vertical-slot\n"
-               << "slots = " << p.slots << "\n"
-               << "slot = " << text::fixed(p.slot, 2) << "\n"
-               << "pool_length = " << text::fixed(p.pool_length, 2) << "\n"
-               << "pool_width = " << text::fixed(p.pool_width, 2) << "\n"
-               << "exit_floor = " << text::fixed(p.exit_floor, 3) << "\n"
-               << "entrance_floor = " << text::fixed(p.entrance_floor, 3) << "\n";
+        io.out << pass::section(design::as_pass(p));
         return ok;
     }
     if (as_json) {
@@ -502,15 +495,7 @@ int weirs_command(Args& args, Streams& io) {
     const needs::Needs& n = b.needs;
     design::WeirPass p = design::pool_weir(n, r.head_most, f.site.headwater(r.head_most_at));
     if (as_ini) {
-        io.out << "[pass]\n"
-               << "type = pool-weir\n"
-               << "slots = " << p.weirs << "\n"
-               << "slot = " << text::fixed(p.notch, 2) << "\n"
-               << "pool_length = " << text::fixed(p.pool_length, 2) << "\n"
-               << "pool_width = " << text::fixed(p.pool_width, 2) << "\n"
-               << "pool_depth = " << text::fixed(p.pool_depth, 2) << "\n"
-               << "exit_floor = " << text::fixed(p.exit_crest, 3) << "\n"
-               << "entrance_floor = " << text::fixed(p.entrance_crest, 3) << "\n";
+        io.out << pass::section(design::as_pass(p));
         return ok;
     }
     if (as_json) {

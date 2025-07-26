@@ -81,13 +81,7 @@ int denil_command(Args& args, Streams& io) {
     }
     denil::Layout l = denil::lay_out(c, *head, fish, temperature);
     if (as_ini) {
-        io.out << "[pass]\n"
-               << "type = denil\n"
-               << "slope = " << text::fixed(100 * slope, 1) << "%\n"
-               << "opening = " << text::fixed(c.opening, 2) << "\n"
-               << "flights = " << l.flights << "\n"
-               << "exit_floor = " << text::fixed(*exit_floor, 3) << "\n"
-               << "entrance_floor = " << text::fixed(*exit_floor - *head, 3) << "\n";
+        io.out << pass::section(design::as_pass(l, c, *head, *exit_floor));
         return ok;
     }
     text::Table t({"fish", "reaches m", "flight"});

@@ -134,3 +134,19 @@ TEST_CASE("a Denil pass read from its section") {
                        "entrance_floor = 11\n"),
                ContainsSubstring("flights is a whole number"));
 }
+
+TEST_CASE("every kind of pass written as a section and read back") {
+    for (const char* text :
+         {"[pass]\ntype = vertical-slot\nslots = 11\nslot = 0.30\npool_length = 3.00\n"
+          "pool_width = 2.40\nexit_floor = 12.500\nentrance_floor = 10.500\n",
+          "[pass]\ntype = pool-weir\nslots = 6\nslot = 0.40\npool_length = 2.50\n"
+          "pool_width = 2.00\npool_depth = 1.20\nexit_floor = 12.500\nentrance_floor = 11.750\n",
+          "[pass]\ntype = bypass\nbed = 1.20\nsides = 1.50\nslope = 1:80\nroughness = 0.0360\n"
+          "exit_floor = 12.600\nentrance_floor = 10.600\n",
+          "[pass]\ntype = denil\nslope = 16.7%\nopening = 0.45\nflights = 2\n"
+          "exit_floor = 84.225\nentrance_floor = 82.444\n"}) {
+        INFO(text);
+        ps::Pass p = read(text);
+        CHECK(ps::section(p) == text);
+    }
+}

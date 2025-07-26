@@ -73,6 +73,9 @@ const char* type_name(Type t);
 /// read, or makes no pass: fewer than two slots, an exit below the entrance.
 Pass read(const ini::Section& s);
 
+/// A pass written as a site file's [pass] section, which `read` reads back.
+std::string section(const Pass& p);
+
 /// The pass a site file gives; an InputError when it has no [pass] section.
 Pass of(const site::File& f);
 

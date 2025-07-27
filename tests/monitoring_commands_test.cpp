@@ -121,3 +121,17 @@ TEST_CASE("tags gives the hours of the day fish move") {
     CHECK_THAT(run({"tags", example("mill-brook-tags.csv"), "--hours", "--json"}).out,
                ContainsSubstring("\"night_share\": "));
 }
+
+TEST_CASE("counts gives the busiest days, and lock takes its busiest day from them") {
+    Ran r = run({"counts", example("mill-brook-counts.csv"), "--busiest", "3"});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("day         fish up\n"));
+    CHECK(std::count(r.out.begin(), r.out.end(), '\n') == 4);
+    CHECK_THAT(run({"counts", example("mill-brook-counts.csv"), "--busiest", "2", "--json"}).out,
+               ContainsSubstring("\"up\": "));
+    Ran lock = run({"lock", "--head", "6", "--counts", example("mill-brook-counts.csv")});
+    CHECK(lock.code == bw::cli::ok);
+    CHECK_THAT(lock.out, ContainsSubstring("busiest day  "));
+    CHECK(run({"lock", "--head", "6", "--counts", example("mill-brook-counts.csv"), "--peak", "3"})
+              .code == bw::cli::usage);
+}

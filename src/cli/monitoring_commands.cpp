@@ -193,6 +193,7 @@ int counts_command(Args& args, Streams& io) {
     auto record_path = args.option("flows");
     auto spates_path = args.option("spates");
     auto svg_path = args.option("svg");
+    auto busy = args.whole("busiest", 1, 365);
     std::vector<std::string> words = args.finish(1, 1, "the counts");
     if (record_path && spates_path) {
         throw UsageError("give --flows or --spates, not both");
@@ -200,6 +201,25 @@ int counts_command(Args& args, Streams& io) {
     std::vector<const species::Species*> fish =
         chosen.value_or(std::vector<const species::Species*>{});
     std::vector<counts::Count> counted = counts::load(words[0]);
+    if (busy) {
+        text::Table t({"day", "fish up"});
+        json::Value list = json::Value::array();
+        for (const auto& [day, n] :
+             counts::busiest(counted, fish, static_cast<std::size_t>(*busy))) {
+            t.row({day.str(), std::to_string(n)});
+            json::Value v = json::Value::object();
+            v.put("day", day.str()).put("up", n);
+            list.add(v);
+        }
+        if (as_json) {
+            json::Value v = document("busiest");
+            v.put("days", list);
+            io.out << v.str();
+            return ok;
+        }
+        io.out << t.str();
+        return ok;
+    }
     if (record_path) {
         return flow_bands(counted, fish, flows::load(*record_path), as_json, as_csv, io);
     }

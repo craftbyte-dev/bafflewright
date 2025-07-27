@@ -76,6 +76,12 @@ struct Band {
 std::vector<Band> by_flow(const std::vector<Count>& counts, const species::Species& fish,
                           const flows::Record& record);
 
+/// The busiest days at a counter, all fish together or those named, most first: a day and its
+/// fish up. At most `most` of them.
+std::vector<std::pair<date::Date, int>> busiest(const std::vector<Count>& counts,
+                                                const std::vector<const species::Species*>& fish,
+                                                std::size_t most);
+
 /// How much of a fish's runs went up on spates: the fish and the days of the runs' seasons, each
 /// year from its first fish to its last, and those of them in a spate of the flow record.
 struct OnSpates {

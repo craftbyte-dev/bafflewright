@@ -4,6 +4,7 @@
 #include <string>
 
 #include "bafflewright/bypass.hpp"
+#include "bafflewright/counts.hpp"
 #include "bafflewright/culvert.hpp"
 #include "bafflewright/denil.hpp"
 #include "bafflewright/design.hpp"
@@ -407,7 +408,18 @@ int lock_command(Args& args, Streams& io) {
     double exit = args.quantity("exit", Kind::time).value_or(900);
     double density = args.number("density").value_or(2);
     auto peak = args.number("peak");
+    auto counts_path = args.option("counts");
     args.finish(0, 0);
+    if (counts_path) {
+        if (peak) {
+            throw UsageError("give --peak or --counts, not both");
+        }
+        auto days = counts::busiest(counts::load(*counts_path), {}, 1);
+        if (days.empty()) {
+            throw InputError("the counts hold no fish going up");
+        }
+        peak = days.front().second;
+    }
     lock::Chamber c{area, depth, head, valve};
     lock::Cycle cy = lock::cycle(c, attract, exit);
     double lifts = lock::capacity(c, cy, density);

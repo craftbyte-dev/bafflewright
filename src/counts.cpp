@@ -191,6 +191,30 @@ std::vector<Band> by_flow(const std::vector<Count>& counts, const species::Speci
     return out;
 }
 
+std::vector<std::pair<date::Date, int>> busiest(const std::vector<Count>& counts,
+                                                const std::vector<const species::Species*>& fish,
+                                                std::size_t most) {
+    std::map<long, int> by_day;
+    for (const Count& c : counts) {
+        if (fish.empty() || std::find(fish.begin(), fish.end(), c.fish) != fish.end()) {
+            by_day[c.date.serial()] += c.up;
+        }
+    }
+    std::vector<std::pair<date::Date, int>> out;
+    for (const auto& [serial, n] : by_day) {
+        if (n > 0) {
+            out.emplace_back(date::from_serial(serial), n);
+        }
+    }
+    // most fish first, and of days alike the earlier
+    std::stable_sort(out.begin(), out.end(),
+                     [](const auto& a, const auto& b) { return a.second > b.second; });
+    if (out.size() > most) {
+        out.resize(most);
+    }
+    return out;
+}
+
 double OnSpates::lift() const {
     if (fish == 0 || days == 0 || spate_days == 0) {
         return 0;

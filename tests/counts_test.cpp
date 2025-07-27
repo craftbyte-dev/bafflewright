@@ -155,3 +155,22 @@ TEST_CASE("the fish that went up on spates") {
     CHECK(ct::OnSpates{0, 0, 5, 1}.lift() == 0);
     CHECK_THROWS_AS(ct::on_spates(c, bw::species::find("eel"), record), bw::InputError);
 }
+
+TEST_CASE("the busiest days at a counter") {
+    const auto* salmon = &bw::species::find("salmon");
+    const auto* trout = &bw::species::find("sea-trout");
+    std::vector<ct::Count> c{{{2024, 9, 1}, salmon, 4, 0},
+                             {{2024, 9, 1}, trout, 3, 0},
+                             {{2024, 9, 2}, salmon, 6, 0},
+                             {{2024, 9, 3}, trout, 6, 0},
+                             {{2024, 9, 4}, salmon, 0, 2}};
+    auto all = ct::busiest(c, {}, 10);
+    REQUIRE(all.size() == 3);
+    CHECK(all[0].first == bw::date::Date{2024, 9, 1});
+    CHECK(all[0].second == 7);
+    // of two days alike, the earlier first
+    CHECK(all[1].first == bw::date::Date{2024, 9, 2});
+    auto salmon_only = ct::busiest(c, {salmon}, 1);
+    REQUIRE(salmon_only.size() == 1);
+    CHECK(salmon_only[0].second == 6);
+}

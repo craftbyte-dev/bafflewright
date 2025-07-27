@@ -126,7 +126,8 @@ constexpr std::array<Command, 42> commands{{
      "--stone prices a bypass's stone lining a cubic metre, 85 unless given.",
      cost_command},
     {"counts", "the runs a fish counter saw: how many fish went up each year, and when",
-     "COUNTS [--flows RECORD | --spates RECORD] [--fish LIST] [--svg FILE] [--csv] [--json]",
+     "COUNTS [--flows RECORD | --spates RECORD | --busiest N] [--fish LIST] [--svg FILE] [--csv] "
+     "[--json]",
      "Reads a fish counter's daily counts, a date, a species and the fish that went up and came\n"
      "down, and gives each fish's run in each year: the fish up and down, the first and last up, "
      "the\n"
@@ -139,7 +140,8 @@ constexpr std::array<Command, 42> commands{{
      "--spates, a flow record, gives instead the share of each fish's run that went up on spates\n"
      "beside the share of the days that were spates; --svg draws each run as the share of it gone "
      "up\n"
-     "by each day of its year.",
+     "by each day of its year.\n"
+     "--busiest gives instead the N busiest days, all the fish named together.",
      counts_command},
     {"culvert", "each fish's way through a road culvert at a flow",
      "--length LENGTH --span LENGTH (--flow FLOW | --flows RECORD) [--share PCT] [--slope SLOPE] "
@@ -219,7 +221,7 @@ constexpr std::array<Command, 42> commands{{
      leap_command},
     {"lock", "a fish lock's cycle and the fish it lifts in a day",
      "--head LENGTH [--area AREA] [--depth LENGTH] [--valve AREA] [--attract TIME] [--exit TIME] "
-     "[--density N] [--peak N] [--json]",
+     "[--density N] [--peak N | --counts COUNTS] [--json]",
      "Works out a fish lock lifting fish --head from the water below a dam to the water above: a\n"
      "chamber of --area, 20 m2 unless given, with --depth of water when empty, 1.5 m, filled and\n"
      "emptied through a valve of --valve, 0.25 m2, under a falling head. Its cycle stands open\n"
@@ -227,7 +229,8 @@ constexpr std::array<Command, 42> commands{{
      "the\n"
      "cycles a day and the fish it lifts at --density fish to the cubic metre, 2; with --peak, "
      "the\n"
-     "busiest day's fish, exits 3 when it lifts fewer.",
+     "busiest day's fish, exits 3 when it lifts fewer.\n"
+     "--counts takes the busiest day from a fish counter's record.",
      lock_command},
     {"lowflow",
      "a river's low flows: its driest spells each year and the share of its flow from the ground",

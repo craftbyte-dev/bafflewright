@@ -114,6 +114,7 @@ jobs:
           $bin convert 2 --kind speed --json > out/convert.json
           $bin species
           $bin species --group rheophilic
+          $bin species --speeds --temperature 6
           $bin species salmon --temperature 6
           $bin species eel --json > out/species.json
           $bin swim salmon

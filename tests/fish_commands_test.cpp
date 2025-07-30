@@ -101,3 +101,15 @@ TEST_CASE("reach gives the fastest water over runs from a metre to two hundred")
     CHECK_THAT(svg, ContainsSubstring(">15 C</text>"));
     CHECK(run({"reach", "salmon", "--curve", "--water", "2"}).code == bw::cli::usage);
 }
+
+TEST_CASE("species gives every fish's speeds in the water") {
+    Ran r = run({"species", "--speeds", "--temperature", "6"});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("In water at 6 C:\n\nkey "));
+    CHECK_THAT(r.out, ContainsSubstring("\nallis-shad "));
+    CHECK_THAT(r.out, ContainsSubstring("\nbrook-lamprey "));
+    Ran shad = run({"species", "--speeds", "--group", "shad", "--json"});
+    CHECK_THAT(shad.out, ContainsSubstring("\"key\": \"twaite-shad\""));
+    CHECK_THAT(shad.out, ContainsSubstring("\"key\": \"allis-shad\""));
+    CHECK(shad.out.find("salmon") == std::string::npos);
+}

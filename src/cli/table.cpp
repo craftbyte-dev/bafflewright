@@ -402,14 +402,17 @@ constexpr std::array<Command, 42> commands{{
      "month and each year. --fish keeps the spates that rose in the months those fish run.",
      spates_command},
     {"species", "the fish a pass is built for, or one of them in full",
-     "[FISH] [--group GROUP] [--month MONTH] [--temperature TEMP] [--csv] [--json]",
+     "[FISH] [--group GROUP] [--month MONTH] [--speeds] [--temperature TEMP] [--csv] [--json]",
      "With no fish, lists every fish the program knows: its design length, the step between\n"
      "pools it climbs and the power a pool may take in for it, and the months it migrates. "
      "--group\n"
      "keeps one guild, as salmonid or rheophilic, and --month the fish that run in a month, 1 to "
      "12.\n"
      "With a fish, gives it in full with its burst and cruising speeds in water at --temperature,\n"
-     "10 C unless given.",
+     "10 C unless given.\n"
+     "--speeds gives instead each fish's burst and cruising speed in water at --temperature, and "
+     "how\n"
+     "long it holds half its burst.",
      species_command},
     {"swim", "a fish's burst, its cruising speed and how long it holds each speed between",
      "FISH [--length LENGTH] [--temperature TEMP] [--steps N] [--json]",

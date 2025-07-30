@@ -102,7 +102,7 @@ TEST_CASE("species lists the fish and gives one in full") {
     CHECK_THAT(all.out, StartsWith("key "));
     CHECK_THAT(all.out, ContainsSubstring("river-lamprey  river lamprey"));
     Ran shad = run({"species", "--group", "shad"});
-    CHECK(std::count(shad.out.begin(), shad.out.end(), '\n') == 2);
+    CHECK(std::count(shad.out.begin(), shad.out.end(), '\n') == 3);
     Ran winter = run({"species", "--month", "1"});
     CHECK_THAT(winter.out, ContainsSubstring("river-lamprey"));
     CHECK(winter.out.find("barbel") == std::string::npos);

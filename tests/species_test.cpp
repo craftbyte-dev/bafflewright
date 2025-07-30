@@ -30,7 +30,7 @@ TEST_CASE("every fish has a key of its own and figures a pass can be built on") 
             CHECK(s.mode == sp::Mode::subcarangiform);
         }
     }
-    CHECK(sp::all().size() == 17);
+    CHECK(sp::all().size() == 21);
 }
 
 TEST_CASE("a fish found by its key, and a near miss named") {
@@ -69,4 +69,29 @@ TEST_CASE("groups and modes have names") {
     CHECK(std::string(sp::group_name(sp::Group::limnophilic)) == "limnophilic");
     CHECK(std::string(sp::mode_name(sp::find("eel").mode)) == "anguilliform");
     CHECK(std::string(sp::mode_name(sp::find("chub").mode)) == "subcarangiform");
+}
+
+TEST_CASE("the shads, the smelt, the flounder and the brook lamprey") {
+    CHECK(sp::find("allis-shad").group == sp::Group::shad);
+    CHECK(sp::find("allis-shad").length > sp::find("twaite-shad").length);
+    CHECK(sp::find("brook-lamprey").mode == sp::Mode::anguilliform);
+    CHECK_FALSE(sp::find("brook-lamprey").leaps);
+    CHECK(sp::migrates(sp::find("smelt"), 2));
+    CHECK_FALSE(sp::migrates(sp::find("smelt"), 9));
+    // a flatfish is deep for its length, and swims low over the bed
+    CHECK(sp::find("flounder").height > 0.35);
+    CHECK(sp::months(sp::find("flounder").months) == "Mar to Jul");
+    CHECK_THROWS_WITH(sp::find("alis-shad"), ContainsSubstring("did you mean allis-shad?"));
+}
+
+TEST_CASE("every group has a fish") {
+    for (sp::Group g : {sp::Group::salmonid, sp::Group::rheophilic, sp::Group::limnophilic,
+                        sp::Group::eel, sp::Group::lamprey, sp::Group::shad, sp::Group::small}) {
+        bool found = false;
+        for (const sp::Species& s : sp::all()) {
+            found = found || s.group == g;
+        }
+        INFO(sp::group_name(g));
+        CHECK(found);
+    }
 }

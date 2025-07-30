@@ -129,6 +129,7 @@ int convert_command(Args& args, Streams& io) {
 int species_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     bool as_csv = args.flag("csv");
+    bool speeds = args.flag("speeds");
     auto group = args.option("group");
     auto month = args.whole("month", 1, 12);
     double temperature = temperature_option(args);
@@ -176,6 +177,36 @@ int species_command(Args& args, Streams& io) {
                                         text::fixed(temperature, 0) + " C"},
                           {"cruising", units::show(cruise, units::Kind::speed)},
                       });
+        return ok;
+    }
+    if (speeds) {
+        // each fish's burst and cruising speed in the water, and how long it holds half its burst
+        text::Table t({"key", "length m", "burst m/s", "cruising m/s", "holds half its burst"});
+        json::Value list = json::Value::array();
+        for (const species::Species& s : species::all()) {
+            if ((group && text::lower(*group) != species::group_name(s.group)) ||
+                (month && !species::migrates(s, *month))) {
+                continue;
+            }
+            double burst = swim::burst_speed(s, temperature);
+            double cruise = swim::cruising_speed(s);
+            double half = swim::endurance(s, std::max(burst / 2, cruise * 1.0001));
+            t.row({std::string(s.key), text::fixed(s.length, 2), text::fixed(burst, 2),
+                   text::fixed(cruise, 2), units::duration(half)});
+            json::Value r = json::Value::object();
+            r.put("key", std::string(s.key))
+                .put("burst_m_per_s", burst)
+                .put("cruising_m_per_s", cruise)
+                .put("half_burst_endurance_s", half);
+            list.add(r);
+        }
+        if (as_json) {
+            json::Value v = document("speeds");
+            v.put("temperature_c", temperature).put("species", list);
+            io.out << v.str();
+            return ok;
+        }
+        io.out << "In water at " << text::fixed(temperature, 0) << " C:\n\n" << t.str();
         return ok;
     }
     text::Table t({"key", "fish", "group", "length m", "step m", "W/m3", "migrates"});

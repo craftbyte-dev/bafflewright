@@ -31,7 +31,7 @@ using enum Mode;
 // water fish, the shads and the small fish of the bed. Endurance is the sprint mode of fatigue
 // curves, fitted for each guild through two points: the cruising speed it holds for 200 minutes
 // and the speed it holds for ten seconds, eels and lampreys the weakest for their length.
-constexpr std::array<Species, 17> table{{
+constexpr std::array<Species, 21> table{{
     {"salmon", "Atlantic salmon", "Salmo salar", salmonid, 0.90, 0.22, 0.11, subcarangiform, true,
      0.20, 200, 11.75, -1.18, apr | may | jun | jul | aug | sep | oct | nov | dec},
     {"sea-trout", "sea trout", "Salmo trutta", salmonid, 0.65, 0.22, 0.11, subcarangiform, true,
@@ -64,6 +64,14 @@ constexpr std::array<Species, 17> table{{
      false, 0.15, 150, 11.97, -2.15, apr | may | jun},
     {"twaite-shad", "twaite shad", "Alosa fallax", shad, 0.40, 0.26, 0.10, subcarangiform, false,
      0.10, 100, 12.23, -1.42, apr | may | jun},
+    {"allis-shad", "allis shad", "Alosa alosa", shad, 0.60, 0.25, 0.10, subcarangiform, false, 0.10,
+     100, 12.23, -1.42, apr | may | jun},
+    {"smelt", "smelt", "Osmerus eperlanus", small, 0.20, 0.15, 0.08, subcarangiform, false, 0.08,
+     100, 11.75, -2.36, feb | mar | apr},
+    {"flounder", "flounder", "Platichthys flesus", small, 0.30, 0.40, 0.08, subcarangiform, false,
+     0.08, 100, 11.75, -2.36, mar | apr | may | jun | jul},
+    {"brook-lamprey", "brook lamprey", "Lampetra planeri", lamprey, 0.18, 0.08, 0.08, anguilliform,
+     false, 0.08, 100, 11.97, -2.15, mar | apr | may},
     {"bullhead", "bullhead", "Cottus gobio", small, 0.10, 0.18, 0.16, subcarangiform, false, 0.05,
      100, 11.75, -2.36, mar | apr | may},
 }};

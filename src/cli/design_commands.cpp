@@ -71,6 +71,14 @@ std::string section_svg(const std::string& name, const pass::Pass& p, const prof
 
 }  // namespace
 
+flows::Record site_record(const site::File& f) {
+    if (f.site.flows_path.empty()) {
+        throw InputError((f.path.empty() ? std::string("the site file") : f.path) +
+                         " names no flow record, and the river's days are not known without one");
+    }
+    return flows::load(f.site.flows_path);
+}
+
 temperature::Record site_water(const site::File& f) {
     return f.site.temperatures_path.empty() ? temperature::Record()
                                             : temperature::load(f.site.temperatures_path);
@@ -78,12 +86,7 @@ temperature::Record site_water(const site::File& f) {
 
 design::Range site_range(const site::File& f, const std::vector<const species::Species*>& fish,
                          double low, double high) {
-    if (f.site.flows_path.empty()) {
-        throw InputError(
-            "the site file names no flow record, so the flows a pass must work over "
-            "are not known");
-    }
-    flows::Record record = flows::load(f.site.flows_path);
+    flows::Record record = site_record(f);
     return design::operating_range(f.site, record, species::months_of(fish), low, high);
 }
 
@@ -183,10 +186,7 @@ namespace {
 // the pass's figures at the flows the river is above on 95 to 5 per cent of its days
 int profile_range(const site::File& f, bool as_json, bool as_csv, Streams& io) {
     pass::Pass p = pass::of(f);
-    if (f.site.flows_path.empty()) {
-        throw InputError("the site file names no flow record, so its range is not known");
-    }
-    flows::Record record = flows::load(f.site.flows_path);
+    flows::Record record = site_record(f);
     needs::Needs n = needs::of(f.site.fish);
     constexpr std::array<double, 9> shares{0.95, 0.90, 0.80, 0.70, 0.50, 0.30, 0.20, 0.10, 0.05};
     text::Table t(
@@ -384,10 +384,7 @@ int assess_command(Args& args, Streams& io) {
     }
     site::File f = site::load(words[0]);
     pass::Pass p = pass::of(f);
-    if (f.site.flows_path.empty()) {
-        throw InputError("the site file names no flow record, so the days are not known");
-    }
-    flows::Record record = flows::load(f.site.flows_path).scaled(scale, low_scale);
+    flows::Record record = site_record(f).scaled(scale, low_scale);
     auto seasons = assess::season(f.site, p, record, attraction, site_water(f));
     if (svg_path) {
         // for each fish, the share of its days the pass works and draws it, side by side
@@ -558,10 +555,7 @@ int attraction_command(Args& args, Streams& io) {
     std::vector<std::string> words = args.finish(1, 1, "the site file");
     site::File f = site::load(words[0]);
     pass::Pass p = pass::of(f);
-    if (f.site.flows_path.empty()) {
-        throw InputError("the site file names no flow record, so the river's flows are not known");
-    }
-    flows::Record record = flows::load(f.site.flows_path);
+    flows::Record record = site_record(f);
     flows::Record season = record.months(species::months_of(f.site.fish));
     if (svg_path) {
         // the pass's share of the river from the season's least flow to its most
@@ -733,10 +727,7 @@ int months_command(Args& args, Streams& io) {
     std::vector<std::string> words = args.finish(1, 1, "the site file");
     site::File f = site::load(words[0]);
     pass::Pass p = pass::of(f);
-    if (f.site.flows_path.empty()) {
-        throw InputError("the site file names no flow record, so its months are not known");
-    }
-    flows::Record record = flows::load(f.site.flows_path);
+    flows::Record record = site_record(f);
     temperature::Record water = site_water(f);
     constexpr std::array<const char*, 12> names{"Jan", "Feb", "Mar", "Apr", "May", "Jun",
                                                 "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
@@ -802,10 +793,7 @@ int sensitivity_command(Args& args, Streams& io) {
     }
     site::File f = site::load(words[0]);
     pass::Pass p = pass::of(f);
-    if (f.site.flows_path.empty()) {
-        throw InputError("the site file names no flow record, so its days are not known");
-    }
-    flows::Record record = flows::load(f.site.flows_path);
+    flows::Record record = site_record(f);
     temperature::Record water = site_water(f);
     double base = mean_working(f.site, p, record, water);
     // each input a site file gives on a guess, taken down and up by the share

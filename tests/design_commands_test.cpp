@@ -1,4 +1,6 @@
 #include <algorithm>
+#include <cstdio>
+#include <fstream>
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
@@ -261,4 +263,22 @@ TEST_CASE("assess draws each fish's days, and cost prices stone as asked") {
     Ran dear = run({"cost", example("lowmoor.ini"), "--stone", "200", "--csv"});
     CHECK_THAT(dear.out, ContainsSubstring("\nstone,"));
     CHECK_THAT(dear.out, ContainsSubstring(",200,"));
+}
+
+TEST_CASE("a command that works over the river's days needs a flow record") {
+    std::string path = "no-flows-test.ini";
+    {
+        std::ofstream out(path);
+        out << "[site]\ncrest = 12.9\nweir_width = 18\ntail_datum = 10.1\ntail_a = 6.5\n"
+               "tail_b = 1.6\n\n[pass]\nslots = 20\nslot = 0.3\npool_length = 3\n"
+               "pool_width = 2.4\nexit_floor = 12.495\nentrance_floor = 10.033\n";
+    }
+    for (const char* command : {"assess", "months", "attraction", "cost", "vslot", "sensitivity"}) {
+        Ran r = run({command, path});
+        INFO(command);
+        CHECK(r.code == bw::cli::failed);
+        CHECK_THAT(r.err, ContainsSubstring("no-flows-test.ini names no flow record"));
+    }
+    CHECK(run({"profile", path, "--flow", "4"}).code == bw::cli::ok);
+    std::remove(path.c_str());
 }

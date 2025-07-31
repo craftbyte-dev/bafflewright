@@ -13,6 +13,7 @@
 #include "args.hpp"
 #include "bafflewright/cli.hpp"
 #include "bafflewright/design.hpp"
+#include "bafflewright/flows.hpp"
 #include "bafflewright/json.hpp"
 #include "bafflewright/site.hpp"
 #include "bafflewright/species.hpp"
@@ -73,6 +74,10 @@ double slope_option(Args& args, double fallback);
 /// InputError when it names none.
 design::Range site_range(const site::File& f, const std::vector<const species::Species*>& fish,
                          double low, double high);
+
+/// The flow record a site file names; an InputError when it names none, as a command that works
+/// over the river's days cannot work without one.
+flows::Record site_record(const site::File& f);
 
 /// The daily water temperatures a site file names, or none.
 temperature::Record site_water(const site::File& f);

@@ -136,10 +136,7 @@ int report_command(Args& args, Streams& io) {
     std::vector<std::string> words = args.finish(1, 1, "the site file");
     site::File f = site::load(words[0]);
     pass::Pass p = pass::of(f);
-    if (f.site.flows_path.empty()) {
-        throw InputError("a report needs the site file to name a flow record");
-    }
-    flows::Record record = flows::load(f.site.flows_path);
+    flows::Record record = site_record(f);
     const site::Site& s = f.site;
     needs::Needs n = needs::of(s.fish);
     design::Range r = design::operating_range(s, record, species::months_of(s.fish));
@@ -255,10 +252,7 @@ int compare_command(Args& args, Streams& io) {
     for (const std::string& path : words) {
         site::File f = site::load(path);
         pass::Pass p = pass::of(f);
-        if (f.site.flows_path.empty()) {
-            throw InputError(path + " names no flow record, so its pass cannot be compared");
-        }
-        flows::Record record = flows::load(f.site.flows_path);
+        flows::Record record = site_record(f);
         double median = record.exceeded(0.5);
         profile::Profile pr = profile::at(f.site, p, median);
         // the mean over the fish of the share of their days the pass works
@@ -311,10 +305,7 @@ int choose_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     std::vector<std::string> words = args.finish(1, 1, "the site file");
     site::File f = site::load(words[0]);
-    if (f.site.flows_path.empty()) {
-        throw InputError("the site file names no flow record, so no pass can be sized for it");
-    }
-    flows::Record record = flows::load(f.site.flows_path);
+    flows::Record record = site_record(f);
     design::Range r = design::operating_range(f.site, record, species::months_of(f.site.fish));
     needs::Needs n = needs::of(f.site.fish);
     double headwater = f.site.headwater(r.head_most_at);

@@ -135,3 +135,15 @@ TEST_CASE("counts gives the busiest days, and lock takes its busiest day from th
     CHECK(run({"lock", "--head", "6", "--counts", example("mill-brook-counts.csv"), "--peak", "3"})
               .code == bw::cli::usage);
 }
+
+TEST_CASE("counts by the water's temperature") {
+    Ran r = run({"counts", example("mill-brook-counts.csv"), "--temperatures",
+                 example("mill-brook-temperatures.csv")});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("fish       water C   fish up"));
+    CHECK_THAT(r.out, ContainsSubstring("\nsalmon     "));
+    CHECK_THAT(run({"counts", example("mill-brook-counts.csv"), "--temperatures",
+                    example("mill-brook-temperatures.csv"), "--fish", "sea-trout", "--json"})
+                   .out,
+               ContainsSubstring("\"from_c\": "));
+}

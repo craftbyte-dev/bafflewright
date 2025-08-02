@@ -8,6 +8,7 @@
 #include "bafflewright/flows.hpp"
 #include "bafflewright/svg.hpp"
 #include "bafflewright/telemetry.hpp"
+#include "bafflewright/temperature.hpp"
 #include "bafflewright/text.hpp"
 #include "commands.hpp"
 
@@ -194,6 +195,7 @@ int counts_command(Args& args, Streams& io) {
     auto spates_path = args.option("spates");
     auto svg_path = args.option("svg");
     auto busy = args.whole("busiest", 1, 365);
+    auto temperatures = args.option("temperatures");
     std::vector<std::string> words = args.finish(1, 1, "the counts");
     if (record_path && spates_path) {
         throw UsageError("give --flows or --spates, not both");
@@ -201,6 +203,37 @@ int counts_command(Args& args, Streams& io) {
     std::vector<const species::Species*> fish =
         chosen.value_or(std::vector<const species::Species*>{});
     std::vector<counts::Count> counted = counts::load(words[0]);
+    if (temperatures) {
+        temperature::Record water = temperature::load(*temperatures);
+        std::vector<const species::Species*> list = fish;
+        if (list.empty()) {
+            for (const counts::Run& r : counts::runs(counted)) {
+                if (std::find(list.begin(), list.end(), r.fish) == list.end()) {
+                    list.push_back(r.fish);
+                }
+            }
+        }
+        text::Table t({"fish", "water C", "fish up", ""});
+        json::Value out = json::Value::array();
+        for (const species::Species* f : list) {
+            for (const auto& [from, n] : counts::by_temperature(counted, *f, water)) {
+                t.row({std::string(f->key),
+                       text::fixed(from, 0) + " to " + text::fixed(from + 2, 0), std::to_string(n),
+                       std::string(static_cast<std::size_t>(n / 5), '#')});
+                json::Value v = json::Value::object();
+                v.put("fish", std::string(f->key)).put("from_c", from).put("up", n);
+                out.add(v);
+            }
+        }
+        if (as_json) {
+            json::Value v = document("counts-by-temperature");
+            v.put("bands", out);
+            io.out << v.str();
+            return ok;
+        }
+        io.out << t.str();
+        return ok;
+    }
     if (busy) {
         text::Table t({"day", "fish up"});
         json::Value list = json::Value::array();

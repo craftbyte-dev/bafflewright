@@ -8,6 +8,7 @@
 #include "bafflewright/date.hpp"
 #include "bafflewright/flows.hpp"
 #include "bafflewright/species.hpp"
+#include "bafflewright/temperature.hpp"
 
 namespace bw::counts {
 
@@ -81,6 +82,12 @@ std::vector<Band> by_flow(const std::vector<Count>& counts, const species::Speci
 std::vector<std::pair<date::Date, int>> busiest(const std::vector<Count>& counts,
                                                 const std::vector<const species::Species*>& fish,
                                                 std::size_t most);
+
+/// The fish that went up in each band of the water's temperature, two degrees wide from 0 C:
+/// the band's lower edge and its fish. Bands with none are left out.
+std::vector<std::pair<double, int>> by_temperature(const std::vector<Count>& counts,
+                                                   const species::Species& fish,
+                                                   const temperature::Record& water);
 
 /// How much of a fish's runs went up on spates: the fish and the days of the runs' seasons, each
 /// year from its first fish to its last, and those of them in a spate of the flow record.

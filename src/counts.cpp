@@ -215,6 +215,33 @@ std::vector<std::pair<date::Date, int>> busiest(const std::vector<Count>& counts
     return out;
 }
 
+std::vector<std::pair<double, int>> by_temperature(const std::vector<Count>& counts,
+                                                   const species::Species& fish,
+                                                   const temperature::Record& water) {
+    if (water.size() == 0) {
+        throw InputError("a temperature record holds at least one day");
+    }
+    std::map<int, int> bands;
+    for (const Count& c : counts) {
+        if (c.fish != &fish || c.up == 0) {
+            continue;
+        }
+        double t = water.on(c.date, std::nan(""));
+        if (std::isnan(t)) {
+            continue;
+        }
+        bands[static_cast<int>(std::floor(t / 2))] += c.up;
+    }
+    if (bands.empty()) {
+        throw InputError("no " + std::string(fish.key) + " went up on a day the record holds");
+    }
+    std::vector<std::pair<double, int>> out;
+    for (const auto& [band, n] : bands) {
+        out.emplace_back(2.0 * band, n);
+    }
+    return out;
+}
+
 double OnSpates::lift() const {
     if (fish == 0 || days == 0 || spate_days == 0) {
         return 0;

@@ -126,8 +126,8 @@ constexpr std::array<Command, 42> commands{{
      "--stone prices a bypass's stone lining a cubic metre, 85 unless given.",
      cost_command},
     {"counts", "the runs a fish counter saw: how many fish went up each year, and when",
-     "COUNTS [--flows RECORD | --spates RECORD | --busiest N] [--fish LIST] [--svg FILE] [--csv] "
-     "[--json]",
+     "COUNTS [--flows RECORD | --spates RECORD | --temperatures RECORD | --busiest N] [--fish "
+     "LIST] [--svg FILE] [--csv] [--json]",
      "Reads a fish counter's daily counts, a date, a species and the fish that went up and came\n"
      "down, and gives each fish's run in each year: the fish up and down, the first and last up, "
      "the\n"
@@ -141,7 +141,10 @@ constexpr std::array<Command, 42> commands{{
      "beside the share of the days that were spates; --svg draws each run as the share of it gone "
      "up\n"
      "by each day of its year.\n"
-     "--busiest gives instead the N busiest days, all the fish named together.",
+     "--busiest gives instead the N busiest days, all the fish named together.\n"
+     "--temperatures, a record of the water's daily temperatures, gives instead the fish that went "
+     "up\n"
+     "in each band of two degrees: the water each fish runs in.",
      counts_command},
     {"culvert", "each fish's way through a road culvert at a flow",
      "--length LENGTH --span LENGTH (--flow FLOW | --flows RECORD) [--share PCT] [--slope SLOPE] "

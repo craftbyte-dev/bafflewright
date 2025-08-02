@@ -203,6 +203,7 @@ jobs:
           $bin counts examples/mill-brook-counts.csv --spates examples/mill-brook-flows.csv
           $bin counts examples/mill-brook-counts.csv --svg out/runs.svg
           $bin counts examples/mill-brook-counts.csv --busiest 10
+          $bin counts examples/mill-brook-counts.csv --temperatures examples/mill-brook-temperatures.csv
           $bin lock --head 6 --counts examples/mill-brook-counts.csv
           $bin tags examples/mill-brook-tags.csv
           $bin tags examples/mill-brook-tags.csv --json > out/tags.json

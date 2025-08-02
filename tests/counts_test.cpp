@@ -174,3 +174,20 @@ TEST_CASE("the busiest days at a counter") {
     REQUIRE(salmon_only.size() == 1);
     CHECK(salmon_only[0].second == 6);
 }
+
+TEST_CASE("the fish that went up in each band of the water's temperature") {
+    const auto* salmon = &bw::species::find("salmon");
+    bw::temperature::Record water = bw::temperature::read(
+        bw::csv::parse("date,temperature\n2024-10-01,7.5\n2024-10-02,8.1\n2024-10-03,11\n"));
+    std::vector<ct::Count> c{{{2024, 10, 1}, salmon, 3, 0},
+                             {{2024, 10, 2}, salmon, 2, 0},
+                             {{2024, 10, 3}, salmon, 5, 0},
+                             {{2024, 12, 25}, salmon, 9, 0}};
+    auto bands = ct::by_temperature(c, *salmon, water);
+    REQUIRE(bands.size() == 3);
+    CHECK(bands[0] == std::make_pair(6.0, 3));
+    CHECK(bands[1] == std::make_pair(8.0, 2));
+    CHECK(bands[2] == std::make_pair(10.0, 5));
+    CHECK_THROWS_AS(ct::by_temperature(c, bw::species::find("eel"), water), bw::InputError);
+    CHECK_THROWS_AS(ct::by_temperature(c, *salmon, bw::temperature::Record()), bw::InputError);
+}

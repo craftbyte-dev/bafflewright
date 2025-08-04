@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdio>
+#include <map>
 #include <string>
 
 #include "bafflewright/counts.hpp"
@@ -15,6 +16,18 @@
 namespace bw::cli {
 namespace {
 
+// the fish a counter counted, in the order the program lists them
+std::vector<const species::Species*> counted_fish(const std::vector<counts::Count>& counted) {
+    std::vector<const species::Species*> out;
+    for (const species::Species& s : species::all()) {
+        if (std::any_of(counted.begin(), counted.end(),
+                        [&](const counts::Count& c) { return c.fish == &s; })) {
+            out.push_back(&s);
+        }
+    }
+    return out;
+}
+
 // a date as day and month, the year being the run's
 std::string day(const date::Date& d) {
     constexpr std::array<const char*, 12> months{"Jan", "Feb", "Mar", "Apr", "May", "Jun",
@@ -26,15 +39,7 @@ std::string day(const date::Date& d) {
 int flow_bands(const std::vector<counts::Count>& counted, std::vector<const species::Species*> fish,
                const flows::Record& record, bool as_json, bool as_csv, Streams& io) {
     if (fish.empty()) {
-        // the fish counted, in the order the program lists them
-        for (const species::Species& s : species::all()) {
-            for (const counts::Count& c : counted) {
-                if (c.fish == &s) {
-                    fish.push_back(&s);
-                    break;
-                }
-            }
-        }
+        fish = counted_fish(counted);
     }
     text::Table t({"fish", "band", "flow m3/s", "days", "fish up", "preference"});
     json::Value list = json::Value::array();
@@ -119,14 +124,7 @@ int spate_shares(const std::vector<counts::Count>& counted,
                  std::vector<const species::Species*> fish, const flows::Record& record,
                  bool as_json, Streams& io) {
     if (fish.empty()) {
-        for (const species::Species& s : species::all()) {
-            for (const counts::Count& c : counted) {
-                if (c.fish == &s) {
-                    fish.push_back(&s);
-                    break;
-                }
-            }
-        }
+        fish = counted_fish(counted);
     }
     text::Table t({"fish", "fish up", "on spates", "days", "spate days", "lift"});
     json::Value list = json::Value::array();
@@ -205,14 +203,7 @@ int counts_command(Args& args, Streams& io) {
     std::vector<counts::Count> counted = counts::load(words[0]);
     if (temperatures) {
         temperature::Record water = temperature::load(*temperatures);
-        std::vector<const species::Species*> list = fish;
-        if (list.empty()) {
-            for (const counts::Run& r : counts::runs(counted)) {
-                if (std::find(list.begin(), list.end(), r.fish) == list.end()) {
-                    list.push_back(r.fish);
-                }
-            }
-        }
+        std::vector<const species::Species*> list = fish.empty() ? counted_fish(counted) : fish;
         text::Table t({"fish", "water C", "fish up", ""});
         json::Value out = json::Value::array();
         for (const species::Species* f : list) {
@@ -319,6 +310,7 @@ int tags_command(Args& args, Streams& io) {
     bool survival = args.flag("survival");
     bool antennas = args.flag("antennas");
     bool hours = args.flag("hours");
+    auto record_path = args.option("flows");
     auto svg_path = args.option("svg");
     telemetry::Antennas a;
     a.approach = text::lower(args.option("approach").value_or(a.approach));
@@ -330,6 +322,57 @@ int tags_command(Args& args, Streams& io) {
     }
     std::vector<telemetry::Detection> detections = telemetry::load(words[0]);
     auto tracks = telemetry::tracks(detections, a);
+    if (record_path) {
+        // the flow the river ran at the day each fish entered and left the top
+        flows::Record record = flows::load(*record_path);
+        std::map<long, double> flow_on;
+        for (const flows::Day& d : record.days()) {
+            flow_on[d.date.serial()] = d.flow;
+        }
+        constexpr std::array<double, 5> edges{0.10, 0.30, 0.70, 0.95, 1.0};
+        std::array<int, 5> entered{};
+        std::array<int, 5> exited{};
+        auto band = [&](telemetry::Time t) -> int {
+            long day = static_cast<long>(t >= 0 ? t / 86400 : -((-t + 86399) / 86400));
+            auto at = flow_on.find(day);
+            if (at == flow_on.end()) {
+                return -1;
+            }
+            double share = record.exceedance(at->second);
+            for (std::size_t i = 0; i < edges.size(); ++i) {
+                if (share < edges[i]) {
+                    return static_cast<int>(i);
+                }
+            }
+            return static_cast<int>(edges.size() - 1);
+        };
+        for (const telemetry::Track& tr : tracks) {
+            if (tr.entered && band(*tr.entered) >= 0) {
+                ++entered[static_cast<std::size_t>(band(*tr.entered))];
+            }
+            if (tr.exited && band(*tr.exited) >= 0) {
+                ++exited[static_cast<std::size_t>(band(*tr.exited))];
+            }
+        }
+        constexpr std::array<const char*, 5> names{"Q0 to Q10", "Q10 to Q30", "Q30 to Q70",
+                                                   "Q70 to Q95", "Q95 to Q100"};
+        text::Table t({"flow", "entered", "left the top"});
+        json::Value list = json::Value::array();
+        for (std::size_t i = 0; i < names.size(); ++i) {
+            t.row({names[i], std::to_string(entered[i]), std::to_string(exited[i])});
+            json::Value v = json::Value::object();
+            v.put("band", names[i]).put("entered", entered[i]).put("exited", exited[i]);
+            list.add(v);
+        }
+        if (as_json) {
+            json::Value v = document("tags-by-flow");
+            v.put("record", record.name()).put("bands", list);
+            io.out << v.str();
+            return ok;
+        }
+        io.out << t.str();
+        return ok;
+    }
     if (hours) {
         telemetry::Hours h = telemetry::by_hour(tracks);
         text::Table t({"hour", "entered", "left the top", ""});

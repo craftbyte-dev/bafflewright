@@ -428,7 +428,7 @@ constexpr std::array<Command, 42> commands{{
      swim_command},
     {"tags", "how well tagged fish found the pass and got through it, and how long it took them",
      "DETECTIONS [--approach NAME] [--entrance NAME] [--exit NAME] [--survival] [--antennas] "
-     "[--hours] [--svg FILE] [--csv] [--json]",
+     "[--hours] [--flows RECORD] [--svg FILE] [--csv] [--json]",
      "Reads detections of tagged fish, a tag, an antenna and a time, and follows each tag past "
      "the\n"
      "antenna below the weir, the one in the pass's entrance and the one at its exit, named "
@@ -448,7 +448,10 @@ constexpr std::array<Command, 42> commands{{
      "them: of the tags an antenna further up saw, the share it saw too.\n"
      "--hours gives instead the fish that entered the pass and left its top in each hour of the "
      "day,\n"
-     "and the share that left it between dusk and dawn.",
+     "and the share that left it between dusk and dawn.\n"
+     "--flows, a flow record of the same days, gives instead the fish that entered and left the "
+     "top\n"
+     "in each band of the river's flows.",
      tags_command},
     {"units", "the units every kind of quantity may be written in", "[--json]",
      "Lists each kind of quantity the program reads, the unit a bare number is taken in, and\n"

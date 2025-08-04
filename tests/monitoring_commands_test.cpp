@@ -147,3 +147,15 @@ TEST_CASE("counts by the water's temperature") {
                    .out,
                ContainsSubstring("\"from_c\": "));
 }
+
+TEST_CASE("tags gives the flows tagged fish entered and left at") {
+    Ran r =
+        run({"tags", example("mill-brook-tags.csv"), "--flows", example("mill-brook-flows.csv")});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("flow         entered  left the top\nQ0 to Q10    "));
+    CHECK_THAT(r.out, ContainsSubstring("\nQ95 to Q100  "));
+    CHECK_THAT(run({"tags", example("mill-brook-tags.csv"), "--flows",
+                    example("mill-brook-flows.csv"), "--json"})
+                   .out,
+               ContainsSubstring("\"band\": \"Q30 to Q70\""));
+}

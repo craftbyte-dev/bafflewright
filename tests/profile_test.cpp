@@ -28,7 +28,8 @@ bw::pass::Pass eleven() {
             0,
             std::nullopt,
             std::nullopt,
-            1};
+            1,
+            0};
 }
 
 }  // namespace
@@ -105,7 +106,8 @@ bw::pass::Pass weirs() {
             1.0,
             std::nullopt,
             std::nullopt,
-            1};
+            1,
+            0};
 }
 
 }  // namespace

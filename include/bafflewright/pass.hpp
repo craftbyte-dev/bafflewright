@@ -40,6 +40,9 @@ struct Pass {
     /// two; its slots are its baffles.
     std::optional<denil::Channel> baffles;
     int flights;
+    /// The water an attraction channel lets out beside the entrance, m3/s: it draws fish to the
+    /// pass as the pass's own flow does, though no fish climbs it.
+    double attraction;
 
     /// The floor of the pool above slot k, k from 1.
     double floor(int k) const { return sill(k) - pool_depth; }

@@ -65,8 +65,8 @@ double Pass::length() const {
 namespace {
 
 Pass read_bypass(const ini::Section& s) {
-    s.only(
-        {"type", "bed", "sides", "slope", "stones", "roughness", "exit_floor", "entrance_floor"});
+    s.only({"type", "bed", "sides", "slope", "stones", "roughness", "exit_floor", "entrance_floor",
+            "attraction"});
     Pass p{};
     p.type = Type::bypass;
     p.slots = 2;
@@ -103,7 +103,7 @@ Pass read_bypass(const ini::Section& s) {
 }
 
 Pass read_denil(const ini::Section& s) {
-    s.only({"type", "slope", "opening", "flights", "exit_floor", "entrance_floor"});
+    s.only({"type", "slope", "opening", "flights", "exit_floor", "entrance_floor", "attraction"});
     Pass p{};
     p.type = Type::denil;
     denil::Channel c{};
@@ -140,17 +140,26 @@ Pass read_denil(const ini::Section& s) {
     return p;
 }
 
+Pass read_pools(const ini::Section& s);
+
 }  // namespace
 
 Pass read(const ini::Section& s) {
-    if (type_of(s) == Type::bypass) {
-        return read_bypass(s);
+    Pass p = type_of(s) == Type::bypass  ? read_bypass(s)
+             : type_of(s) == Type::denil ? read_denil(s)
+                                         : read_pools(s);
+    p.attraction = s.has("attraction") ? site::quantity(s, "attraction", units::Kind::flow) : 0;
+    if (!(p.attraction >= 0)) {
+        throw InputError("attraction is a flow of nothing or more", s.line("attraction"));
     }
-    if (type_of(s) == Type::denil) {
-        return read_denil(s);
-    }
+    return p;
+}
+
+namespace {
+
+Pass read_pools(const ini::Section& s) {
     s.only({"type", "slots", "slot", "pool_length", "pool_width", "exit_floor", "entrance_floor",
-            "coefficient", "pool_depth"});
+            "coefficient", "pool_depth", "attraction"});
     Pass p{};
     p.type = type_of(s);
     double slots = site::number(s, "slots", 0);
@@ -195,6 +204,8 @@ Pass read(const ini::Section& s) {
     return p;
 }
 
+}  // namespace
+
 std::string section(const Pass& p) {
     std::string out = "[pass]\ntype = " + std::string(type_name(p.type)) + "\n";
     auto line = [&](const char* key, const std::string& value) {
@@ -217,6 +228,9 @@ std::string section(const Pass& p) {
         if (p.type == Type::pool_weir) {
             line("pool_depth", text::fixed(p.pool_depth, 2));
         }
+    }
+    if (p.attraction > 0) {
+        line("attraction", text::fixed(p.attraction, 3));
     }
     line("exit_floor", text::fixed(p.exit_floor, 3));
     line("entrance_floor", text::fixed(p.entrance_floor, 3));

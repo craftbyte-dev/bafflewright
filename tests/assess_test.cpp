@@ -120,3 +120,17 @@ TEST_CASE("a Denil channel is judged by the water in its openings, not by its po
     p.baffled = false;
     CHECK(as::judge(p, sp::find("sea-trout"), 10) == as::Fault::shallow);
 }
+
+TEST_CASE("an attraction channel draws fish on more days") {
+    auto file = bw::site::load(testing::example("mill-brook.ini"));
+    auto pass = bw::pass::of(file);
+    auto record = bw::flows::load(file.site.flows_path);
+    auto without = as::season(file.site, pass, record);
+    pass.attraction = 0.3;
+    auto with_channel = as::season(file.site, pass, record);
+    for (std::size_t i = 0; i < without.size(); ++i) {
+        CHECK(with_channel[i].works == without[i].works);
+        CHECK(with_channel[i].found >= without[i].found);
+    }
+    CHECK(with_channel[0].found > without[0].found);
+}

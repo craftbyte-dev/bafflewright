@@ -150,3 +150,18 @@ TEST_CASE("every kind of pass written as a section and read back") {
         CHECK(ps::section(p) == text);
     }
 }
+
+TEST_CASE("a pass with an attraction channel beside its entrance") {
+    std::string text =
+        "[pass]\ntype = vertical-slot\nslots = 11\nslot = 0.30\npool_length = 3.00\n"
+        "pool_width = 2.40\nattraction = 0.150\nexit_floor = 12.500\nentrance_floor = 10.500\n";
+    ps::Pass p = read(text);
+    CHECK_THAT(p.attraction, WithinAbs(0.15, 1e-12));
+    CHECK(ps::section(p) == text);
+    CHECK(read("[pass]\ntype = bypass\nbed = 1\nattraction = 200 l/s\nexit_floor = 12\n"
+               "entrance_floor = 11\n")
+              .attraction == 0.2);
+    CHECK_THAT(message("[pass]\nslots = 5\nslot = 0.3\npool_length = 3\npool_width = 2.4\n"
+                       "exit_floor = 12\nentrance_floor = 11\nattraction = -1\n"),
+               ContainsSubstring("attraction is a flow of nothing or more"));
+}

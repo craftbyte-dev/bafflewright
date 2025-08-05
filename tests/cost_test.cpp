@@ -24,7 +24,8 @@ bw::pass::Pass slots() {
             0,
             std::nullopt,
             std::nullopt,
-            1};
+            1,
+            0};
 }
 
 }  // namespace
@@ -56,7 +57,8 @@ TEST_CASE("a pool and weir pass is the deeper for its pools") {
                          1.0,
                          std::nullopt,
                          std::nullopt,
-                         1};
+                         1,
+                         0};
     co::Quantities q = co::of(weirs, 0.3);
     CHECK_THAT(q.height, WithinAbs(1.6, 1e-12));
     CHECK_THAT(q.cross, WithinAbs(6 * (2.0 * 1.6 - 0.2) * 0.2, 1e-9));

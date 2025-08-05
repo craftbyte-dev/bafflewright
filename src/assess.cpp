@@ -83,7 +83,7 @@ std::vector<Season> season(const site::Site& s, const pass::Pass& p, const flows
             ++fish.faults[static_cast<std::size_t>(fault)];
             if (fault == Fault::none) {
                 ++fish.works;
-                if (d.flow > 0 && pr->flow >= attraction * d.flow) {
+                if (d.flow > 0 && pr->flow + p.attraction >= attraction * d.flow) {
                     ++fish.found;
                 }
             }

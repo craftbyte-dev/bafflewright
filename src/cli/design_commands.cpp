@@ -590,7 +590,9 @@ int attraction_command(Args& args, Streams& io) {
     for (double q_share : at) {
         double river = season.exceeded(q_share);
         profile::Profile pr = profile::at(f.site, p, river);
-        double extra = std::max(0.0, share * river - pr.flow);
+        // the attraction channel's water draws fish as the pass's does
+        double drawn = pr.flow + p.attraction;
+        double extra = std::max(0.0, share * river - drawn);
         double jet = pr.slots.empty() ? 0 : pr.slots.back().jet;
         std::string verdict = pr.slots.empty()  ? "none"
                               : jet < sensed    ? "too weak to notice"
@@ -599,13 +601,13 @@ int attraction_command(Args& args, Streams& io) {
         short_days += extra > 0 ? 1 : 0;
         std::string name = "Q" + text::fixed(100 * q_share, 0);
         t.row({name, text::fixed(river, 3), text::fixed(pr.flow, 3),
-               text::fixed(100 * pr.flow / river, 1) + "%", text::fixed(extra, 3),
+               text::fixed(100 * drawn / river, 1) + "%", text::fixed(extra, 3),
                text::fixed(jet, 2), verdict});
         json::Value v = json::Value::object();
         v.put("exceeded", name)
             .put("river_m3_per_s", river)
             .put("pass_m3_per_s", pr.flow)
-            .put("share", pr.flow / river)
+            .put("share", drawn / river)
             .put("extra_m3_per_s", extra)
             .put("entrance_jet_m_per_s", jet)
             .put("jet", verdict);

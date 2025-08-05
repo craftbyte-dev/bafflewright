@@ -91,7 +91,7 @@ std::vector<Finding> run(const site::Site& s, const pass::Pass& p,
     flows::Record season = record->months(mask & held);
     double median = season.exceeded(0.5);
     profile::Profile at_median = profile::at(s, p, median);
-    if (!at_median.drowned && at_median.flow < 0.01 * median) {
+    if (!at_median.drowned && at_median.flow + p.attraction < 0.01 * median) {
         out.push_back({"attraction", "the pass takes " + text::fixed(at_median.flow, 3) +
                                          " m3/s of the river's " + text::fixed(median, 3) +
                                          " m3/s at the median flow"});

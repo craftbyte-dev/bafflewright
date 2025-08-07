@@ -136,6 +136,7 @@ int rating_command(Args& args, Streams& io) {
     auto datum = args.quantity("datum", units::Kind::length);
     auto at = args.option("at");
     auto svg_path = args.option("svg");
+    bool residuals = args.flag("residuals");
     std::vector<std::string> words = args.finish(1, 1, "the gaugings");
     std::vector<double> flows_at;
     for (const std::string& w : text::split(at.value_or("0.5,1,2,5,10,20"), ',')) {
@@ -151,6 +152,31 @@ int rating_command(Args& args, Streams& io) {
     }
     std::vector<rating::Gauging> gaugings = rating::load(words[0]);
     rating::Fit f = rating::fit(gaugings, datum);
+    if (residuals) {
+        // each gauging beside the flow the rating gives at its level, and how far apart
+        text::Table t({"level m", "gauged m3/s", "rated m3/s", "departure"});
+        json::Value list = json::Value::array();
+        double worst = 0;
+        for (const rating::Gauging& g : gaugings) {
+            double rated = f.rating.flow(g.level);
+            double off = (g.flow - rated) / rated;
+            worst = std::max(worst, std::abs(off));
+            t.row({text::fixed(g.level, 3), text::fixed(g.flow, 3), text::fixed(rated, 3),
+                   (off >= 0 ? "+" : "") + text::fixed(100 * off, 1) + "%"});
+            json::Value v = json::Value::object();
+            v.put("level_m", g.level).put("gauged_m3_per_s", g.flow).put("rated_m3_per_s", rated);
+            list.add(v);
+        }
+        if (as_json) {
+            json::Value v = document("rating-residuals");
+            v.put("worst_departure", worst).put("gaugings", list);
+            io.out << v.str();
+            return ok;
+        }
+        io.out << t.str() << "\nThe worst gauging lies " << text::fixed(100 * worst, 1)
+               << "% from the rating.\n";
+        return ok;
+    }
     if (svg_path) {
         svg::Chart chart;
         chart.title = "Rating fitted to " + std::to_string(gaugings.size()) + " gaugings";

@@ -116,17 +116,28 @@ Brief brief(Args& args) {
     return b;
 }
 
+// a designed pass drawn along its length at the flow it was designed for
+std::string design_svg(const site::File& f, const pass::Pass& p, const design::Range& r) {
+    profile::Profile pr = profile::at(f.site, p, r.head_most_at);
+    return section_svg(f.site.name, p, pr,
+                       "its design flow, " + units::show(r.head_most_at, Kind::flow));
+}
+
 }  // namespace
 
 int vslot_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     bool as_ini = args.flag("ini");
+    auto svg_path = args.option("svg");
     Brief b = brief(args);
     const site::File& f = b.file;
     const design::Range& r = b.range;
     const needs::Needs& n = b.needs;
     double headwater = f.site.headwater(r.head_most_at);
     design::SlotPass p = design::vertical_slot(n, r.head_most, headwater);
+    if (svg_path) {
+        save(*svg_path, design_svg(f, design::as_pass(p), r));
+    }
     if (as_ini) {
         io.out << pass::section(design::as_pass(p));
         return ok;
@@ -486,11 +497,15 @@ namespace bw::cli {
 int weirs_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     bool as_ini = args.flag("ini");
+    auto svg_path = args.option("svg");
     Brief b = brief(args);
     const site::File& f = b.file;
     const design::Range& r = b.range;
     const needs::Needs& n = b.needs;
     design::WeirPass p = design::pool_weir(n, r.head_most, f.site.headwater(r.head_most_at));
+    if (svg_path) {
+        save(*svg_path, design_svg(f, design::as_pass(p), r));
+    }
     if (as_ini) {
         io.out << pass::section(design::as_pass(p));
         return ok;

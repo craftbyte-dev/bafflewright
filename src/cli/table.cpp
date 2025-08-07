@@ -323,12 +323,13 @@ constexpr std::array<Command, 42> commands{{
      "its roughest pool at the flows the river is above on 95 to 5 per cent of its days.",
      profile_command},
     {"rating", "the rise of the water below a weir with the flow, fitted to gaugings",
-     "GAUGINGS [--datum LEVEL] [--at FLOWS] [--svg FILE] [--json]",
+     "GAUGINGS [--datum LEVEL] [--at FLOWS] [--residuals] [--svg FILE] [--json]",
      "Fits a rating of the form Q = a (h - z)^b to gaugings, a table with a level column and a\n"
      "flow column, by least squares on their logarithms, and gives the level of the water at each\n"
      "of --at flows, 0.5,1,2,5,10,20 m3/s unless given. The datum z, the level the river stops\n"
      "flowing at, is the one that fits best unless --datum gives it.\n"
-     "--svg draws the rating through the gaugings to a file.",
+     "--svg draws the rating through the gaugings to a file.\n"
+     "--residuals gives instead each gauging beside the flow the rating gives at its level.",
      rating_command},
     {"reach", "how far a fish gets up running water, or the fastest water it gets up a run",
      "FISH (--water SPEED | --distance LENGTH | --curve) [--length LENGTH] [--temperature TEMP] "
@@ -458,7 +459,7 @@ constexpr std::array<Command, 42> commands{{
      "every unit it may be written in.",
      units_command},
     {"vslot", "a vertical slot pass sized for a site and its fish",
-     "SITE [--fish LIST] [--low PCT] [--high PCT] [--ini] [--json]",
+     "SITE [--fish LIST] [--low PCT] [--high PCT] [--svg FILE] [--ini] [--json]",
      "Finds the flows the pass must work over, from the flow the river is above on all but --low\n"
      "per cent of the days its fish run, 5 unless given, to the one it is above on --high per "
      "cent,\n"
@@ -466,7 +467,8 @@ constexpr std::array<Command, 42> commands{{
      "the slots and the step at each, the slot and the water in it, the pools, the flow and the "
      "power,\n"
      "and the floor's levels and slope. --fish takes other fish than the site file's; --ini gives\n"
-     "the design as a [pass] section for the site file.",
+     "the design as a [pass] section for the site file.\n"
+     "--svg draws the pass along its length at the flow it was designed for.",
      vslot_command},
     {"water",
      "a river's water temperatures through the year, and what the cold does to each fish's burst",
@@ -488,13 +490,14 @@ constexpr std::array<Command, 42> commands{{
      "--heads gives instead a table of the flow over the weir at each of a list of heads.",
      weir_command},
     {"weirs", "a pool and weir pass sized for a site and its fish",
-     "SITE [--fish LIST] [--low PCT] [--high PCT] [--ini] [--json]",
+     "SITE [--fish LIST] [--low PCT] [--high PCT] [--svg FILE] [--ini] [--json]",
      "Finds the flows the pass must work over and the most head the weir holds between them, as\n"
      "vslot does, and sizes a pool and weir pass to climb it: the weirs and the step at each, the\n"
      "notch and the head over it, the pools and their depth under the crests, the flow and the "
      "power,\n"
      "and whether the water streams through the notches or plunges over them. --ini gives the\n"
-     "design as a [pass] section for the site file.",
+     "design as a [pass] section for the site file.\n"
+     "--svg draws the pass along its length at the flow it was designed for.",
      weirs_command},
 }};
 

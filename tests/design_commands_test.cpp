@@ -282,3 +282,15 @@ TEST_CASE("a command that works over the river's days needs a flow record") {
     CHECK(run({"profile", path, "--flow", "4"}).code == bw::cli::ok);
     std::remove(path.c_str());
 }
+
+TEST_CASE("vslot and weirs draw the pass they design") {
+    std::string path = "design-test.svg";
+    CHECK(run({"vslot", example("mill-brook.ini"), "--svg", path}).code == bw::cli::ok);
+    std::string slots = testing::slurp(path);
+    CHECK_THAT(slots, ContainsSubstring("Through the pass at its design flow, "));
+    CHECK_THAT(slots, ContainsSubstring(">water</text>"));
+    CHECK(run({"weirs", example("ford-weir.ini"), "--svg", path}).code == bw::cli::ok);
+    std::string weirs = testing::slurp(path);
+    CHECK_THAT(weirs, ContainsSubstring("Ford weir"));
+    CHECK_THAT(weirs, ContainsSubstring(">floor</text>"));
+}

@@ -151,10 +151,13 @@ jobs:
           $bin water examples/mill-brook-temperatures.csv --json > out/water.json
           $bin rating examples/mill-brook-gaugings.csv
           $bin rating examples/mill-brook-gaugings.csv --svg out/rating.svg
+          $bin rating examples/mill-brook-gaugings.csv --residuals
           $bin rating examples/mill-brook-gaugings.csv --datum 10.1 --at 1,4,12 --json > out/rating.json
           $bin vslot examples/mill-brook.ini
           $bin vslot examples/mill-brook.ini --fish salmon,roach --json > out/vslot.json
           $bin vslot examples/mill-brook.ini --ini
+          $bin vslot examples/mill-brook.ini --svg out/vslot.svg
+          $bin weirs examples/ford-weir.ini --svg out/weirs.svg
           $bin profile examples/mill-brook.ini
           $bin profile examples/mill-brook.ini --exceeded 95 --json > out/profile.json || [ $? -eq 3 ]
           $bin profile examples/mill-brook.ini --flow 4 --csv > out/profile.csv

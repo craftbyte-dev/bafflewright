@@ -130,3 +130,13 @@ TEST_CASE("flows of a drier river") {
     CHECK(drought.code == bw::cli::ok);
     CHECK(run({"flows", example("mill-brook-flows.csv"), "--scale", "20"}).code == bw::cli::usage);
 }
+
+TEST_CASE("rating gives each gauging beside the flow it rates at") {
+    Ran r = run({"rating", example("mill-brook-gaugings.csv"), "--residuals"});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("level m  gauged m3/s  rated m3/s  departure\n"));
+    CHECK(std::count(r.out.begin(), r.out.end(), '\n') == 15);
+    CHECK_THAT(r.out, ContainsSubstring("% from the rating."));
+    CHECK_THAT(run({"rating", example("mill-brook-gaugings.csv"), "--residuals", "--json"}).out,
+               ContainsSubstring("\"worst_departure\": "));
+}

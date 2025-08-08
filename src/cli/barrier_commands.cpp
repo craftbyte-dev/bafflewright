@@ -178,14 +178,70 @@ std::string river_svg(const network::Network& n, const species::Species& fish,
 
 }  // namespace
 
+namespace {
+
+// the way from the mouth up to a reach: each barrier on it and the share of each fish still
+// coming on above it
+int way_to(const network::Network& n, const std::string& name,
+           const std::vector<const species::Species*>& fish, double temperature, bool as_json,
+           Streams& io) {
+    std::size_t target = 0;
+    try {
+        target = n.find(name);
+    } catch (const InputError& e) {
+        throw UsageError("--to: " + e.detail());
+    }
+    std::vector<std::size_t> way = n.to_mouth(target);
+    std::vector<std::string> heading{"barrier", "reach"};
+    for (const species::Species* f : fish) {
+        heading.emplace_back(f->key);
+    }
+    text::Table t(heading);
+    std::vector<double> still(fish.size(), 1.0);
+    json::Value list = json::Value::array();
+    for (auto it = way.rbegin(); it != way.rend(); ++it) {
+        const network::Reach& r = n.reaches()[*it];
+        if (!r.barrier) {
+            continue;
+        }
+        std::vector<std::string> row{r.barrier->name, r.name};
+        json::Value shares = json::Value::object();
+        for (std::size_t k = 0; k < fish.size(); ++k) {
+            still[k] *= barrier::score(*r.barrier, *fish[k], temperature).passability;
+            row.push_back(text::fixed(still[k], 2));
+            shares.put(std::string(fish[k]->key), still[k]);
+        }
+        t.row(row);
+        json::Value v = json::Value::object();
+        v.put("barrier", r.barrier->name).put("reach", r.name).put("still_coming", shares);
+        list.add(v);
+    }
+    if (as_json) {
+        json::Value v = document("way");
+        v.put("to", name).put("above_m", n.above(target)).put("barriers", list);
+        io.out << v.str();
+        return ok;
+    }
+    io.out << "From the mouth to " << name << ", with " << text::fixed(n.above(target) / 1000, 1)
+           << " km of river at and above it; the share of each fish still coming on:\n\n"
+           << t.str();
+    return ok;
+}
+
+}  // namespace
+
 int network_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     bool as_csv = args.flag("csv");
     double temperature = temperature_option(args);
     auto fish = fish_option(args, "salmon,sea-trout,brown-trout,chub,eel");
     auto svg_path = args.option("svg");
+    auto to = args.option("to");
     std::vector<std::string> words = args.finish(1, 1, "the river file");
     network::Network n = network::load(words[0]);
+    if (to) {
+        return way_to(n, *to, fish, temperature, as_json, io);
+    }
     if (svg_path) {
         save(*svg_path, river_svg(n, *fish.front(), n.passabilities(*fish.front(), temperature)));
     }

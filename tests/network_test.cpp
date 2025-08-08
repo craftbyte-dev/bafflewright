@@ -148,3 +148,11 @@ TEST_CASE("the greedy way can miss the best set, which the exact one finds") {
     CHECK(e.eased == std::vector<std::size_t>{2});
     CHECK(e.after > g.after);
 }
+
+TEST_CASE("a reach found by name, and the river above it") {
+    nw::Network n = small();
+    CHECK(n.find("tributary") == 2);
+    CHECK_THROWS_WITH(n.find("tributry"), ContainsSubstring("did you mean tributary?"));
+    CHECK_THAT(n.above(0), WithinAbs(10000, 1e-9));
+    CHECK_THAT(n.above(1), WithinAbs(4000, 1e-9));
+}

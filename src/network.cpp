@@ -72,6 +72,29 @@ double Network::length() const {
     return sum;
 }
 
+std::size_t Network::find(const std::string& name) const {
+    std::vector<std::string> names;
+    for (std::size_t i = 0; i < reaches_.size(); ++i) {
+        if (reaches_[i].name == name) {
+            return i;
+        }
+        names.push_back(reaches_[i].name);
+    }
+    auto near = text::nearest(name, names);
+    throw InputError("no reach " + name + (near ? "; did you mean " + *near + "?" : ""));
+}
+
+double Network::above(std::size_t i) const {
+    double sum = 0;
+    for (std::size_t j = 0; j < reaches_.size(); ++j) {
+        std::vector<std::size_t> way = to_mouth(j);
+        if (std::find(way.begin(), way.end(), i) != way.end()) {
+            sum += reaches_[j].length;
+        }
+    }
+    return sum;
+}
+
 std::vector<std::size_t> Network::to_mouth(std::size_t i) const {
     std::vector<std::size_t> out{i};
     while (out.back() != mouth_) {

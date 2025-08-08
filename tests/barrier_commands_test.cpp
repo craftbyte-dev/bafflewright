@@ -106,3 +106,16 @@ TEST_CASE("barrier scores a whole survey") {
     CHECK(run({"barrier", "--survey", testing::example("mill-brook-survey.csv"), "--drop", "1"})
               .code == bw::cli::usage);
 }
+
+TEST_CASE("network gives the way from the mouth to a reach") {
+    std::string river = testing::example("mill-brook-river.csv");
+    Ran r = run({"network", river, "--to", "headwaters", "--fish", "salmon,brown-trout"});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("From the mouth to headwaters, with 6.0 km of river at and above "
+                                 "it;"));
+    CHECK_THAT(r.out, ContainsSubstring("\ntidal sluice  lower main"));
+    CHECK_THAT(r.out, ContainsSubstring("\nford          headwaters"));
+    CHECK_THAT(run({"network", river, "--to", "west moor", "--json"}).out,
+               ContainsSubstring("\"above_m\": 4000.0"));
+    CHECK(run({"network", river, "--to", "headwater"}).code == bw::cli::usage);
+}

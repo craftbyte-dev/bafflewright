@@ -37,6 +37,12 @@ class Network {
     /// The reach each reach runs into, by place; the mouth's is itself.
     std::size_t parent(std::size_t i) const { return parent_[i]; }
 
+    /// The place of the reach of a name; an InputError naming the nearest when there is none.
+    std::size_t find(const std::string& name) const;
+
+    /// The length of river at and above a reach: it and every reach that runs into it, m.
+    double above(std::size_t i) const;
+
     /// The reaches between a reach and the mouth, the reach first and the mouth last.
     std::vector<std::size_t> to_mouth(std::size_t i) const;
 

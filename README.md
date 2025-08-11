@@ -95,6 +95,18 @@ $ bafflewright check examples/mill-brook.ini
 Mill Brook mill weir: the pass keeps all 11 rules.
 ```
 
+On an upland beck, each kind of pass sized for its sea trout and brown trout, side by side:
+
+```
+$ bafflewright choose examples/garth-beck.ini
+Garth Beck intake weir: each kind of pass sized for its fish over a head of 1.78 m
+
+pass           length m  works  found  rules broken   cost
+vertical slot      21.6  98%    98%               0  32745
+pool and weir      17.2  100%   98%               0  34612
+Denil              12.0  100%   100%              0  12904
+```
+
 A culvert under the road upstream, and how each fish gets through it:
 
 ```

@@ -47,6 +47,7 @@ add_executable(bafflewright_tests
   report_commands_test.cpp
   river_commands_test.cpp
   screen_test.cpp
+  site_errors_test.cpp
   site_test.cpp
   species_test.cpp
   svg_test.cpp

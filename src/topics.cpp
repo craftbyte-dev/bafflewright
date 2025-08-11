@@ -180,6 +180,30 @@ const std::vector<Topic>& all() {
          "down\n"
          "as it stands over the inlet, unless the water below backs up over the outfall, and the\n"
          "program judges its depth, speed and power, as it does a pool's."},
+        {"attraction-channels", "Attraction channels",
+         "A pass takes little of the river at high flows, and fish milling below a weir follow "
+         "the\n"
+         "strongest flow they find. An attraction channel lets more water out beside the pass's\n"
+         "entrance to draw them to it. A site file gives its flow as attraction in the [pass] "
+         "section;\n"
+         "assess and attraction count it with the pass's own flow when they judge whether fish "
+         "find\n"
+         "the entrance."},
+        {"surveys", "Walkover surveys",
+         "A walkover survey goes up a river noting each weir, ford, culvert apron and sill: the "
+         "fall\n"
+         "over it, the water over its crest, the slope of its face and the pool below. barrier\n"
+         "--survey scores every structure for every fish at once, and network takes the same "
+         "figures\n"
+         "for each reach of a river to rate it as a whole."},
+        {"choosing", "Choosing a pass",
+         "No kind of pass suits every weir. A vertical slot pass serves fish of every size at "
+         "every\n"
+         "level; a pool and weir pass is simpler but asks its fish to swim or leap its notches; a\n"
+         "Denil channel is short and cheap but only strong swimmers get up it; a bypass serves\n"
+         "everything but needs room. choose sizes each for a site and sets their seasons and "
+         "costs\n"
+         "side by side."},
     };
     return topics;
 }

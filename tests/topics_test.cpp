@@ -31,7 +31,8 @@ TEST_CASE("every topic has a name, a title and a note of whole lines") {
             start = end + 1;
         }
     }
-    CHECK(bw::topics::all().size() == 22);
+    CHECK(bw::topics::all().size() == 25);
+    CHECK(bw::topics::search("walkover").size() == 2);
     CHECK(bw::topics::find("eel-ramps").has_value());
     CHECK(bw::topics::search("Institute of Hydrology").size() == 1);
     CHECK(bw::topics::find(" Burst ").has_value());
@@ -44,8 +45,9 @@ TEST_CASE("every topic has a name, a title and a note of whole lines") {
 TEST_CASE("explain lists the topics and prints a note") {
     Ran list = run({"explain"});
     CHECK(list.code == bw::cli::ok);
-    CHECK_THAT(list.out,
-               StartsWith("topic          about\nburst          How fast a fish swims\n"));
+    CHECK_THAT(
+        list.out,
+        StartsWith("topic                about\nburst                How fast a fish swims\n"));
     CHECK_THAT(list.out, ContainsSubstring("bafflewright explain TOPIC prints a note."));
     Ran one = run({"explain", "denil"});
     CHECK_THAT(one.out, StartsWith("Denil passes\n\nA Denil pass is a steep channel"));

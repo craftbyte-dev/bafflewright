@@ -1,5 +1,20 @@
 # Changes
 
+## 0.3.0, 2025-08-10
+
+- Denil channels may be a site's pass, judged by the water in their openings and their flights;
+  denil --site sizes one and writes its section.
+- An attraction channel beside a pass's entrance, counted as drawing fish.
+- New commands: months, sensitivity, choose, water.
+- Two more check rules: the pass draws fish at the median flow, and its pools are calm enough at
+  high water; check --csv gives a register of every rule.
+- counts on spates, by temperature and by its busiest days; tags by hour and by flow; barrier
+  scores a whole survey; network gives the way to a reach; priority over a list of budgets;
+  culvert over the days of each fish's run; reach over a range of runs.
+- Four more fish: allis shad, smelt, flounder and brook lamprey.
+- A fourth example site, an upland beck with a Denil pass, and a walkover survey.
+- The water through a pool and weir pass is found many times faster.
+
 ## 0.2.0, 2025-06-08
 
 - A nature-like bypass may be a site's pass: its water, checks and cost.

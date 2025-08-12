@@ -5,6 +5,7 @@
 #include "bafflewright/error.hpp"
 #include "bafflewright/flows.hpp"
 #include "bafflewright/species.hpp"
+#include "bafflewright/svg.hpp"
 #include "bafflewright/swim.hpp"
 #include "bafflewright/temperature.hpp"
 #include "bafflewright/text.hpp"
@@ -30,6 +31,7 @@ int spates_command(Args& args, Streams& io) {
     bool as_csv = args.flag("csv");
     double rise = args.number("rise").value_or(2);
     auto fish = optional_fish(args);
+    auto svg_path = args.option("svg");
     std::vector<std::string> words = args.finish(1, 1, "the flow record");
     if (!(rise > 1 && rise < 100)) {
         throw UsageError("--rise is the factor a spate rises by, more than 1");
@@ -41,6 +43,31 @@ int spates_command(Args& args, Streams& io) {
         if ((mask >> (s.start.month - 1)) & 1u) {
             kept.push_back(s);
         }
+    }
+    if (svg_path) {
+        // the flows day by day, the days of the spates kept drawn over them
+        svg::Chart chart;
+        chart.title = "Spates in " + r.name();
+        chart.x_label = "days from the record's start";
+        chart.y_label = "flow m3/s";
+        chart.y_min = 0;
+        long start = r.days().front().date.serial();
+        svg::Series flow{"flow", {}, {}, svg::colour(0), false, false};
+        for (const flows::Day& d : r.days()) {
+            flow.x.push_back(static_cast<double>(d.date.serial() - start));
+            flow.y.push_back(d.flow);
+        }
+        chart.series.push_back(flow);
+        svg::Series peaks{"spate peaks", {}, {}, svg::colour(1), true, false};
+        for (const flows::Spate& s : kept) {
+            peaks.x.push_back(static_cast<double>(s.peak.serial() - start));
+            peaks.y.push_back(s.most);
+        }
+        if (!peaks.x.empty()) {
+            chart.series.push_back(peaks);
+        }
+        chart.levels.push_back({r.exceeded(0.5), "median"});
+        save(*svg_path, chart.str());
     }
     text::Table t({"rose", "peak", "fell", "days", "from m3/s", "to m3/s"});
     json::Value list = json::Value::array();
@@ -100,7 +127,9 @@ namespace bw::cli {
 
 int lowflow_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
+    bool as_csv = args.flag("csv");
     auto days = args.whole("days", 1, 365).value_or(7);
+    auto svg_path = args.option("svg");
     std::vector<std::string> words = args.finish(1, 1, "the flow record");
     flows::Record r = flows::load(words[0]);
     auto minima = flows::annual_minima(r, days);
@@ -110,7 +139,30 @@ int lowflow_command(Args& args, Streams& io) {
         sum += m.second;
     }
     double mean = minima.empty() ? 0 : sum / static_cast<double>(minima.size());
+    if (svg_path) {
+        svg::Chart chart;
+        chart.title = "Each year's driest " + std::to_string(days) + " days, " + r.name();
+        chart.y_label = "least mean flow m3/s";
+        chart.y_min = 0;
+        svg::Series bars{"least mean", {}, {}, svg::colour(0), false, true};
+        for (std::size_t i = 0; i < minima.size(); ++i) {
+            chart.x_names.push_back(std::to_string(minima[i].first));
+            bars.x.push_back(static_cast<double>(i + 1));
+            bars.y.push_back(minima[i].second);
+        }
+        chart.series.push_back(bars);
+        chart.levels.push_back({r.exceeded(0.95), "Q95"});
+        save(*svg_path, chart.str());
+    }
     std::string spell = std::to_string(days) + "-day";
+    if (as_csv) {
+        text::Table years({"year", "least " + spell + " mean m3/s"});
+        for (const auto& [year, q] : minima) {
+            years.row({std::to_string(year), text::fixed(q, 3)});
+        }
+        io.out << years.csv();
+        return ok;
+    }
     if (as_json) {
         json::Value v = document("lowflow");
         json::Value list = json::Value::array();

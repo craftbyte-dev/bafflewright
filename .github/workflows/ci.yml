@@ -145,6 +145,8 @@ jobs:
           $bin site examples/mill-brook.ini --svg out/levels.svg
           $bin spates examples/mill-brook-flows.csv
           $bin lowflow examples/mill-brook-flows.csv
+          $bin lowflow examples/mill-brook-flows.csv --svg out/lowflow.svg
+          $bin spates examples/mill-brook-flows.csv --svg out/spates.svg
           $bin lowflow examples/ford-weir-flows.csv --days 30 --json > out/lowflow.json
           $bin spates examples/mill-brook-flows.csv --fish salmon --json > out/spates.json
           $bin water examples/mill-brook-temperatures.csv

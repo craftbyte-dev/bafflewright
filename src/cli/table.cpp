@@ -237,12 +237,14 @@ constexpr std::array<Command, 42> commands{{
      lock_command},
     {"lowflow",
      "a river's low flows: its driest spells each year and the share of its flow from the ground",
-     "RECORD [--days N] [--json]",
+     "RECORD [--days N] [--svg FILE] [--csv] [--json]",
      "Gives the flows a record is above on 95 and 99 per cent of its days, each year's least mean\n"
      "flow over --days days running, 7 unless given, and their mean, and the base flow index by "
      "the\n"
      "Institute of Hydrology's method: the share of the river's flow from the ground rather than\n"
-     "straight off the land after rain, high in a chalk stream and low in a flashy upland one.",
+     "straight off the land after rain, high in a chalk stream and low in a flashy upland one.\n"
+     "--svg draws each year's least mean flow beside Q95.\n"
+     "--csv gives each year's least mean flow as a table for a spreadsheet.",
      lowflow_command},
     {"months",
      "a site's pass month by month: the fish running, the flows, the water and the days it works",
@@ -400,13 +402,14 @@ constexpr std::array<Command, 42> commands{{
      slot_command},
     {"spates",
      "the spates in a river's flow record, the rises salmon and sea trout wait for to run",
-     "RECORD [--rise FACTOR] [--fish LIST] [--csv] [--json]",
+     "RECORD [--rise FACTOR] [--fish LIST] [--svg FILE] [--csv] [--json]",
      "Finds each spate in a flow record: a day the river rises to --rise times the least flow of\n"
      "the week before or more, 2 unless given, and above its median, and the days it stays above "
      "half\n"
      "way between that least and its peak. Gives each spate's days and flows, and how many came "
      "each\n"
-     "month and each year. --fish keeps the spates that rose in the months those fish run.",
+     "month and each year. --fish keeps the spates that rose in the months those fish run.\n"
+     "--svg draws the flows day by day with the spates' peaks marked.",
      spates_command},
     {"species", "the fish a pass is built for, or one of them in full",
      "[FISH] [--group GROUP] [--month MONTH] [--speeds] [--temperature TEMP] [--csv] [--json]",

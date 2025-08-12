@@ -1,6 +1,6 @@
 # Changes
 
-## 0.3.0, 2025-08-10
+## 0.3.0, 2025-08-11
 
 - Denil channels may be a site's pass, judged by the water in their openings and their flights;
   denil --site sizes one and writes its section.

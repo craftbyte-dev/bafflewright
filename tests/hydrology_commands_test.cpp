@@ -45,3 +45,22 @@ TEST_CASE("water sums up a temperature record and what it does to each fish's bu
     CHECK_THAT(j.out, ContainsSubstring("\"burst_then_m_per_s\": "));
     CHECK(run({"water", example("mill-brook-flows.csv")}).code == bw::cli::failed);
 }
+
+TEST_CASE("spates and the driest spells drawn") {
+    std::string path = "hydrology-test.svg";
+    CHECK(run({"spates", example("mill-brook-flows.csv"), "--svg", path}).code == bw::cli::ok);
+    std::string spates = testing::slurp(path);
+    CHECK_THAT(spates, ContainsSubstring("Spates in mill-brook-flows.csv"));
+    CHECK_THAT(spates, ContainsSubstring(">spate peaks</text>"));
+    CHECK(run({"lowflow", example("mill-brook-flows.csv"), "--svg", path}).code == bw::cli::ok);
+    std::string low = testing::slurp(path);
+    CHECK_THAT(low, ContainsSubstring("Each year's driest 7 days"));
+    CHECK_THAT(low, ContainsSubstring(">2022</text>"));
+}
+
+TEST_CASE("lowflow's years as a table for a spreadsheet") {
+    Ran r = run({"lowflow", example("ford-weir-flows.csv"), "--days", "14", "--csv"});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("year,least 14-day mean m3/s\n2021,"));
+    CHECK_THAT(r.out, ContainsSubstring("\n2023,"));
+}

@@ -294,3 +294,11 @@ TEST_CASE("vslot and weirs draw the pass they design") {
     CHECK_THAT(weirs, ContainsSubstring("Ford weir"));
     CHECK_THAT(weirs, ContainsSubstring(">floor</text>"));
 }
+
+TEST_CASE("months drawn") {
+    std::string path = "months-test.svg";
+    CHECK(run({"months", example("ford-weir.ini"), "--svg", path}).code == bw::cli::ok);
+    std::string svg = testing::slurp(path);
+    CHECK_THAT(svg, ContainsSubstring("The pass month by month, Ford weir"));
+    CHECK_THAT(svg, ContainsSubstring(">Dec</text>"));
+}

@@ -203,10 +203,26 @@ namespace bw::cli {
 
 int water_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
+    bool as_csv = args.flag("csv");
     auto fish = fish_option(args, "salmon,brown-trout,grayling,chub,dace");
+    auto svg_path = args.option("svg");
     std::vector<std::string> words = args.finish(1, 1, "the temperature record");
     temperature::Record r = temperature::load(words[0]);
     auto year = r.range(0xFFFu, 10);
+    if (svg_path) {
+        svg::Chart chart;
+        chart.title = "The water through the year";
+        chart.y_label = "mean C";
+        svg::Series bars{"monthly mean", {}, {}, svg::colour(0), false, true};
+        for (int m = 1; m <= 12; ++m) {
+            chart.x_names.emplace_back(month_names[static_cast<std::size_t>(m - 1)]);
+            bars.x.push_back(m);
+            bars.y.push_back(r.monthly_mean(m, 0));
+        }
+        chart.series.push_back(bars);
+        chart.levels.push_back({15, "15 C"});
+        save(*svg_path, chart.str());
+    }
     text::Table months({"month", "mean C"});
     json::Value monthly = json::Value::array();
     for (int m = 1; m <= 12; ++m) {
@@ -229,6 +245,10 @@ int water_command(Args& args, Streams& io) {
             .put("burst_then_m_per_s", cold)
             .put("burst_at_15_c_m_per_s", warm);
         list.add(v);
+    }
+    if (as_csv) {
+        io.out << months.csv();
+        return ok;
     }
     if (as_json) {
         json::Value v = document("water");

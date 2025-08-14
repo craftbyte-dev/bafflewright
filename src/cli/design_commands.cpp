@@ -741,6 +741,7 @@ namespace bw::cli {
 int months_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     bool as_csv = args.flag("csv");
+    auto svg_path = args.option("svg");
     std::vector<std::string> words = args.finish(1, 1, "the site file");
     site::File f = site::load(words[0]);
     pass::Pass p = pass::of(f);
@@ -750,7 +751,23 @@ int months_command(Args& args, Streams& io) {
                                                 "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
     text::Table t({"month", "running", "river m3/s", "pass m3/s", "water C", "works"});
     json::Value list = json::Value::array();
-    for (const assess::Month& x : assess::by_month(f.site, p, record, water)) {
+    std::vector<assess::Month> year = assess::by_month(f.site, p, record, water);
+    if (svg_path) {
+        svg::Chart chart;
+        chart.title = "The pass month by month, " + f.site.name;
+        chart.y_label = "share of the days it works for every fish running %";
+        chart.y_min = 0;
+        chart.y_max = 100;
+        svg::Series bars{"works", {}, {}, svg::colour(0), false, true};
+        for (const assess::Month& x : year) {
+            chart.x_names.emplace_back(names[static_cast<std::size_t>(x.month - 1)]);
+            bars.x.push_back(static_cast<double>(chart.x_names.size()));
+            bars.y.push_back(x.share ? 100 * *x.share : 0);
+        }
+        chart.series.push_back(bars);
+        save(*svg_path, chart.str());
+    }
+    for (const assess::Month& x : year) {
         std::string running;
         for (const species::Species* s : x.running) {
             running += (running.empty() ? "" : ",") + std::string(s->key);

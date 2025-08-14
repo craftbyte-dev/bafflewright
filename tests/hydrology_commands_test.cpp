@@ -1,3 +1,6 @@
+#include <algorithm>
+#include <string>
+
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
@@ -63,4 +66,23 @@ TEST_CASE("lowflow's years as a table for a spreadsheet") {
     CHECK(r.code == bw::cli::ok);
     CHECK_THAT(r.out, StartsWith("year,least 14-day mean m3/s\n2021,"));
     CHECK_THAT(r.out, ContainsSubstring("\n2023,"));
+}
+
+TEST_CASE("water drawn and as a table") {
+    std::string path = "water-test.svg";
+    CHECK(run({"water", example("mill-brook-temperatures.csv"), "--svg", path}).code ==
+          bw::cli::ok);
+    std::string svg = testing::slurp(path);
+    CHECK_THAT(svg, ContainsSubstring("The water through the year"));
+    CHECK_THAT(svg, ContainsSubstring(">Jul</text>"));
+    Ran c = run({"water", example("mill-brook-temperatures.csv"), "--csv"});
+    CHECK_THAT(c.out, StartsWith("month,mean C\nJan,"));
+    // a row for each month and the heading
+    CHECK(std::count(c.out.begin(), c.out.end(), '\n') == 13);
+    // July is warmer than January on any river
+    auto mean_of = [&](const std::string& month) {
+        auto at = c.out.find("\n" + month + ",") + month.size() + 2;
+        return std::stod(c.out.substr(at, c.out.find('\n', at) - at));
+    };
+    CHECK(mean_of("Jul") > mean_of("Jan"));
 }

@@ -248,11 +248,12 @@ constexpr std::array<Command, 42> commands{{
      lowflow_command},
     {"months",
      "a site's pass month by month: the fish running, the flows, the water and the days it works",
-     "SITE [--csv] [--json]",
+     "SITE [--svg FILE] [--csv] [--json]",
      "Gives for each month the fish of the site file that run in it, the river's median flow and\n"
      "the flow through the pass at it, the water's mean temperature, from the site's record when "
      "it\n"
-     "names one, and the share of the month's days the pass lets every running fish through.",
+     "names one, and the share of the month's days the pass lets every running fish through.\n"
+     "--svg draws the share of each month's days the pass works.",
      months_command},
     {"needs", "what a pass must give the fish it is built for, and the fish that sets each figure",
      "[--fish LIST] [--csv] [--json]",
@@ -478,11 +479,12 @@ constexpr std::array<Command, 42> commands{{
      vslot_command},
     {"water",
      "a river's water temperatures through the year, and what the cold does to each fish's burst",
-     "TEMPERATURES [--fish LIST] [--json]",
+     "TEMPERATURES [--fish LIST] [--svg FILE] [--csv] [--json]",
      "Reads a record of the water's daily temperatures and gives its coldest and warmest days, "
      "the\n"
      "mean of each month, and for each of --fish the coldest water of the months it runs and its\n"
-     "burst in it beside its burst at 15 C: how much slower a pass's jets find it in the cold.",
+     "burst in it beside its burst at 15 C: how much slower a pass's jets find it in the cold.\n"
+     "--svg draws the mean of each month; --csv gives the months as a table.",
      water_command},
     {"weir", "the flow over a weir, or the head a flow stands at over it",
      "--width LENGTH (--head LENGTH | --flow FLOW | --heads LIST) [--below LENGTH] [--coefficient "

@@ -43,6 +43,7 @@ add_executable(bafflewright_tests
   profile_test.cpp
   properties_test.cpp
   rating_test.cpp
+  readers_fuzz_test.cpp
   readme_test.cpp
   report_commands_test.cpp
   river_commands_test.cpp

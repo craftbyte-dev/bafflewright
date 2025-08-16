@@ -265,11 +265,63 @@ std::string levels_svg(const site::Site& s, double least, double most) {
 
 }  // namespace
 
+namespace {
+
+// a site file with every key, each explained, to copy and fill in
+constexpr const char* site_template =
+    "# A site file for bafflewright: the weir, the river at it and the pass beside it.\n"
+    "# Levels are metres above one datum; a quantity may be written with its unit, as 18 m.\n"
+    "\n"
+    "[site]\n"
+    "name = the weir\n"
+    "# the record of the river's daily flows, a date and a flow column, found beside this file\n"
+    "flows = flows.csv\n"
+    "# the record of the water's daily temperatures, if there is one\n"
+    "# temperatures = temperatures.csv\n"
+    "# the weir: its crest, its width and Poleni's discharge coefficient\n"
+    "crest = 12.90\n"
+    "weir_width = 18 m\n"
+    "weir_coefficient = 0.62\n"
+    "# the water below the weir rises as Q = tail_a (h - tail_datum)^tail_b; bafflewright\n"
+    "# rating fits these to gaugings\n"
+    "tail_datum = 10.10\n"
+    "tail_a = 6.5\n"
+    "tail_b = 1.6\n"
+    "# the fish the pass is for, by the keys bafflewright species lists\n"
+    "fish = salmon, sea-trout, brown-trout\n"
+    "# the water's temperature the fish are judged at when there is no record\n"
+    "temperature = 10\n"
+    "\n"
+    "# The pass: bafflewright vslot, weirs or denil --site write one of these to paste in.\n"
+    "[pass]\n"
+    "# vertical-slot, pool-weir, bypass or denil\n"
+    "type = vertical-slot\n"
+    "slots = 20\n"
+    "slot = 0.30\n"
+    "pool_length = 3.00\n"
+    "pool_width = 2.40\n"
+    "# a pool and weir pass's pools lie this far under the crests: pool_depth = 1.0\n"
+    "# a bypass gives bed, sides, slope and stones; a Denil slope, opening and flights\n"
+    "# the water an attraction channel lets out beside the entrance, if there is one\n"
+    "# attraction = 0.2 m3/s\n"
+    "exit_floor = 12.495\n"
+    "entrance_floor = 10.033\n";
+
+}  // namespace
+
 int site_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     bool as_csv = args.flag("csv");
     auto svg_path = args.option("svg");
-    std::vector<std::string> words = args.finish(1, 1, "the site file");
+    bool template_only = args.flag("template");
+    std::vector<std::string> words = args.finish(template_only ? 0 : 1, 1, "the site file");
+    if (template_only) {
+        if (!words.empty()) {
+            throw UsageError("--template takes no site file");
+        }
+        io.out << site_template;
+        return ok;
+    }
     site::File f = site::load(words[0]);
     const site::Site& s = f.site;
     // the flows the levels are given at: the record's, or a spread of the river's when none

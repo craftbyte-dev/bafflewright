@@ -143,6 +143,7 @@ jobs:
           $bin site examples/mill-brook.ini --json > out/site.json
           $bin site examples/ford-weir.ini --csv > out/site.csv
           $bin site examples/mill-brook.ini --svg out/levels.svg
+          $bin site --template > out/template.ini
           $bin spates examples/mill-brook-flows.csv
           $bin lowflow examples/mill-brook-flows.csv
           $bin lowflow examples/mill-brook-flows.csv --svg out/lowflow.svg

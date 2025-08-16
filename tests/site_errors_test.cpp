@@ -19,9 +19,11 @@ namespace {
 const char* weir =
     "[site]\ncrest = 12.9\nweir_width = 18\ntail_datum = 10.1\ntail_a = 6.5\ntail_b = 1.6\n";
 
-// runs a command on a site file of the given text
+// runs a command on a site file of the given text, in a file of its own: ctest runs the test
+// cases side by side, and two writing one file would read each other's
 Ran with_site(const std::string& command, const std::string& text) {
-    std::string path = "site-errors-test.ini";
+    static int made = 0;
+    std::string path = "site-errors-" + command + "-" + std::to_string(++made) + ".ini";
     {
         std::ofstream out(path);
         out << text;
@@ -39,7 +41,7 @@ TEST_CASE("every command that reads a site names the line of its mistake") {
         INFO(command);
         Ran r = with_site(command, "[site]\ncrest = high\n");
         CHECK(r.code == bw::cli::failed);
-        CHECK_THAT(r.err, ContainsSubstring("site-errors-test.ini, line 2: crest:"));
+        CHECK_THAT(r.err, ContainsSubstring(".ini, line 2: crest:"));
     }
     for (const char* command : {"profile", "check", "cost"}) {
         INFO(command);

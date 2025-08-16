@@ -6,6 +6,8 @@
 #include <catch2/matchers/catch_matchers_string.hpp>
 
 #include "bafflewright/cli.hpp"
+#include "bafflewright/pass.hpp"
+#include "bafflewright/site.hpp"
 #include "run.hpp"
 
 using Catch::Matchers::ContainsSubstring;
@@ -139,4 +141,18 @@ TEST_CASE("rating gives each gauging beside the flow it rates at") {
     CHECK_THAT(r.out, ContainsSubstring("% from the rating."));
     CHECK_THAT(run({"rating", example("mill-brook-gaugings.csv"), "--residuals", "--json"}).out,
                ContainsSubstring("\"worst_departure\": "));
+}
+
+TEST_CASE("site writes a template of a site file, which reads") {
+    Ran r = run({"site", "--template"});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("# A site file for bafflewright"));
+    CHECK_THAT(r.out, ContainsSubstring("\n[pass]\n"));
+    // the template reads as a site file, but for its flow record
+    std::string text = r.out;
+    text.erase(text.find("flows = flows.csv\n"), 18);
+    bw::site::File f = bw::site::parse(text);
+    CHECK(f.site.name == "the weir");
+    CHECK(bw::pass::of(f).slots == 20);
+    CHECK(run({"site", "--template", example("mill-brook.ini")}).code == bw::cli::usage);
 }

@@ -233,6 +233,7 @@ jobs:
           $bin check examples/mill-brook.ini
           $bin check examples/ford-weir.ini --json > out/check.json
           $bin check --rules
+          $bin check examples/mill-brook.ini examples/ford-weir.ini examples/lowmoor.ini examples/garth-beck.ini
           $bin report examples/mill-brook.ini --out out/mill-brook.md
           $bin report examples/ford-weir.ini > out/ford-weir.md
           $bin explain

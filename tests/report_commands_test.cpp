@@ -106,3 +106,31 @@ TEST_CASE("choose sizes each kind of pass for a site and compares them") {
     CHECK_THAT(ford.out, ContainsSubstring("\"pass\": \"pool and weir\""));
     CHECK_THAT(ford.out, ContainsSubstring("\"head_m\": "));
 }
+
+TEST_CASE("check over several sites, a register of a river's passes") {
+    Ran r = run({"check", example("mill-brook.ini"), example("ford-weir.ini"),
+                 example("lowmoor.ini"), example("garth-beck.ini")});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("site                    pass           rules kept  broken\n"));
+    CHECK_THAT(r.out, ContainsSubstring("\nGarth Beck intake weir  denil          11 of 11    -"));
+    Ran c = run({"check", example("mill-brook.ini"), example("lowmoor.ini"), "--csv"});
+    CHECK(std::count(c.out.begin(), c.out.end(), '\n') == 3);
+    CHECK_THAT(run({"check", example("mill-brook.ini"), example("lowmoor.ini"), "--json"}).out,
+               ContainsSubstring("\"broken\": []"));
+    CHECK(run({"check", "--rules", example("mill-brook.ini"), example("lowmoor.ini")}).code ==
+          bw::cli::usage);
+}
+
+TEST_CASE("a register with a pass that breaks a rule exits 3") {
+    std::string path = "register-test.ini";
+    {
+        std::ofstream out(path);
+        out << "[site]\nname = steep weir\ncrest = 12.9\nweir_width = 18\ntail_datum = 10.1\n"
+               "tail_a = 6.5\ntail_b = 1.6\nfish = roach\n\n[pass]\nslots = 5\nslot = 0.3\n"
+               "pool_length = 3\npool_width = 2.4\nexit_floor = 12.5\nentrance_floor = 10.5\n";
+    }
+    Ran r = run({"check", example("lowmoor.ini"), path});
+    std::remove(path.c_str());
+    CHECK(r.code == bw::cli::findings);
+    CHECK_THAT(r.out, ContainsSubstring("steep weir    vertical-slot  10 of 11    step"));
+}

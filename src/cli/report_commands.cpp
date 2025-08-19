@@ -21,11 +21,61 @@
 
 namespace bw::cli {
 
+namespace {
+
+// several sites' passes checked, each with the rules it breaks
+int check_register(const std::vector<std::string>& paths, bool as_json, bool as_csv, Streams& io) {
+    text::Table t({"site", "pass", "rules kept", "broken"});
+    json::Value list = json::Value::array();
+    int breaking = 0;
+    for (const std::string& path : paths) {
+        site::File f = site::load(path);
+        pass::Pass p = pass::of(f);
+        std::optional<flows::Record> record;
+        if (!f.site.flows_path.empty()) {
+            record = flows::load(f.site.flows_path);
+        }
+        auto found = check::run(f.site, p, record);
+        std::string broken;
+        json::Value rules = json::Value::array();
+        for (const check::Finding& x : found) {
+            broken += (broken.empty() ? "" : ", ") + std::string(x.rule);
+            rules.add(std::string(x.rule));
+        }
+        breaking += found.empty() ? 0 : 1;
+        t.row({f.site.name, pass::type_name(p.type),
+               std::to_string(check::rules().size() - found.size()) + " of " +
+                   std::to_string(check::rules().size()),
+               broken.empty() ? "-" : broken});
+        json::Value v = json::Value::object();
+        v.put("site", f.site.name).put("pass", pass::type_name(p.type)).put("broken", rules);
+        list.add(v);
+    }
+    if (as_csv) {
+        io.out << t.csv();
+    } else if (as_json) {
+        json::Value v = document("check-register");
+        v.put("sites", list);
+        io.out << v.str();
+    } else {
+        io.out << t.str();
+    }
+    return breaking ? findings : ok;
+}
+
+}  // namespace
+
 int check_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     bool as_csv = args.flag("csv");
     bool list_rules = args.flag("rules");
-    std::vector<std::string> words = args.finish(list_rules ? 0 : 1, 1, "the site file");
+    std::vector<std::string> words = args.finish(list_rules ? 0 : 1, 12, "the site file");
+    if (words.size() > 1) {
+        if (list_rules) {
+            throw UsageError("--rules takes no site file");
+        }
+        return check_register(words, as_json, as_csv, io);
+    }
     if (list_rules) {
         text::Table t({"rule", "says"});
         json::Value list = json::Value::array();

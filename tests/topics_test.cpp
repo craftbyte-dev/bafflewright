@@ -75,6 +75,15 @@ TEST_CASE("completion writes a bash completion script") {
     CHECK_THAT(c.out, ContainsSubstring("weir) COMPREPLY=($(compgen -W \"--width --head --flow "
                                         "--heads --below --coefficient --json --help\""));
     CHECK(run({"completion", "bash"}).out == c.out);
+    // the values an option takes are offered after it
+    CHECK_THAT(c.out, ContainsSubstring("local prev=\"${COMP_WORDS[COMP_CWORD-1]}\""));
+    CHECK_THAT(c.out,
+               ContainsSubstring("        --fish) COMPREPLY=($(compgen -W \"salmon sea-trout "));
+    CHECK_THAT(c.out, ContainsSubstring("--shape) COMPREPLY=($(compgen -W \"rectangular "
+                                        "rounded-front rounded teardrop\""));
+    CHECK_THAT(c.out, ContainsSubstring("--substrate) COMPREPLY=($(compgen -W \"bristle "));
+    CHECK_THAT(c.out, ContainsSubstring("--group) COMPREPLY=($(compgen -W \"salmonid rheophilic"));
+    CHECK_THAT(c.out, ContainsSubstring(" flow speed power slope\""));
     // the words a command takes are offered too
     CHECK_THAT(c.out, ContainsSubstring("explain) COMPREPLY=($(compgen -W \"--search --all --json "
                                         "--help burst endurance"));
@@ -82,4 +91,21 @@ TEST_CASE("completion writes a bash completion script") {
     CHECK_THAT(c.out, ContainsSubstring("leap) COMPREPLY=($(compgen -W \"--fall --angle "
                                         "--temperature --json --help salmon sea-trout"));
     CHECK(run({"completion", "zsh"}).code == bw::cli::usage);
+}
+
+TEST_CASE("every option the completion offers values for is one some command takes") {
+    Ran c = run({"completion"});
+    for (const char* option : {"--fish", "--group", "--kind", "--shape", "--substrate"}) {
+        INFO(option);
+        bool taken = false;
+        for (const std::string& name : bw::cli::all_commands()) {
+            Ran help = run({"help", name});
+            taken =
+                taken || help.out.substr(0, help.out.find('\n')).find(option) != std::string::npos;
+        }
+        CHECK(taken);
+        CHECK_THAT(c.out, ContainsSubstring(std::string("        ") + option + ") COMPREPLY="));
+    }
+    // a kind of two words is left out, as bash would split it
+    CHECK(c.out.find("power in a pool") == std::string::npos);
 }

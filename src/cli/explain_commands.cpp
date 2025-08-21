@@ -1,12 +1,16 @@
 #include <algorithm>
 #include <cctype>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "bafflewright/cli.hpp"
+#include "bafflewright/eel.hpp"
+#include "bafflewright/screen.hpp"
 #include "bafflewright/species.hpp"
 #include "bafflewright/text.hpp"
 #include "bafflewright/topics.hpp"
+#include "bafflewright/units.hpp"
 #include "commands.hpp"
 
 namespace bw::cli {
@@ -77,6 +81,48 @@ int explain_command(Args& args, Streams& io) {
     return ok;
 }
 
+namespace {
+
+// the options whose values are a list of words, and the words
+std::vector<std::pair<std::string, std::vector<std::string>>> option_values() {
+    std::vector<std::string> fish;
+    for (const species::Species& f : species::all()) {
+        fish.emplace_back(f.key);
+    }
+    std::vector<std::string> groups;
+    for (species::Group g :
+         {species::Group::salmonid, species::Group::rheophilic, species::Group::limnophilic,
+          species::Group::eel, species::Group::lamprey, species::Group::shad,
+          species::Group::small}) {
+        groups.emplace_back(species::group_name(g));
+    }
+    std::vector<std::string> kinds;
+    for (units::Kind k : units::kinds) {
+        std::string n = units::name(k);
+        // a kind of two words is not offered: it would be read as two
+        if (n.find(' ') == std::string::npos) {
+            kinds.push_back(n);
+        }
+    }
+    kinds.emplace_back("slope");
+    std::vector<std::string> shapes;
+    for (screen::Shape sh : {screen::Shape::rectangular, screen::Shape::rounded_front,
+                             screen::Shape::rounded, screen::Shape::teardrop}) {
+        shapes.emplace_back(screen::shape_name(sh));
+    }
+    std::vector<std::string> substrates;
+    for (const eel::Kind& k : eel::kinds()) {
+        substrates.emplace_back(k.name);
+    }
+    return {{"--fish", fish},
+            {"--group", groups},
+            {"--kind", kinds},
+            {"--shape", shapes},
+            {"--substrate", substrates}};
+}
+
+}  // namespace
+
 int completion_command(Args& args, Streams& io) {
     std::vector<std::string> words = args.finish(0, 1);
     if (!words.empty() && words[0] != "bash") {
@@ -94,7 +140,19 @@ int completion_command(Args& args, Streams& io) {
         << "        COMPREPLY=($(compgen -W \"help " << names << "\" -- \"$cur\"))\n"
         << "        return\n"
         << "    fi\n"
-        << "    case \"${COMP_WORDS[1]}\" in\n";
+        << "    local prev=\"${COMP_WORDS[COMP_CWORD-1]}\"\n"
+        << "    case \"$prev\" in\n";
+    // the values an option takes, offered after it
+    for (const auto& [option, values] : option_values()) {
+        std::string list;
+        for (const std::string& v : values) {
+            list += (list.empty() ? "" : " ") + v;
+        }
+        io.out << "        " << option << ") COMPREPLY=($(compgen -W \"" << list
+               << "\" -- \"$cur\")); return ;;\n";
+    }
+    io.out << "    esac\n"
+           << "    case \"${COMP_WORDS[1]}\" in\n";
     for (const Command& c : command_table()) {
         // the options a command takes, as its usage names them, each once
         std::vector<std::string> options;

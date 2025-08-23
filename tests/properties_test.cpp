@@ -15,6 +15,7 @@
 #include "bafflewright/culvert.hpp"
 #include "bafflewright/flows.hpp"
 #include "bafflewright/hydraulics.hpp"
+#include "bafflewright/ini.hpp"
 #include "bafflewright/lock.hpp"
 #include "bafflewright/needs.hpp"
 #include "bafflewright/network.hpp"
@@ -23,6 +24,8 @@
 #include "bafflewright/screen.hpp"
 #include "bafflewright/swim.hpp"
 #include "bafflewright/telemetry.hpp"
+#include "bafflewright/text.hpp"
+#include "bafflewright/units.hpp"
 
 using Catch::Matchers::WithinRel;
 namespace sp = bw::species;
@@ -333,5 +336,94 @@ TEST_CASE("every barrier passing all fish makes a river wholly connected") {
         std::vector<double> open(static_cast<std::size_t>(n), 1.0);
         CHECK_THAT(net.diadromous(open), WithinRel(100, 1e-9));
         CHECK_THAT(net.potamodromous(open), WithinRel(100, 1e-9));
+    }
+}
+
+TEST_CASE("any pass written as a section reads back as the same pass") {
+    for (int i = 0; i < 200; ++i) {
+        bw::pass::Pass p{};
+        p.type = static_cast<bw::pass::Type>(i % 4);
+        p.exit_floor = std::round(uniform(5, 50) * 1000) / 1000;
+        p.entrance_floor = p.exit_floor - std::round(uniform(0.5, 4) * 1000) / 1000;
+        p.attraction = i % 3 == 0 ? std::round(uniform(0.01, 0.5) * 1000) / 1000 : 0;
+        p.flights = 1;
+        if (p.type == bw::pass::Type::bypass) {
+            p.slots = 2;
+            p.channel = bw::bypass::Channel{std::round(uniform(0.3, 3) * 100) / 100,
+                                            std::round(uniform(0, 3) * 100) / 100,
+                                            1.0 / std::round(uniform(20, 200)),
+                                            std::round(uniform(0.025, 0.08) * 10000) / 10000};
+        } else if (p.type == bw::pass::Type::denil) {
+            p.baffles = bw::denil::Channel{std::round(uniform(5, 25) * 10) / 1000,
+                                           std::round(uniform(0.3, 1) * 100) / 100, 0};
+            p.flights = std::uniform_int_distribution<int>(1, 5)(engine);
+        } else {
+            p.slots = std::uniform_int_distribution<int>(2, 40)(engine);
+            p.slot = std::round(uniform(0.15, 0.5) * 100) / 100;
+            p.pool_length = std::round(uniform(1.5, 5) * 100) / 100;
+            p.pool_width = std::round(uniform(1.2, 4) * 100) / 100;
+            p.pool_depth = p.type == bw::pass::Type::pool_weir ? 1.0 : 0;
+        }
+        std::string text = bw::pass::section(p);
+        INFO(text);
+        bw::pass::Pass back = bw::pass::read(bw::ini::parse(text).front());
+        CHECK(back.type == p.type);
+        CHECK(bw::pass::section(back) == text);
+        CHECK_THAT(back.climbs(), WithinRel(p.climbs(), 1e-6));
+    }
+}
+
+TEST_CASE("every unit takes a value to its held unit and back") {
+    for (bw::units::Kind k : bw::units::kinds) {
+        for (const std::string& u : bw::units::spellings(k)) {
+            double v = uniform(1, 500);
+            double held = bw::units::held(v, u, k);
+            INFO(u);
+            CHECK_THAT(bw::units::express(held, u, k), WithinRel(v, 1e-12));
+            CHECK_THAT(bw::units::parse(bw::text::fixed(v, 6) + " " + u, k), WithinRel(held, 1e-6));
+        }
+    }
+}
+
+TEST_CASE("the steps through a pass add up to the fall from above it to its foot") {
+    for (int i = 0; i < 60; ++i) {
+        int slots = std::uniform_int_distribution<int>(2, 25)(engine);
+        double step = uniform(0.05, 0.2);
+        bw::pass::Pass p{};
+        p.type = i % 2 ? bw::pass::Type::pool_weir : bw::pass::Type::vertical_slot;
+        p.slots = slots;
+        p.slot = uniform(0.2, 0.5);
+        p.pool_length = uniform(2, 4);
+        p.pool_width = uniform(1.5, 3);
+        p.exit_floor = 30;
+        p.entrance_floor = 30 - (slots - 1) * step;
+        p.coefficient = i % 2 ? 0.62 : 0.75;
+        p.pool_depth = i % 2 ? 1.0 : 0;
+        p.flights = 1;
+        double head = 30 + uniform(0.1, 0.6);
+        double tail = p.entrance_floor + uniform(0.1, 0.6);
+        bw::profile::Profile f = bw::profile::through(p, head, tail);
+        if (f.dry || f.drowned) {
+            continue;
+        }
+        double fall = 0;
+        for (const auto& s : f.slots) {
+            fall += s.above - s.below;
+        }
+        INFO("slots " << slots << (i % 2 ? " weirs" : " slots"));
+        CHECK_THAT(fall, WithinRel(head - f.slots.back().below, 1e-6));
+    }
+}
+
+TEST_CASE("a drier river is drier on every day") {
+    std::vector<bw::flows::Day> days;
+    long start = bw::date::Date{2022, 1, 1}.serial();
+    for (long d = 0; d < 365; ++d) {
+        days.push_back({bw::date::from_serial(start + d), uniform(0.2, 20)});
+    }
+    bw::flows::Record r(days);
+    bw::flows::Record dry = r.scaled(0.8, 0.7);
+    for (std::size_t i = 0; i < r.days().size(); ++i) {
+        CHECK(dry.days()[i].flow < r.days()[i].flow);
     }
 }

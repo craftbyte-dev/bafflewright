@@ -2,6 +2,7 @@
 // what it prints must be what the README shows under it, so the README cannot drift from the
 // program.
 #include <fstream>
+#include <iterator>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -80,5 +81,18 @@ TEST_CASE("every sample in the README prints what the README shows") {
         if (!s.shown.empty()) {
             CHECK(r.out == s.shown);
         }
+    }
+}
+
+TEST_CASE("the README's table names every command") {
+    std::ifstream in(std::string(BAFFLEWRIGHT_EXAMPLES) + "/../README.md");
+    std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    for (const std::string& name : bw::cli::all_commands()) {
+        INFO(name);
+        CHECK(text.find("| `" + name + "` |") != std::string::npos);
+    }
+    // and its sample session runs the commands the README leads with
+    for (const char* name : {"species", "reach", "needs", "site", "vslot", "check", "choose"}) {
+        CHECK(text.find(std::string("$ bafflewright ") + name + " ") != std::string::npos);
     }
 }

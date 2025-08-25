@@ -87,21 +87,23 @@ constexpr std::array<Command, 42> commands{{
      "it keeps and those it breaks.",
      check_command},
     {"choose", "each kind of pass sized for a site and its fish, and how each would do",
-     "SITE [--json]",
+     "SITE [--svg FILE] [--csv] [--json]",
      "Sizes a vertical slot pass, a pool and weir pass and, where every fish swims up its water, "
      "a\n"
      "Denil pass for the site file's weir and fish, as vslot, weirs and denil do, and gives for "
      "each\n"
      "its length, the mean share of its fish's days it would work and draw them in, the rules it\n"
-     "would break and what it would cost.",
+     "would break and what it would cost.\n"
+     "--svg draws what each would cost; --csv gives the table for a spreadsheet.",
      choose_command},
     {"compare", "several sites' passes side by side: their length, flow, season, rules and cost",
-     "SITE SITE... [--csv] [--json]",
+     "SITE SITE... [--svg FILE] [--csv] [--json]",
      "Sets the passes of two site files or more, up to twelve, side by side: each pass's kind, "
      "its\n"
      "length and the fall it climbs, the river's median flow and the flow through the pass at it,\n"
      "the mean share of its fish's days it works, the rules it breaks and what it costs at the\n"
-     "program's standing rates.",
+     "program's standing rates.\n"
+     "--svg draws the share of their fish's days each pass works, side by side.",
      compare_command},
     {"completion", "a bash completion script for the program", "[bash]",
      "Writes a script that completes the program's commands and each command's options in bash.\n"

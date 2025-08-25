@@ -137,14 +137,20 @@ sea-trout     0.77      335  gets through
 | the river | `site` | a weir's levels above and below it, and the head it holds, over the river's flows |
 | the river | `flows` | a river's flow record: its mean, the flows it is above and its months |
 | the river | `rating` | the rise of the water below a weir with the flow, fitted to gaugings |
+| the river | `spates` | the spates in a river's flow record, the rises salmon and sea trout wait for to run |
+| the river | `lowflow` | a river's low flows: its driest spells each year and the share of its flow from the ground |
+| the river | `water` | a river's water temperatures through the year, and what the cold does to each fish's burst |
 | designing a pass | `vslot` | a vertical slot pass sized for a site and its fish |
 | designing a pass | `weirs` | a pool and weir pass sized for a site and its fish |
-| designing a pass | `denil` | a Denil pass laid out in flights the weakest fish swims up |
-| designing a pass | `bypass` | the water down a nature-like bypass and the fish it lets up |
 | designing a pass | `profile` | the water through a site's pass at a river flow, slot by slot |
 | designing a pass | `assess` | the days of each fish's run the pass works for it and draws it in |
+| designing a pass | `months` | a site's pass month by month: the fish running, the flows, the water and the days it works |
 | designing a pass | `attraction` | the pass's share of the river at its flows, the water it lacks to draw fish, and its entrance jet |
 | designing a pass | `cost` | what a site's pass takes to build and what it costs |
+| other ways up | `denil` | a Denil pass laid out in flights the weakest fish swims up |
+| other ways up | `bypass` | the water down a nature-like bypass and the fish it lets up |
+| other ways up | `eel` | an eel ramp over a weir: its length, substrate, resting places and wetting flow |
+| other ways up | `lock` | a fish lock's cycle and the fish it lifts in a day |
 | barriers | `barrier` | how well each fish gets past a weir, a ford or a sill, as a survey scores it |
 | barriers | `culvert` | each fish's way through a road culvert at a flow |
 | barriers | `network` | every barrier on a river scored for each fish, and how connected the river is for it |
@@ -153,6 +159,9 @@ sea-trout     0.77      335  gets through
 | watching it work | `tags` | how well tagged fish found the pass and got through it, and how long it took them |
 | reports | `check` | a site's pass checked against the rules a pass must keep |
 | reports | `report` | a site's pass written up in Markdown: its fish, river, water, season, checks and cost |
+| reports | `compare` | several sites' passes side by side: their length, flow, season, rules and cost |
+| reports | `sensitivity` | how the days a site's pass works move with each input taken on a guess |
+| reports | `choose` | each kind of pass sized for a site and its fish, and how each would do |
 | about | `explain` | short notes on the ideas the program rests on |
 | about | `convert` | a quantity in every unit of its kind |
 | about | `units` | the units every kind of quantity may be written in |

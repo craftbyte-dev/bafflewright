@@ -15,6 +15,7 @@
 #include "bafflewright/pass.hpp"
 #include "bafflewright/profile.hpp"
 #include "bafflewright/site.hpp"
+#include "bafflewright/svg.hpp"
 #include "bafflewright/swim.hpp"
 #include "bafflewright/text.hpp"
 #include "commands.hpp"
@@ -295,7 +296,14 @@ namespace bw::cli {
 int compare_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     bool as_csv = args.flag("csv");
+    auto svg_path = args.option("svg");
     std::vector<std::string> words = args.finish(2, 12, "two site files");
+    svg::Chart chart;
+    chart.title = "Passes side by side";
+    chart.y_label = "share of their fish's days it works %";
+    chart.y_min = 0;
+    chart.y_max = 100;
+    svg::Series bars{"works", {}, {}, svg::colour(0), false, true};
     text::Table t({"site", "pass", "length m", "climbs m", "Q50 m3/s", "pass m3/s", "works",
                    "rules broken", "cost"});
     json::Value list = json::Value::array();
@@ -318,6 +326,9 @@ int compare_command(Args& args, Streams& io) {
             water = std::max(water, sl.depth);
         }
         double price = cost::price(cost::of(p, water), cost::Rates{}).total;
+        chart.x_names.push_back(f.site.name);
+        bars.x.push_back(static_cast<double>(chart.x_names.size()));
+        bars.y.push_back(100 * works);
         t.row({f.site.name, pass::type_name(p.type), text::fixed(p.length(), 1),
                text::fixed(p.climbs(), 2), text::fixed(median, 3), text::fixed(pr.flow, 3),
                text::fixed(100 * works, 0) + "%", std::to_string(broken), text::fixed(price, 0)});
@@ -332,6 +343,10 @@ int compare_command(Args& args, Streams& io) {
             .put("rules_broken", static_cast<int>(broken))
             .put("cost", price);
         list.add(v);
+    }
+    if (svg_path) {
+        chart.series.push_back(bars);
+        save(*svg_path, chart.str());
     }
     if (as_csv) {
         io.out << t.csv();
@@ -353,6 +368,8 @@ namespace bw::cli {
 
 int choose_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
+    bool as_csv = args.flag("csv");
+    auto svg_path = args.option("svg");
     std::vector<std::string> words = args.finish(1, 1, "the site file");
     site::File f = site::load(words[0]);
     flows::Record record = site_record(f);
@@ -400,6 +417,29 @@ int choose_command(Args& args, Streams& io) {
             .put("rules_broken", static_cast<int>(broken))
             .put("cost", price);
         list.add(v);
+    }
+    if (svg_path) {
+        // each pass's cost against the share of its fish's days it works
+        svg::Chart chart;
+        chart.title = "Each kind of pass for " + f.site.name;
+        chart.y_label = "cost, thousands";
+        chart.y_min = 0;
+        svg::Series bars{"cost", {}, {}, svg::colour(1), false, true};
+        for (const auto& [name, p] : options) {
+            chart.x_names.push_back(name);
+            bars.x.push_back(static_cast<double>(chart.x_names.size()));
+            double deepest = 0.5;
+            for (const profile::Slot& s : profile::at(f.site, p, r.high_flow).slots) {
+                deepest = std::max(deepest, s.depth);
+            }
+            bars.y.push_back(cost::price(cost::of(p, deepest), cost::Rates{}).total / 1000);
+        }
+        chart.series.push_back(bars);
+        save(*svg_path, chart.str());
+    }
+    if (as_csv) {
+        io.out << t.csv();
+        return ok;
     }
     if (as_json) {
         json::Value v = document("choose");

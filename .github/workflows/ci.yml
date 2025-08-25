@@ -253,6 +253,7 @@ jobs:
           $bin report examples/lowmoor.ini > out/lowmoor.md
           $bin compare examples/mill-brook.ini examples/ford-weir.ini examples/lowmoor.ini
           $bin compare examples/mill-brook.ini examples/lowmoor.ini --json > out/compare.json
+          $bin compare examples/lowmoor.ini examples/garth-beck.ini --svg out/compare.svg
           $bin months examples/mill-brook.ini
           $bin months examples/ford-weir.ini --json > out/months.json
           $bin sensitivity examples/ford-weir.ini --json > out/sensitivity.json

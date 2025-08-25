@@ -134,3 +134,23 @@ TEST_CASE("a register with a pass that breaks a rule exits 3") {
     CHECK(r.code == bw::cli::findings);
     CHECK_THAT(r.out, ContainsSubstring("steep weir    vertical-slot  10 of 11    step"));
 }
+
+TEST_CASE("compare draws the passes side by side") {
+    std::string path = "compare-test.svg";
+    CHECK(run({"compare", example("lowmoor.ini"), example("garth-beck.ini"), "--svg", path}).code ==
+          bw::cli::ok);
+    std::string svg = testing::slurp(path);
+    CHECK_THAT(svg, ContainsSubstring("Passes side by side"));
+    CHECK_THAT(svg, ContainsSubstring(">Garth Beck intake weir</text>"));
+}
+
+TEST_CASE("choose drawn and as a table") {
+    std::string path = "choose-test.svg";
+    Ran r = run({"choose", example("garth-beck.ini"), "--svg", path, "--csv"});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("pass,length m,works,found,rules broken,cost\nvertical slot,"));
+    CHECK(std::count(r.out.begin(), r.out.end(), '\n') == 4);
+    std::string svg = testing::slurp(path);
+    CHECK_THAT(svg, ContainsSubstring("Each kind of pass for Garth Beck intake weir"));
+    CHECK_THAT(svg, ContainsSubstring(">Denil</text>"));
+}

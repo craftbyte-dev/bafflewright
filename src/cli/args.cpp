@@ -70,6 +70,17 @@ std::optional<double> Args::quantity(std::string_view name, units::Kind kind) {
     }
 }
 
+double Args::required(std::string_view name, units::Kind kind) {
+    auto v = quantity(name, kind);
+    if (!v) {
+        throw UsageError("give --" + std::string(name));
+    }
+    if (!(*v > 0)) {
+        throw UsageError("--" + std::string(name) + " is more than nothing");
+    }
+    return *v;
+}
+
 bool Args::flag(std::string_view name) {
     std::string key = "--" + std::string(name);
     asked_.push_back(key);

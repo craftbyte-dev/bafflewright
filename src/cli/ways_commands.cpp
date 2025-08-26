@@ -30,14 +30,6 @@ std::string m(double v) {
     return units::show(v, Kind::length);
 }
 
-double needed_length(Args& args, std::string_view name) {
-    auto v = args.quantity(name, Kind::length);
-    if (!v) {
-        throw UsageError("give --" + std::string(name));
-    }
-    return *v;
-}
-
 }  // namespace
 }  // namespace bw::cli
 
@@ -400,7 +392,7 @@ namespace bw::cli {
 
 int lock_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
-    double head = needed_length(args, "head");
+    double head = args.required("head", Kind::length);
     double area = args.quantity("area", Kind::area).value_or(20);
     double depth = args.quantity("depth", Kind::length).value_or(1.5);
     double valve = args.quantity("valve", Kind::area).value_or(0.25);

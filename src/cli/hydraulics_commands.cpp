@@ -16,17 +16,6 @@ namespace {
 
 using units::Kind;
 
-double needed(Args& args, std::string_view name, Kind kind) {
-    auto v = args.quantity(name, kind);
-    if (!v) {
-        throw UsageError("give --" + std::string(name));
-    }
-    if (!(*v > 0)) {
-        throw UsageError("--" + std::string(name) + " is more than nothing");
-    }
-    return *v;
-}
-
 double coefficient_option(Args& args, double fallback) {
     double c = args.number("coefficient").value_or(fallback);
     if (!(c > 0.2 && c <= 1)) {
@@ -55,7 +44,7 @@ json::Value fish_against(const std::vector<const species::Species*>& fish, doubl
 
 int weir_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
-    double width = needed(args, "width", Kind::length);
+    double width = args.required("width", Kind::length);
     auto head = args.quantity("head", Kind::length);
     auto flow = args.quantity("flow", Kind::flow);
     auto below = args.quantity("below", Kind::length);
@@ -138,9 +127,9 @@ int weir_command(Args& args, Streams& io) {
 
 int slot_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
-    double width = needed(args, "width", Kind::length);
-    double depth = needed(args, "depth", Kind::length);
-    double drop = needed(args, "drop", Kind::length);
+    double width = args.required("width", Kind::length);
+    double depth = args.required("depth", Kind::length);
+    double drop = args.required("drop", Kind::length);
     double c = coefficient_option(args, 0.75);
     double temperature = temperature_option(args);
     auto fish = fish_option(args, "salmon,brown-trout,grayling,chub,roach");
@@ -175,8 +164,8 @@ int slot_command(Args& args, Streams& io) {
 
 int opening_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
-    double area = needed(args, "area", Kind::area);
-    double drop = needed(args, "drop", Kind::length);
+    double area = args.required("area", Kind::area);
+    double drop = args.required("drop", Kind::length);
     double c = coefficient_option(args, 0.65);
     double temperature = temperature_option(args);
     auto fish = fish_option(args, "salmon,brown-trout,grayling,chub,roach");
@@ -212,11 +201,11 @@ int opening_command(Args& args, Streams& io) {
 
 int pool_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
-    double length = needed(args, "length", Kind::length);
-    double width = needed(args, "width", Kind::length);
-    double depth = needed(args, "depth", Kind::length);
-    double flow = needed(args, "flow", Kind::flow);
-    double drop = needed(args, "drop", Kind::length);
+    double length = args.required("length", Kind::length);
+    double width = args.required("width", Kind::length);
+    double depth = args.required("depth", Kind::length);
+    double flow = args.required("flow", Kind::flow);
+    double drop = args.required("drop", Kind::length);
     auto fish = fish_option(args, "salmon,grayling,barbel,roach");
     args.finish(0, 0);
     double volume = length * width * depth;
@@ -291,8 +280,8 @@ std::vector<screen::Limit> young_fish(const std::string& words) {
 
 int screen_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
-    double flow = needed(args, "flow", Kind::flow);
-    double depth = needed(args, "depth", Kind::length);
+    double flow = args.required("flow", Kind::flow);
+    double depth = args.required("depth", Kind::length);
     auto limits = young_fish(args.option("fish").value_or("salmon:12cm,brown-trout:6cm,eel:7cm"));
     auto thickness = args.quantity("bars", Kind::length);
     double angle = args.number("angle").value_or(90);

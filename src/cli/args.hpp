@@ -35,6 +35,9 @@ class Args {
     /// Takes an option that is a quantity of a kind, in its base unit.
     std::optional<double> quantity(std::string_view name, units::Kind kind);
 
+    /// Takes an option that must be given, a quantity of a kind more than nothing.
+    double required(std::string_view name, units::Kind kind);
+
     /// Takes "--name" on its own.
     bool flag(std::string_view name);
 

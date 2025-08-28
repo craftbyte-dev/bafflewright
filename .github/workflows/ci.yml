@@ -134,6 +134,7 @@ jobs:
           $bin opening --area 0.09 --drop 0.2 --json > out/opening.json
           $bin pool --length 2.6 --width 2.1 --depth 1 --flow 0.386 --drop 0.15 --fish salmon,barbel
           expect 3 $bin pool --length 2.6 --width 2.1 --depth 1 --flow 0.386 --drop 0.15
+          $bin pool --size --depth 1 --flow 0.386 --drop 0.15
           $bin flows examples/mill-brook-flows.csv
           $bin flows examples/mill-brook-flows.csv --fish salmon,sea-trout --json > out/flows.json
           $bin flows examples/mill-brook-flows.csv --csv > out/flows.csv

@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <string>
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
@@ -116,4 +117,25 @@ TEST_CASE("weir gives a table over a list of heads") {
                ContainsSubstring("\"heads\": ["));
     CHECK(run({"weir", "--width", "18", "--heads", "0.1", "--head", "0.2"}).code == bw::cli::usage);
     CHECK(run({"weir", "--width", "18", "--heads", "0,0.1"}).code == bw::cli::usage);
+}
+
+TEST_CASE("pool sizes the least pool calm and long enough for the fish") {
+    Ran r = run({"pool", "--size", "--depth", "1", "--flow", "0.386", "--drop", "0.15"});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("pool      "));
+    CHECK_THAT(r.out, ContainsSubstring("100 W/m3 at most for roach"));
+    CHECK_THAT(r.out, ContainsSubstring("at least  2.70 m by 1.80 m for salmon"));
+    // the pool it gives is calm enough when checked
+    Ran j = run({"pool", "--size", "--depth", "1", "--flow", "0.386", "--drop", "0.15", "--json"});
+    auto value = [&](const std::string& key) {
+        auto at = j.out.find("\"" + key + "\": ") + key.size() + 4;
+        return std::stod(j.out.substr(at, j.out.find_first_of(",\n", at) - at));
+    };
+    CHECK(value("dissipation_w_per_m3") <= 100);
+    CHECK(value("length_m") >= 2.7);
+    CHECK(run({"pool", "--size", "--depth", "1"}).code == bw::cli::usage);
+    // a step for the salmon alone wants a smaller pool than one for the roach too
+    Ran salmon = run({"pool", "--size", "--depth", "1", "--flow", "0.386", "--drop", "0.15",
+                      "--fish", "salmon"});
+    CHECK(salmon.code == bw::cli::ok);
 }

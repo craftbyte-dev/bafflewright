@@ -296,13 +296,16 @@ constexpr std::array<Command, 42> commands{{
      "Says for each of --fish whether its burst beats the jet; exits 3 when one does not.",
      opening_command},
     {"pool", "the power a pool takes in, against what each fish rests in",
-     "--length LENGTH --width LENGTH --depth LENGTH --flow FLOW --drop LENGTH [--fish LIST] "
-     "[--json]",
+     "(--length LENGTH --width LENGTH | --size) --depth LENGTH --flow FLOW --drop LENGTH [--fish "
+     "LIST] [--json]",
      "Gives the power the water falling --drop into a pool of --length, --width and --depth takes\n"
      "in for each cubic metre at --flow, and says for each of --fish whether it is calm enough\n"
      "to rest and find the way on: under 200 W/m3 for the salmon and trout, 150 for the barbel's\n"
      "fish and 100 for the still water fish. Gives the smallest pool all of them rest in.\n"
-     "Exits 3 when the pool is too rough for one.",
+     "Exits 3 when the pool is too rough for one.\n"
+     "--size gives instead the least pool, four long for every three wide, as long and wide as "
+     "the\n"
+     "fish need and calm enough for the calmest of them.",
      pool_command},
     {"priority", "the barriers on a river to ease first for the most river within a budget",
      "RIVER (--budget MONEY | --budgets LIST) [--to SHARE] [--exact] [--fish LIST] [--temperature "

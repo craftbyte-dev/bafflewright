@@ -5,6 +5,7 @@
 
 #include "bafflewright/error.hpp"
 #include "bafflewright/hydraulics.hpp"
+#include "bafflewright/needs.hpp"
 #include "bafflewright/screen.hpp"
 #include "bafflewright/swim.hpp"
 #include "bafflewright/text.hpp"
@@ -199,8 +200,58 @@ int opening_command(Args& args, Streams& io) {
     return held ? findings : ok;
 }
 
+namespace {
+
+// the least pool, four long for every three wide, that is as long and wide as the fish need and
+// takes in no more power than the calmest of them rests in
+int pool_size(double depth, double flow, double drop,
+              const std::vector<const species::Species*>& fish, bool as_json, Streams& io) {
+    needs::Needs n = needs::of(fish);
+    double volume = units::water * units::gravity * flow * drop / n.dissipation;
+    double area = volume / depth;
+    double length = std::max(std::sqrt(area * 4 / 3), n.pool_length);
+    double width = std::max(length * 3 / 4, n.pool_width);
+    length = std::max(length, area / width);
+    // to the next five centimetres
+    length = std::ceil(length * 20 - 1e-9) / 20;
+    width = std::ceil(width * 20 - 1e-9) / 20;
+    double power = hydraulics::dissipation(flow, drop, length * width * depth);
+    if (as_json) {
+        json::Value v = document("pool-size");
+        v.put("length_m", length)
+            .put("width_m", width)
+            .put("depth_m", depth)
+            .put("dissipation_w_per_m3", power)
+            .put("limit_w_per_m3", n.dissipation);
+        io.out << v.str();
+        return ok;
+    }
+    facts(io.out,
+          {
+              {"pool", units::show(length, Kind::length) + " long, " +
+                           units::show(width, Kind::length) + " wide, " +
+                           units::show(depth, Kind::length) + " deep"},
+              {"takes in", units::show(power, Kind::dissipation) + ", " +
+                               units::show(n.dissipation, Kind::dissipation) + " at most for " +
+                               n.dissipation_by},
+              {"at least", units::show(n.pool_length, Kind::length) + " by " +
+                               units::show(n.pool_width, Kind::length) + " for " + n.pool_by},
+          });
+    return ok;
+}
+
+}  // namespace
+
 int pool_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
+    if (args.flag("size")) {
+        double depth = args.required("depth", Kind::length);
+        double flow = args.required("flow", Kind::flow);
+        double drop = args.required("drop", Kind::length);
+        auto fish = fish_option(args, "salmon,grayling,barbel,roach");
+        args.finish(0, 0);
+        return pool_size(depth, flow, drop, fish, as_json, io);
+    }
     double length = args.required("length", Kind::length);
     double width = args.required("width", Kind::length);
     double depth = args.required("depth", Kind::length);

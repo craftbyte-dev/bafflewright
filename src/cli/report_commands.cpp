@@ -156,6 +156,55 @@ int check_command(Args& args, Streams& io) {
 namespace bw::cli {
 namespace {
 
+// a kind of pass sized for a site, and how it would do there
+struct Option {
+    std::string name;
+    pass::Pass pass;
+    double works;
+    double found;
+    std::size_t broken;
+    double cost;
+};
+
+// a vertical slot pass, a pool and weir pass and, where every fish swims its water, a Denil
+// channel, each sized for a site's weir and fish and judged over its record
+std::vector<Option> kinds_for(const site::File& f) {
+    flows::Record record = site_record(f);
+    design::Range r = design::operating_range(f.site, record, species::months_of(f.site.fish));
+    needs::Needs n = needs::of(f.site.fish);
+    double headwater = f.site.headwater(r.head_most_at);
+    std::vector<std::pair<std::string, pass::Pass>> passes{
+        {"vertical slot", design::as_pass(design::vertical_slot(n, r.head_most, headwater))},
+        {"pool and weir", design::as_pass(design::pool_weir(n, r.head_most, headwater))},
+    };
+    double opening = std::max(0.4, std::ceil(n.slot * 20) / 20 * 1.5);
+    try {
+        denil::Layout l =
+            denil::lay_out({0.15, opening, opening}, r.head_most, f.site.fish, f.site.temperature);
+        passes.emplace_back("Denil", design::as_pass(l, {0.15, opening, opening}, r.head_most,
+                                                     headwater - opening));
+    } catch (const InputError&) {
+        // some fish does not get up its water at all
+    }
+    temperature::Record water = site_water(f);
+    std::vector<Option> out;
+    for (const auto& [name, p] : passes) {
+        Option o{name, p, 0, 0, check::run(f.site, p, record).size(), 0};
+        auto seasons = assess::season(f.site, p, record, 0.05, water);
+        for (const assess::Season& s : seasons) {
+            o.works += s.share_working() / static_cast<double>(seasons.size());
+            o.found += s.share_found() / static_cast<double>(seasons.size());
+        }
+        double deepest = 0.5;
+        for (const profile::Slot& s : profile::at(f.site, p, r.high_flow).slots) {
+            deepest = std::max(deepest, s.depth);
+        }
+        o.cost = cost::price(cost::of(p, deepest), cost::Rates{}).total;
+        out.push_back(o);
+    }
+    return out;
+}
+
 // a table as Markdown, numbers set to the right
 std::string markdown(const std::vector<std::string>& heading,
                      const std::vector<std::vector<std::string>>& rows) {
@@ -271,6 +320,14 @@ int report_command(Args& args, Streams& io) {
         md += "\n";
     }
 
+    md += "## Other kinds of pass\n\n";
+    std::vector<std::vector<std::string>> kinds;
+    for (const Option& o : kinds_for(f)) {
+        kinds.push_back({o.name, metres(o.pass.length()), text::fixed(100 * o.works, 0) + "%",
+                         text::fixed(o.cost, 0)});
+    }
+    md += markdown({"pass", "length", "works", "cost"}, kinds) + "\n";
+
     md += "## Cost\n\n";
     double water = 0;
     for (const profile::Slot& sl : profile::at(s, p, r.high_flow).slots) {
@@ -372,67 +429,34 @@ int choose_command(Args& args, Streams& io) {
     auto svg_path = args.option("svg");
     std::vector<std::string> words = args.finish(1, 1, "the site file");
     site::File f = site::load(words[0]);
-    flows::Record record = site_record(f);
-    design::Range r = design::operating_range(f.site, record, species::months_of(f.site.fish));
-    needs::Needs n = needs::of(f.site.fish);
-    double headwater = f.site.headwater(r.head_most_at);
-    std::vector<std::pair<std::string, pass::Pass>> options{
-        {"vertical slot", design::as_pass(design::vertical_slot(n, r.head_most, headwater))},
-        {"pool and weir", design::as_pass(design::pool_weir(n, r.head_most, headwater))},
-    };
-    // a Denil channel serves only fish that swim its water; try one where every fish does
-    double opening = std::max(0.4, std::ceil(n.slot * 20) / 20 * 1.5);
-    try {
-        denil::Layout l =
-            denil::lay_out({0.15, opening, opening}, r.head_most, f.site.fish, f.site.temperature);
-        options.emplace_back("Denil", design::as_pass(l, {0.15, opening, opening}, r.head_most,
-                                                      headwater - opening));
-    } catch (const InputError&) {
-        // some fish does not get up its water at all
-    }
+    design::Range r = site_range(f, f.site.fish, 0.95, 0.10);
+    std::vector<Option> options = kinds_for(f);
     text::Table t({"pass", "length m", "works", "found", "rules broken", "cost"});
     json::Value list = json::Value::array();
-    temperature::Record water = site_water(f);
-    for (const auto& [name, p] : options) {
-        auto seasons = assess::season(f.site, p, record, 0.05, water);
-        double works = 0;
-        double found = 0;
-        for (const assess::Season& s : seasons) {
-            works += s.share_working() / static_cast<double>(seasons.size());
-            found += s.share_found() / static_cast<double>(seasons.size());
-        }
-        std::size_t broken = check::run(f.site, p, record).size();
-        double deepest = 0.5;
-        for (const profile::Slot& s : profile::at(f.site, p, r.high_flow).slots) {
-            deepest = std::max(deepest, s.depth);
-        }
-        double price = cost::price(cost::of(p, deepest), cost::Rates{}).total;
-        t.row({name, text::fixed(p.length(), 1), text::fixed(100 * works, 0) + "%",
-               text::fixed(100 * found, 0) + "%", std::to_string(broken), text::fixed(price, 0)});
+    for (const Option& o : options) {
+        t.row({o.name, text::fixed(o.pass.length(), 1), text::fixed(100 * o.works, 0) + "%",
+               text::fixed(100 * o.found, 0) + "%", std::to_string(o.broken),
+               text::fixed(o.cost, 0)});
         json::Value v = json::Value::object();
-        v.put("pass", name)
-            .put("length_m", p.length())
-            .put("share_working", works)
-            .put("share_found", found)
-            .put("rules_broken", static_cast<int>(broken))
-            .put("cost", price);
+        v.put("pass", o.name)
+            .put("length_m", o.pass.length())
+            .put("share_working", o.works)
+            .put("share_found", o.found)
+            .put("rules_broken", static_cast<int>(o.broken))
+            .put("cost", o.cost);
         list.add(v);
     }
     if (svg_path) {
-        // each pass's cost against the share of its fish's days it works
+        // what each kind of pass would cost
         svg::Chart chart;
         chart.title = "Each kind of pass for " + f.site.name;
         chart.y_label = "cost, thousands";
         chart.y_min = 0;
         svg::Series bars{"cost", {}, {}, svg::colour(1), false, true};
-        for (const auto& [name, p] : options) {
-            chart.x_names.push_back(name);
+        for (const Option& o : options) {
+            chart.x_names.push_back(o.name);
             bars.x.push_back(static_cast<double>(chart.x_names.size()));
-            double deepest = 0.5;
-            for (const profile::Slot& s : profile::at(f.site, p, r.high_flow).slots) {
-                deepest = std::max(deepest, s.depth);
-            }
-            bars.y.push_back(cost::price(cost::of(p, deepest), cost::Rates{}).total / 1000);
+            bars.y.push_back(o.cost / 1000);
         }
         chart.series.push_back(bars);
         save(*svg_path, chart.str());

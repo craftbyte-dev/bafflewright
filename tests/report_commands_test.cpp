@@ -60,6 +60,9 @@ TEST_CASE("report writes a site's pass up in Markdown") {
     CHECK_THAT(r.out, ContainsSubstring(" spates, and its driest week ran at "));
     CHECK_THAT(r.out, ContainsSubstring("The pass keeps every rule."));
     CHECK_THAT(r.out, ContainsSubstring("## Cost\n\nAbout "));
+    CHECK_THAT(r.out,
+               ContainsSubstring("## Other kinds of pass\n\n| pass | length | works | cost |"));
+    CHECK_THAT(r.out, ContainsSubstring("| pool and weir | "));
     std::string path = "report-test.md";
     Ran w = run({"report", example("ford-weir.ini"), "--out", path});
     CHECK(w.out == "wrote " + path + "\n");

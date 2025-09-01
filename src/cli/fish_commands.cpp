@@ -309,10 +309,28 @@ int swim_command(Args& args, Streams& io) {
     double temperature = temperature_option(args);
     auto steps = args.whole("steps", 2, 40).value_or(8);
     auto length = args.quantity("length", units::Kind::length);
+    auto svg_path = args.option("svg");
     std::vector<std::string> words = args.finish(1, 1, "the fish");
     const species::Species& s = one_fish(words[0]);
     double l = fish_length(length, s);
     double burst = swim::burst_speed(s, temperature, l);
+    if (svg_path) {
+        // how far the fish gets in still water at each speed from its cruise to its burst
+        svg::Chart chart;
+        chart.title = "How far a " + std::string(s.name) + " swims before it tires";
+        chart.x_label = "speed m/s";
+        chart.y_label = "distance m";
+        chart.y_min = 0;
+        svg::Series line{"in still water", {}, {}, svg::colour(0), false, false};
+        double from = swim::cruising_speed(s, l) * 1.05;
+        for (int i = 0; i <= 30; ++i) {
+            double u = from + (burst - from) * i / 30;
+            line.x.push_back(u);
+            line.y.push_back(u * swim::endurance(s, u, l));
+        }
+        chart.series.push_back(line);
+        save(*svg_path, chart.str());
+    }
     double cruise = swim::cruising_speed(s, l);
     text::Table t({"speed m/s", "lengths/s", "holds for", "covers m"});
     json::Value rows = json::Value::array();
@@ -541,10 +559,32 @@ int leap_command(Args& args, Streams& io) {
     double temperature = temperature_option(args);
     double angle = args.number("angle").value_or(60);
     auto fall = args.quantity("fall", units::Kind::length);
+    bool curve = args.flag("curve");
     std::vector<std::string> words = args.finish(1, 1, "the fish");
     const species::Species& s = one_fish(words[0]);
     if (!(angle > 0 && angle <= 90)) {
         throw UsageError("--angle is from more than 0 to 90 degrees");
+    }
+    if (curve) {
+        // how high it leaps in the water of each season, 2 C to 20 C
+        text::Table t({"water C", "burst m/s", "leaps m", "from a pool of m"});
+        json::Value list = json::Value::array();
+        for (int c = 2; c <= 20; c += 2) {
+            double h = culvert::leap_height(s, c, angle);
+            t.row({std::to_string(c), text::fixed(swim::burst_speed(s, c), 2), text::fixed(h, 2),
+                   text::fixed(culvert::take_off(h), 2)});
+            json::Value v = json::Value::object();
+            v.put("temperature_c", c).put("height_m", h);
+            list.add(v);
+        }
+        if (as_json) {
+            json::Value v = document("leap");
+            v.put("fish", std::string(s.key)).put("angle_degrees", angle).put("curve", list);
+            io.out << v.str();
+            return ok;
+        }
+        io.out << t.str();
+        return ok;
     }
     double height = culvert::leap_height(s, temperature, angle);
     bool clears = fall && height >= *fall;

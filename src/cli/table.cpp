@@ -218,14 +218,15 @@ constexpr std::array<Command, 42> commands{{
      "--scale and --low-flows take the record drier or wetter as assess does.",
      flows_command},
     {"leap", "how high a fish leaps, and whether it clears a fall",
-     "FISH [--fall LENGTH] [--angle DEGREES] [--temperature TEMP] [--json]",
+     "FISH [--fall LENGTH | --curve] [--angle DEGREES] [--temperature TEMP] [--json]",
      "Gives how high a fish that leaps throws itself out of the water: its burst at "
      "--temperature,\n"
      "10 C unless given, thrown up at --angle degrees, 60. With --fall, says whether it clears it "
      "and\n"
      "how deep the pool under the fall must be for it to take off, one and a quarter times the "
      "fall.\n"
-     "Exits 3 when the fall is too high, or the fish does not leap at all.",
+     "Exits 3 when the fall is too high, or the fish does not leap at all.\n"
+     "--curve gives instead how high it leaps in water from 2 C to 20 C, and the pool it needs.",
      leap_command},
     {"lock", "a fish lock's cycle and the fish it lifts in a day",
      "--head LENGTH [--area AREA] [--depth LENGTH] [--valve AREA] [--attract TIME] [--exit TIME] "
@@ -435,13 +436,14 @@ constexpr std::array<Command, 42> commands{{
      "long it holds half its burst.",
      species_command},
     {"swim", "a fish's burst, its cruising speed and how long it holds each speed between",
-     "FISH [--length LENGTH] [--temperature TEMP] [--steps N] [--json]",
+     "FISH [--length LENGTH] [--temperature TEMP] [--steps N] [--svg FILE] [--json]",
      "Gives how fast the fish's muscle contracts in water at --temperature, 10 C unless given,\n"
      "and so its burst; the speed it cruises at without tiring; and for --steps speeds from the "
      "one\n"
      "to the other, 8 unless given, how long it holds each and how far that takes it in still "
      "water.\n"
-     "--length is the fish's own length, its kind's design length unless given.",
+     "--length is the fish's own length, its kind's design length unless given.\n"
+     "--svg draws how far it swims in still water at each speed before it tires.",
      swim_command},
     {"tags", "how well tagged fish found the pass and got through it, and how long it took them",
      "DETECTIONS [--approach NAME] [--entrance NAME] [--exit NAME] [--survival] [--antennas] "

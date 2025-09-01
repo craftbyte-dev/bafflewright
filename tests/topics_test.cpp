@@ -88,7 +88,7 @@ TEST_CASE("completion writes a bash completion script") {
     CHECK_THAT(c.out, ContainsSubstring("explain) COMPREPLY=($(compgen -W \"--search --all --json "
                                         "--help burst endurance"));
     CHECK_THAT(c.out, ContainsSubstring(" spates base-flow cold-water"));
-    CHECK_THAT(c.out, ContainsSubstring("leap) COMPREPLY=($(compgen -W \"--fall --angle "
+    CHECK_THAT(c.out, ContainsSubstring("leap) COMPREPLY=($(compgen -W \"--fall --curve --angle "
                                         "--temperature --json --help salmon sea-trout"));
     CHECK(run({"completion", "zsh"}).code == bw::cli::usage);
 }

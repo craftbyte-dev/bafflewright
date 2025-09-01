@@ -190,6 +190,8 @@ jobs:
           $bin bypass --head 2.4 --flow 0.6 --bed 2 --slope 1:50 --stones 0.3 --json > out/bypass.json || [ $? -eq 3 ]
           expect 3 $bin bypass --head 2.4 --flow 0.2 --bed 3 --fish salmon
           $bin leap salmon --fall 0.8
+          $bin leap salmon --curve
+          $bin swim grayling --svg out/swim.svg
           $bin leap sea-trout --angle 70 --json > out/leap.json
           expect 3 $bin leap chub --fall 0.2
           $bin culvert --length 12 --span 1.5 --flow 2.5 --slope 0.5% --fish salmon,sea-trout

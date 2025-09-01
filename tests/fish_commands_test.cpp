@@ -113,3 +113,29 @@ TEST_CASE("species gives every fish's speeds in the water") {
     CHECK_THAT(shad.out, ContainsSubstring("\"key\": \"allis-shad\""));
     CHECK(shad.out.find("salmon") == std::string::npos);
 }
+
+TEST_CASE("swim drawn, and a leap through the year's water") {
+    std::string path = "swim-test.svg";
+    CHECK(run({"swim", "grayling", "--svg", path}).code == bw::cli::ok);
+    std::string svg = testing::slurp(path);
+    CHECK_THAT(svg, ContainsSubstring("How far a grayling swims before it tires"));
+    CHECK_THAT(svg, ContainsSubstring(">in still water</text>"));
+    // the drawing takes the fish's own length and the water given
+    CHECK(run({"swim", "grayling", "--length", "30cm", "--temperature", "5", "--svg", path}).code ==
+          bw::cli::ok);
+    CHECK_THAT(testing::slurp(path), ContainsSubstring("<polyline"));
+    Ran r = run({"leap", "salmon", "--curve"});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("water C  burst m/s  leaps m  from a pool of m\n      2"));
+    CHECK(std::count(r.out.begin(), r.out.end(), '\n') == 11);
+    CHECK_THAT(run({"leap", "sea-trout", "--curve", "--json"}).out,
+               ContainsSubstring("\"curve\": ["));
+    // a salmon leaps higher in warm water than in cold
+    auto height = [&](const std::string& c) {
+        auto at = r.out.find("\n" + std::string(7 - c.size(), ' ') + c + "  ");
+        std::string row = r.out.substr(at + 1, r.out.find('\n', at + 1) - at - 1);
+        return std::stod(row.substr(19, 7));
+    };
+    CHECK(height("20") > height("2"));
+    CHECK(run({"leap", "chub", "--curve"}).out.find("0.00") != std::string::npos);
+}

@@ -54,6 +54,7 @@ add_executable(bafflewright_tests
   species_test.cpp
   svg_test.cpp
   swim_test.cpp
+  table_errors_test.cpp
   telemetry_test.cpp
   temperature_test.cpp
   text_test.cpp

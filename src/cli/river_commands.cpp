@@ -309,11 +309,50 @@ constexpr const char* site_template =
 
 }  // namespace
 
+namespace {
+
+// the site file's rating of the water below the weir against gaugings: the level it gives at
+// each gauged flow beside the level gauged
+int against_gaugings(const site::Site& s, const std::vector<rating::Gauging>& gaugings,
+                     bool as_json, bool as_csv, Streams& io) {
+    text::Table t({"flow m3/s", "gauged m", "rated m", "off m"});
+    json::Value list = json::Value::array();
+    double worst = 0;
+    for (const rating::Gauging& g : gaugings) {
+        double rated = s.tailwater(g.flow);
+        double off = rated - g.level;
+        worst = std::max(worst, std::abs(off));
+        t.row({text::fixed(g.flow, 3), text::fixed(g.level, 3), text::fixed(rated, 3),
+               (off >= 0 ? "+" : "") + text::fixed(off, 3)});
+        json::Value v = json::Value::object();
+        v.put("flow_m3_per_s", g.flow).put("gauged_m", g.level).put("rated_m", rated);
+        list.add(v);
+    }
+    // a rating off by more than a step between pools would set a pass's entrance wrong
+    bool off = worst > 0.05;
+    if (as_csv) {
+        io.out << t.csv();
+        return off ? findings : ok;
+    }
+    if (as_json) {
+        json::Value v = document("site-rating");
+        v.put("worst_m", worst).put("gaugings", list);
+        io.out << v.str();
+        return off ? findings : ok;
+    }
+    io.out << t.str() << "\nThe rating lies within " << text::fixed(100 * worst, 1)
+           << " cm of every gauging" << (off ? ": refit it with bafflewright rating.\n" : ".\n");
+    return off ? findings : ok;
+}
+
+}  // namespace
+
 int site_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     bool as_csv = args.flag("csv");
     auto svg_path = args.option("svg");
     bool template_only = args.flag("template");
+    auto gaugings_path = args.option("gaugings");
     std::vector<std::string> words = args.finish(template_only ? 0 : 1, 1, "the site file");
     if (template_only) {
         if (!words.empty()) {
@@ -324,6 +363,9 @@ int site_command(Args& args, Streams& io) {
     }
     site::File f = site::load(words[0]);
     const site::Site& s = f.site;
+    if (gaugings_path) {
+        return against_gaugings(s, rating::load(*gaugings_path), as_json, as_csv, io);
+    }
     // the flows the levels are given at: the record's, or a spread of the river's when none
     std::vector<std::pair<std::string, double>> at;
     if (!s.flows_path.empty()) {

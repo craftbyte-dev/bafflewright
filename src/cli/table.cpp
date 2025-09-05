@@ -393,7 +393,7 @@ constexpr std::array<Command, 42> commands{{
      "measure better.",
      sensitivity_command},
     {"site", "a weir's levels above and below it, and the head it holds, over the river's flows",
-     "(SITE | --template) [--svg FILE] [--csv] [--json]",
+     "(SITE | --template) [--gaugings GAUGINGS] [--svg FILE] [--csv] [--json]",
      "Reads a site file, its weir, the rating of the water below it and the fish the river has,\n"
      "and gives the level of the water above the weir and below it and the head it holds at the\n"
      "flows its record is above on 5 to 95 per cent of the days; at 0.5 to 20 m3/s when the file\n"
@@ -401,7 +401,10 @@ constexpr std::array<Command, 42> commands{{
      "--csv gives the levels as a table for a spreadsheet; --svg draws them over the flows to a "
      "file,\n"
      "the weir's crest across them.\n"
-     "--template writes a site file with every key explained, to copy and fill in.",
+     "--template writes a site file with every key explained, to copy and fill in.\n"
+     "--gaugings checks the site's rating of the water below the weir against gaugings, the level "
+     "it\n"
+     "gives at each gauged flow beside the level gauged; exits 3 when it is 5 cm off or more.",
      site_command},
     {"slot", "the flow and the jet through a vertical slot, and the fish that beat it",
      "--width LENGTH --depth LENGTH --drop LENGTH [--coefficient C] [--fish LIST] [--temperature "

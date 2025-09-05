@@ -156,3 +156,20 @@ TEST_CASE("site writes a template of a site file, which reads") {
     CHECK(bw::pass::of(f).slots == 20);
     CHECK(run({"site", "--template", example("mill-brook.ini")}).code == bw::cli::usage);
 }
+
+TEST_CASE("site checks its rating against the gaugings") {
+    Ran r =
+        run({"site", example("mill-brook.ini"), "--gaugings", example("mill-brook-gaugings.csv")});
+    CHECK(r.code == bw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("flow m3/s  gauged m  rated m   off m\n"));
+    CHECK_THAT(r.out, ContainsSubstring("The rating lies within "));
+    // the ford's rating is not the mill brook's
+    Ran wrong = run({"site", example("ford-weir.ini"), "--gaugings",
+                     example("mill-brook-gaugings.csv"), "--json"});
+    CHECK(wrong.code == bw::cli::findings);
+    CHECK_THAT(wrong.out, ContainsSubstring("\"worst_m\": "));
+    Ran c = run({"site", example("mill-brook.ini"), "--gaugings",
+                 example("mill-brook-gaugings.csv"), "--csv"});
+    CHECK_THAT(c.out, StartsWith("flow m3/s,gauged m,rated m,off m\n0.945,10.401,"));
+    CHECK(std::count(c.out.begin(), c.out.end(), '\n') == 13);
+}

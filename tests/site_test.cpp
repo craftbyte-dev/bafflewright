@@ -78,3 +78,16 @@ TEST_CASE("the example site and its flows found beside it") {
     CHECK_THROWS_WITH(st::load("no-such-site.ini"),
                       ContainsSubstring("cannot read no-such-site.ini"));
 }
+
+TEST_CASE("the example's rating agrees with one fitted to its gaugings") {
+    st::File f = st::load(testing::example("mill-brook.ini"));
+    auto fit = bw::rating::fit(bw::rating::load(testing::example("mill-brook-gaugings.csv")));
+    for (double q : {1.0, 3.0, 10.0, 25.0}) {
+        INFO(q);
+        // within a few centimetres at every flow the river runs at
+        CHECK_THAT(f.site.tailwater(q), WithinAbs(fit.rating.level(q), 0.05));
+    }  // and the rising water below never stands over the water above at the river's usual flows
+    for (double q : {0.5, 2.0, 8.0}) {
+        CHECK(f.site.tailwater(q) < f.site.headwater(q));
+    }
+}

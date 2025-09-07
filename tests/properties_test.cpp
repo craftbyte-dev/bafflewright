@@ -12,6 +12,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
+#include "bafflewright/barrier.hpp"
 #include "bafflewright/culvert.hpp"
 #include "bafflewright/flows.hpp"
 #include "bafflewright/hydraulics.hpp"
@@ -425,5 +426,57 @@ TEST_CASE("a drier river is drier on every day") {
     bw::flows::Record dry = r.scaled(0.8, 0.7);
     for (std::size_t i = 0; i < r.days().size(); ++i) {
         CHECK(dry.days()[i].flow < r.days()[i].flow);
+    }
+}
+
+TEST_CASE("a higher fall never lets more of a fish past") {
+    for (const sp::Species& s : sp::all()) {
+        for (int i = 0; i < 20; ++i) {
+            bw::barrier::Structure low{"", uniform(0.06, 1.5), uniform(0.05, 0.6),
+                                       uniform(0, 1) < 0.5 ? 2 : uniform(0.05, 0.9), uniform(0, 3)};
+            bw::barrier::Structure high = low;
+            high.drop += uniform(0.01, 1);
+            double t = uniform(3, 20);
+            INFO(s.key);
+            CHECK(bw::barrier::score(high, s, t).passability <=
+                  bw::barrier::score(low, s, t).passability);
+        }
+    }
+}
+
+TEST_CASE("a fish leaps higher and bursts faster in warmer water") {
+    for (const sp::Species& s : sp::all()) {
+        double previous_leap = -1;
+        double previous_burst = 0;
+        for (int c = 0; c <= 30; c += 3) {
+            double leap = bw::culvert::leap_height(s, c);
+            double burst = bw::swim::burst_speed(s, c);
+            INFO(s.key << " at " << c << " C");
+            CHECK(leap >= previous_leap);
+            CHECK(burst > previous_burst);
+            previous_leap = leap;
+            previous_burst = burst;
+        }
+        // and one that does not leap never does
+        if (!s.leaps) {
+            CHECK(previous_leap == 0);
+        }
+    }
+}
+
+TEST_CASE("a longer culvert never lets more fish through") {
+    for (int i = 0; i < 60; ++i) {
+        bw::culvert::Box short_box{
+            uniform(3, 20), uniform(0.8, 3), uniform(0.002, 0.03), 0.015, 0, 1};
+        bw::culvert::Box long_box = short_box;
+        long_box.length *= uniform(1.5, 6);
+        double q = uniform(0.2, 4);
+        for (const char* key : {"salmon", "chub", "dace"}) {
+            const sp::Species& s = sp::find(key);
+            bool through_long = bw::culvert::through(long_box, q, s, 10).verdict == "gets through";
+            bool through_short =
+                bw::culvert::through(short_box, q, s, 10).verdict == "gets through";
+            CHECK((!through_long || through_short));
+        }
     }
 }

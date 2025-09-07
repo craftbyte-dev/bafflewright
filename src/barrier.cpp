@@ -25,16 +25,17 @@ void check(const Structure& s) {
 // a leaper at an upright fall: clear with room, or barely, or not at all
 Score leap(const Structure& s, const species::Species& fish, double temperature) {
     double height = culvert::leap_height(fish, temperature);
+    // a fall higher than it leaps holds it back whatever the pool below
+    if (height < s.drop) {
+        return {impassable, "the fall is higher than it leaps"};
+    }
     if (s.pool < culvert::take_off(s.drop)) {
         return {low, "the pool is too shallow to leap from"};
     }
     if (height >= 1.5 * s.drop) {
         return {free, "leaps it with room"};
     }
-    if (height >= s.drop) {
-        return {high, "leaps it at a stretch"};
-    }
-    return {impassable, "the fall is higher than it leaps"};
+    return {high, "leaps it at a stretch"};
 }
 
 // a swimmer up a sloping face: the water runs as fast as the fall makes it
@@ -74,7 +75,9 @@ Score score(const Structure& s, const species::Species& fish, double temperature
     Score best = swum;
     if (fish.leaps) {
         Score jumped = leap(s, fish, temperature);
-        if (jumped.passability > best.passability) {
+        // at an upright fall a leaper's fate is its leap, and so is the reason given
+        if (jumped.passability > best.passability ||
+            (s.slope >= 1 && jumped.passability == best.passability)) {
             best = jumped;
         }
     }

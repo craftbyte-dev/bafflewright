@@ -73,3 +73,21 @@ TEST_CASE("a survey's structures read from a table") {
     CHECK_THROWS_AS(br::read(bw::csv::parse("name,drop,slope\nweir,1,sheer\n")), bw::InputError);
     CHECK(br::load(testing::example("mill-brook-survey.csv")).size() == 8);
 }
+
+TEST_CASE("a fall too high to leap holds a fish back, however deep the pool or shallow") {
+    const sp::Species& trout = sp::find("brown-trout");
+    // a brown trout leaps about 0.38 m in water at 10 C
+    CHECK(br::score({"", 0.6, 0.4, 2, 0.2}, trout, 10).passability == br::impassable);
+    CHECK(br::score({"", 0.6, 0.4, 2, 2.0}, trout, 10).passability == br::impassable);
+    CHECK(br::score({"", 0.3, 0.4, 2, 0.1}, trout, 10).reason ==
+          "the pool is too shallow to leap from");
+}
+
+TEST_CASE("the mill weir on the example river is too high for a salmon to leap") {
+    // 2.3 m against the 1.25 m a salmon leaps at 10 C, from a pool of 1.5 m
+    br::Score s = br::score({"mill weir", 2.3, 0.3, 2, 1.5}, sp::find("salmon"), 10);
+    CHECK(s.passability == br::impassable);
+    CHECK(s.reason == "the fall is higher than it leaps");
+    // and a ford a salmon leaps with room
+    CHECK(br::score({"ford", 0.25, 0.2, 2, 0.4}, sp::find("salmon"), 10).passability == br::free);
+}

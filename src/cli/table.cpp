@@ -262,13 +262,16 @@ constexpr std::array<Command, 42> commands{{
      "--svg draws the share of each month's days the pass works.",
      months_command},
     {"needs", "what a pass must give the fish it is built for, and the fish that sets each figure",
-     "[--fish LIST] [--csv] [--json]",
+     "[--fish LIST] [--pass TYPE] [--csv] [--json]",
      "Gives the largest step between pools, the most power a pool may take in, the narrowest\n"
      "slot, the shortest and narrowest pool and the shallowest water a pass may have for every "
      "one\n"
      "of --fish to use it, and the fish that sets each: the weakest swimmer the step and the "
      "power,\n"
-     "the largest fish the slot and the pool. A slot is 0.15 m and water 0.5 m deep at the least.",
+     "the largest fish the slot and the pool. A slot is 0.15 m and water 0.5 m deep at the least.\n"
+     "--pass gives instead the figures a pass of a kind is judged by for these fish: "
+     "vertical-slot,\n"
+     "pool-weir, bypass or denil.",
      needs_command},
     {"network",
      "every barrier on a river scored for each fish, and how connected the river is for it",

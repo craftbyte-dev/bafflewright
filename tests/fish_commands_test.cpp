@@ -139,3 +139,25 @@ TEST_CASE("swim drawn, and a leap through the year's water") {
     CHECK(height("20") > height("2"));
     CHECK(run({"leap", "chub", "--curve"}).out.find("0.00") != std::string::npos);
 }
+
+TEST_CASE("needs for each kind of pass") {
+    Ran weirs = run({"needs", "--pass", "pool-weir", "--fish", "salmon,chub"});
+    CHECK(weirs.code == bw::cli::ok);
+    CHECK_THAT(weirs.out, StartsWith("A pool-weir pass for these fish gives:\n\n"));
+    CHECK_THAT(weirs.out, ContainsSubstring("water over a notch  at least 0.40 m"));
+    Ran denil = run({"needs", "--pass", "denil", "--fish", "sea-trout"});
+    CHECK_THAT(denil.out, ContainsSubstring("each flight"));
+    CHECK_THAT(run({"needs", "--pass", "bypass", "--json"}).out,
+               ContainsSubstring("\"pass\": \"bypass\""));
+    CHECK_THAT(run({"needs", "--pass", "vertical-slot"}).out, ContainsSubstring("slot  "));
+    CHECK(run({"needs", "--pass", "ladder"}).code == bw::cli::usage);
+    // a pool and weir pass asks more water over its notches of a deep fish
+    Ran bream = run({"needs", "--pass", "pool-weir", "--fish", "bream"});
+    CHECK_THAT(bream.out, ContainsSubstring("water over a notch  at least 0.42 m"));
+    Ran small = run({"needs", "--pass", "pool-weir", "--fish", "bullhead"});
+    CHECK_THAT(small.out, ContainsSubstring("water over a notch  at least 0.20 m"));
+    // and every kind's figures come as a document too
+    for (const char* kind : {"vertical-slot", "pool-weir", "bypass", "denil"}) {
+        CHECK_THAT(run({"needs", "--pass", kind, "--json"}).out, ContainsSubstring("\"needs\": {"));
+    }
+}

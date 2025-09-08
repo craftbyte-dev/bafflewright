@@ -506,12 +506,63 @@ int reach_command(Args& args, Streams& io) {
 
 namespace bw::cli {
 
+namespace {
+
+// the needs a kind of pass is judged by: pools by their steps, depth and power, notches by the
+// water over them too, a bypass by its depth and power, a Denil channel by its openings
+int needs_of_pass(const needs::Needs& n, const std::string& kind, bool as_json, Streams& io) {
+    std::vector<std::pair<std::string, std::string>> rows;
+    auto m = [](double v) { return units::show(v, units::Kind::length); };
+    auto w = [](double v) { return units::show(v, units::Kind::dissipation); };
+    if (kind == "vertical-slot") {
+        rows = {{"step between pools", "at most " + m(n.drop)},
+                {"slot", "at least " + m(n.slot)},
+                {"pool", "at least " + m(n.pool_length) + " by " + m(n.pool_width)},
+                {"water in the pools", "at least " + m(n.depth)},
+                {"power in a pool", "at most " + w(n.dissipation)}};
+    } else if (kind == "pool-weir") {
+        rows = {{"step between pools", "at most " + m(n.drop)},
+                {"notch", "at least " + m(n.slot)},
+                {"water over a notch", "at least " + m(n.notch)},
+                {"water in the pools", "at least " + m(n.depth)},
+                {"power in a pool", "at most " + w(n.dissipation)}};
+    } else if (kind == "bypass") {
+        rows = {{"water in the channel", "at least " + m(n.depth)},
+                {"power in the channel", "at most " + w(n.dissipation)},
+                {"between resting stones", "a run the weakest fish swims, 10 m"}};
+    } else if (kind == "denil") {
+        rows = {{"water in the openings", "at least " + m(n.notch)},
+                {"each flight", "no longer than the weakest fish swims up its water"}};
+    } else {
+        throw UsageError("--pass is vertical-slot, pool-weir, bypass or denil, not " + kind);
+    }
+    if (as_json) {
+        json::Value v = document("needs");
+        json::Value list = json::Value::object();
+        for (const auto& [what, figure] : rows) {
+            list.put(what, figure);
+        }
+        v.put("pass", kind).put("needs", list);
+        io.out << v.str();
+        return ok;
+    }
+    io.out << "A " << kind << " pass for these fish gives:\n\n";
+    facts(io.out, rows);
+    return ok;
+}
+
+}  // namespace
+
 int needs_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     bool as_csv = args.flag("csv");
     auto fish = fish_option(args, "salmon,brown-trout,grayling,chub,dace");
+    auto kind = args.option("pass");
     args.finish(0, 0);
     needs::Needs n = needs::of(fish);
+    if (kind) {
+        return needs_of_pass(n, *kind, as_json, io);
+    }
     if (as_json) {
         json::Value v = document("needs");
         json::Value list = json::Value::array();

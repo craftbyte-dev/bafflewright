@@ -111,6 +111,7 @@ jobs:
           $bin convert 1:20
           $bin species --csv > out/species.csv
           $bin needs --csv > out/needs.csv
+          $bin needs --pass pool-weir --fish salmon,chub
           $bin convert 2 --kind speed --json > out/convert.json
           $bin species
           $bin species --group rheophilic

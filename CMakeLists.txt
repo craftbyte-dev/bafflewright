@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 project(bafflewright
-  VERSION 0.3.0
+  VERSION 0.4.0
   DESCRIPTION "Designing and checking fish passes at weirs and dams"
   LANGUAGES CXX)
 

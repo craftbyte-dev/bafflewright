@@ -14,6 +14,7 @@
 
 #include "bafflewright/barrier.hpp"
 #include "bafflewright/culvert.hpp"
+#include "bafflewright/design.hpp"
 #include "bafflewright/flows.hpp"
 #include "bafflewright/hydraulics.hpp"
 #include "bafflewright/ini.hpp"
@@ -478,5 +479,34 @@ TEST_CASE("a longer culvert never lets more fish through") {
                 bw::culvert::through(short_box, q, s, 10).verdict == "gets through";
             CHECK((!through_long || through_short));
         }
+    }
+}
+
+TEST_CASE("every pass the program designs keeps within its fish's needs at its design levels") {
+    auto all = sp::all();
+    for (int i = 0; i < 80; ++i) {
+        std::vector<const sp::Species*> fish;
+        for (int k = 0; k < 3; ++k) {
+            const sp::Species* s =
+                &all[std::uniform_int_distribution<std::size_t>(0, all.size() - 1)(engine)];
+            if (std::find(fish.begin(), fish.end(), s) == fish.end()) {
+                fish.push_back(s);
+            }
+        }
+        bw::needs::Needs n = bw::needs::of(fish);
+        double head = uniform(0.3, 4);
+        bw::design::SlotPass slots = bw::design::vertical_slot(n, head, 20);
+        CHECK(slots.drop <= n.drop + 1e-12);
+        CHECK(slots.dissipation <= n.dissipation);
+        CHECK(slots.slot >= n.slot - 1e-12);
+        CHECK_THAT(slots.drop * slots.slots, WithinRel(head, 1e-12));
+        bw::design::WeirPass weirs = bw::design::pool_weir(n, head, 20);
+        CHECK(weirs.drop <= n.drop + 1e-12);
+        CHECK(weirs.dissipation <= n.dissipation);
+        CHECK(weirs.head >= n.notch - 1e-12);
+        // and written as a pass, the water through it at the design levels steps no more
+        bw::pass::Pass p = bw::design::as_pass(slots);
+        bw::profile::Profile f = bw::profile::through(p, 20, 20 - head);
+        CHECK(f.most_drop() <= n.drop + 1e-3);
     }
 }

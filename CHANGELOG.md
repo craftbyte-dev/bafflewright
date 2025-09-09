@@ -1,5 +1,17 @@
 # Changes
 
+## 0.4.0, 2025-09-09
+
+- needs gives the figures each kind of pass is judged by; pool sizes the least pool for its fish.
+- site checks its rating against gaugings and writes an annotated template of a site file.
+- check gives a register of several sites' passes; compare, choose, months, water, spates,
+  lowflow, swim and leap draw what they give or give it as a table.
+- The bash completion offers the fish, guilds, kinds, shapes and substrates an option takes.
+- A leaping fish is held back by a fall higher than it leaps whatever the pool below it, as a
+  property test found it was not.
+- Every reader is fuzzed with random text, every table's bad row is named with its line, and
+  every pass the program designs is checked against its fish's needs.
+
 ## 0.3.0, 2025-08-11
 
 - Denil channels may be a site's pass, judged by the water in their openings and their flights;

@@ -141,3 +141,12 @@ TEST_CASE("species and needs as tables for a spreadsheet") {
     Ran n = run({"needs", "--csv"});
     CHECK_THAT(n.out, StartsWith("the pass gives,at most or least,set by\nstep between pools,"));
 }
+
+TEST_CASE("the version as a document says what the program knows") {
+    Ran v = run({"--version", "--json"});
+    CHECK_THAT(v.out, ContainsSubstring("\"species\": 21"));
+    CHECK_THAT(v.out, ContainsSubstring("\"pass_types\": [\n    \"vertical-slot\",\n    "
+                                        "\"pool-weir\",\n    \"bypass\",\n    \"denil\"\n  ]"));
+    CHECK_THAT(v.out, ContainsSubstring("\"check_rules\": 11"));
+    CHECK_THAT(v.out, ContainsSubstring("\"topics\": "));
+}

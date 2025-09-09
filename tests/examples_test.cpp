@@ -6,6 +6,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include "bafflewright/assess.hpp"
 #include "bafflewright/barrier.hpp"
 #include "bafflewright/check.hpp"
 #include "bafflewright/counts.hpp"
@@ -102,5 +103,46 @@ TEST_CASE("every example site runs through the commands that take one") {
         }
         CHECK(testing::run({"cost", path, "--json"}).code == bw::cli::ok);
         CHECK(testing::run({"report", path}).code == bw::cli::ok);
+    }
+}
+
+TEST_CASE("every example site's report has every section") {
+    for (const fs::directory_entry& e : fs::directory_iterator(BAFFLEWRIGHT_EXAMPLES)) {
+        if (e.path().extension() != ".ini") {
+            continue;
+        }
+        std::string report = testing::run({"report", e.path().string()}).out;
+        INFO(e.path().filename().string());
+        for (const char* section :
+             {"## The fish", "## The river", "## The water through the pass", "## The season",
+              "## The year", "## Checks", "## Other kinds of pass", "## Cost"}) {
+            CHECK(report.find(section) != std::string::npos);
+        }
+        // the sections come in the order a reader takes them
+        CHECK(report.find("## The fish") < report.find("## The river"));
+        CHECK(report.find("## Checks") < report.find("## Cost"));
+    }
+}
+
+TEST_CASE("every example site's pass keeps every rule and lets every fish up on some days") {
+    for (const fs::directory_entry& e : fs::directory_iterator(BAFFLEWRIGHT_EXAMPLES)) {
+        if (e.path().extension() != ".ini") {
+            continue;
+        }
+        bw::site::File f = bw::site::load(e.path().string());
+        bw::pass::Pass p = bw::pass::of(f);
+        bw::flows::Record r = bw::flows::load(f.site.flows_path);
+        INFO(e.path().filename().string());
+        CHECK(bw::check::run(f.site, p, r).empty());
+        for (const auto& s : bw::assess::season(f.site, p, r)) {
+            // a cold spring holds back the weakest swimmers on some sites, but no fish is shut
+            // out of an example's pass, and the trout and salmon get up it most days
+            INFO(s.fish->key);
+            CHECK(s.share_working() > 0);
+            CHECK(s.found <= s.works);
+            if (s.fish->group == bw::species::Group::salmonid) {
+                CHECK(s.share_working() > 0.5);
+            }
+        }
     }
 }

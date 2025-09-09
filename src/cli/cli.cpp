@@ -5,8 +5,12 @@
 #include <exception>
 #include <string>
 
+#include "bafflewright/check.hpp"
 #include "bafflewright/error.hpp"
+#include "bafflewright/pass.hpp"
+#include "bafflewright/species.hpp"
 #include "bafflewright/text.hpp"
+#include "bafflewright/topics.hpp"
 #include "bafflewright/version.hpp"
 #include "commands.hpp"
 
@@ -130,8 +134,17 @@ int run(const std::vector<std::string>& words, std::istream& in, std::ostream& o
     if (name == "--version" || name == "version") {
         if (words.size() == 2 && words[1] == "--json") {
             json::Value v = document("version");
+            json::Value types = json::Value::array();
+            for (pass::Type t : {pass::Type::vertical_slot, pass::Type::pool_weir,
+                                 pass::Type::bypass, pass::Type::denil}) {
+                types.add(pass::type_name(t));
+            }
             v.put("version", std::string(version))
-                .put("commands", static_cast<int>(command_table().size()));
+                .put("commands", static_cast<int>(command_table().size()))
+                .put("species", static_cast<int>(species::all().size()))
+                .put("pass_types", types)
+                .put("topics", static_cast<int>(topics::all().size()))
+                .put("check_rules", static_cast<int>(check::rules().size()));
             out << v.str();
             return ok;
         }
